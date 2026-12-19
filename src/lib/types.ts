@@ -1,0 +1,195 @@
+export type ID = string;
+
+export type Priority = 'high' | 'medium' | 'low';
+
+export interface ReminderSetting {
+  id: string;
+  label: string;
+  description: string;
+  time: string; // HH:MM
+  enabled: boolean;
+  /** weekly: يوم الأسبوع 0-6 (0 = الأحد) */
+  weekday?: number;
+  kind: 'daily' | 'weekly' | 'symbolic' | 'growth';
+}
+
+export interface Settings {
+  userName: string;
+  birthDate: string;
+  programStart: string;
+  timezone: string;
+  theme: 'dark' | 'light';
+  highlightSymbolic: boolean;
+  keepMasterNumbers: boolean;
+  notificationsEnabled: boolean;
+  reminders: ReminderSetting[];
+  lock: { enabled: boolean; hash?: string; salt?: string; autoLockMinutes: number };
+  currency: string;
+  growthTargetMinutes: number;
+  meditationMinutes: number;
+  onboarded: boolean;
+}
+
+export type GrowthKind = 'reading' | 'leadership' | 'finance' | 'aviation' | 'academic' | 'idea' | 'course' | 'achievement';
+
+export interface GrowthItem {
+  id: ID;
+  kind: GrowthKind;
+  title: string;
+  notes: string;
+  status: 'planned' | 'active' | 'done';
+  progress: number; // 0-100
+  date: string;
+  createdAt: number;
+}
+
+export interface TimerSession {
+  id: ID;
+  type: 'growth' | 'meditation';
+  date: string;
+  seconds: number;
+  focus?: GrowthKind | 'general';
+  note?: string;
+  completed: boolean;
+  createdAt: number;
+}
+
+export const LIFE_AREAS = ['spiritual', 'health', 'family', 'social', 'career', 'mental'] as const;
+export type LifeArea = (typeof LIFE_AREAS)[number];
+
+export interface DailyRating {
+  date: string; // المفتاح
+  scores: Record<LifeArea, number>; // 0-10
+  note?: string;
+  updatedAt: number;
+}
+
+export type GoalCategory = 'career' | 'finance' | 'personal' | 'knowledge';
+
+export interface SubTask {
+  id: ID;
+  title: string;
+  done: boolean;
+  priority: Priority;
+  dueDate?: string;
+}
+
+export interface Goal {
+  id: ID;
+  category: GoalCategory;
+  title: string;
+  description: string;
+  priority: Priority;
+  dueDate?: string;
+  manualProgress?: number; // يُستخدم عند عدم وجود مهام فرعية
+  subtasks: SubTask[];
+  createdAt: number;
+  archived?: boolean;
+}
+
+export interface Task {
+  id: ID;
+  title: string;
+  date: string;
+  time?: string;
+  done: boolean;
+  priority: Priority;
+  goalId?: ID;
+  createdAt: number;
+}
+
+export interface DailyReview {
+  date: string;
+  achievements: string;
+  challenges: string;
+  expenses: string;
+  decisions: string;
+  score: number; // 0-10 تقييم ذاتي لليوم
+  updatedAt: number;
+}
+
+export interface FinanceEntry {
+  id: ID;
+  type: 'income' | 'expense' | 'saving';
+  amount: number;
+  category: string;
+  date: string;
+  note: string;
+  savingGoalId?: ID;
+  createdAt: number;
+}
+
+export interface SavingGoal {
+  id: ID;
+  title: string;
+  target: number;
+  deadline?: string;
+  createdAt: number;
+}
+
+export type LogKind = 'decision' | 'achievement' | 'academic' | 'investment' | 'note' | 'event';
+
+export interface LogEntry {
+  id: ID;
+  kind: LogKind;
+  title: string;
+  body: string;
+  date: string;
+  tags: string[];
+  createdAt: number;
+}
+
+export type EventKind = 'appointment' | 'occasion' | 'meeting' | 'decision' | 'achievement';
+
+export interface CalendarEvent {
+  id: ID;
+  title: string;
+  date: string;
+  time?: string;
+  kind: EventKind;
+  note: string;
+  createdAt: number;
+}
+
+export interface Habit {
+  id: ID;
+  name: string;
+}
+
+export interface CycleDay {
+  habits: ID[]; // العادات المنجزة
+  committed: boolean;
+  success: string;
+  challenge: string;
+  mood: number; // 0-10
+}
+
+export interface Cycle {
+  id: ID;
+  number: number;
+  startDate: string;
+  length: number;
+  habits: Habit[];
+  days: Record<string, CycleDay>;
+  intention: string;
+  status: 'active' | 'completed';
+  completedAt?: string;
+  finalReflection?: string;
+}
+
+export interface AppData {
+  settings: Settings;
+  growth: GrowthItem[];
+  sessions: TimerSession[];
+  ratings: DailyRating[];
+  goals: Goal[];
+  tasks: Task[];
+  reviews: DailyReview[];
+  finance: FinanceEntry[];
+  savingGoals: SavingGoal[];
+  logs: LogEntry[];
+  events: CalendarEvent[];
+  cycles: Cycle[];
+}
+
+export type CollectionKey = Exclude<keyof AppData, 'settings'>;

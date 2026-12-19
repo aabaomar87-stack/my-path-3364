@@ -1,0 +1,380 @@
+// اختبار شامل للواجهة عبر Playwright: يشغّل التطبيق المبني (vite preview) ويتحقق من الوظائف الرئيسية
+// الاستخدام: npm run build && npx vite preview --port 4173  ثم  npm run e2e
+import { chromium, devices } from './pw.mjs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const BASE = process.env.BASE_URL ?? 'http://localhost:4173';
+const OUT = process.env.SHOTS ?? join(dirname(fileURLToPath(import.meta.url)), '..', 'screenshots');
+mkdirSync(OUT, { recursive: true });
+
+let passed = 0;
+const failures = [];
+async function step(name, fn) {
+  try { await fn(); passed++; console.log('  ✓', name); }
+  catch (e) { failures.push(name); console.log('  ✗', name, '\n     ', String(e?.message ?? e).split('\n')[0]); }
+}
+function assert(c, msg) { if (!c) throw new Error(msg); }
+
+const browser = await chromium.launch();
+const consoleErrors = [];
+
+// ———————————————— الحاسوب ————————————————
+console.log('\n[الحاسوب 1440×900]');
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'ar', timezoneId: 'Asia/Muscat', acceptDownloads: true, permissions: ['notifications'] });
+const page = await ctx.newPage();
+page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+page.on('pageerror', (e) => consoleErrors.push(String(e)));
+page.on('dialog', (d) => d.accept(d.type() === 'prompt' ? 'حذف' : undefined));
+const go = async (r) => { await page.goto(`${BASE}/#/${r}`); await page.waitForTimeout(500); };
+
+await step('تحميل لوحة التحكم واتجاه RTL', async () => {
+  await page.goto(BASE);
+  await page.getByText('رقم الهبة').first().waitFor();
+  assert(await page.getAttribute('html', 'dir') === 'rtl', 'dir is not rtl');
+  assert(await page.getAttribute('html', 'lang') === 'ar', 'lang is not ar');
+  assert((await page.title()).includes('MY PATH'), 'title');
+  for (const n of ['33', '6', '4']) assert(await page.locator('.num3d', { hasText: new RegExp(`^${n}$`) }).count() >= 1, `number ${n}`);
+  const c1 = await page.getByTestId('clock').textContent();
+  await page.waitForTimeout(1100);
+  assert(c1 !== await page.getByTestId('clock').textContent(), 'clock not ticking');
+  assert((await page.getByTestId('quote').textContent()).length > 5, 'quote');
+  assert(await page.getByText(/1448/).count() >= 1, 'hijri date');
+  assert(await page.getByTestId('next-symbolic').count() === 1, 'next symbolic');
+});
+await page.screenshot({ path: join(OUT, 'desktop-dashboard-empty.png') });
+
+await step('إضافة مهمة وإنجازها وتحديث نسبة الإنجاز', async () => {
+  const before = await page.getByTestId('daily-percent').textContent();
+  await page.getByLabel('مهمة جديدة').fill('قراءة 20 صفحة');
+  await page.getByLabel('إضافة مهمة').click();
+  await page.getByText('قراءة 20 صفحة').waitFor();
+  await page.getByLabel('تم الإنجاز').first().click();
+  await page.waitForTimeout(300);
+  const after = await page.getByTestId('daily-percent').textContent();
+  assert(before !== after, `percent unchanged ${before} -> ${after}`);
+});
+
+await step('حفظ البيانات بعد إعادة التحميل', async () => {
+  await page.waitForTimeout(600);
+  await page.reload();
+  await page.getByText('قراءة 20 صفحة').waitFor({ timeout: 4000 });
+});
+
+await step('مؤقت 33 دقيقة: تشغيل وإيقاف وحفظ', async () => {
+  await go('gift');
+  const t0 = await page.getByTestId('timer-growth').textContent();
+  assert(t0.trim() === '33:00', `initial timer ${t0}`);
+  await page.getByRole('button', { name: 'ابدأ' }).click();
+  await page.waitForTimeout(2300);
+  const t1 = await page.getByTestId('timer-growth').textContent();
+  assert(t1 < '33:00' && t1 >= '32:56', `timer not counting: ${t1}`);
+  await page.getByRole('button', { name: 'إيقاف مؤقت' }).click();
+  const p1 = await page.getByTestId('timer-growth').textContent();
+  await page.waitForTimeout(1200);
+  assert(p1 === await page.getByTestId('timer-growth').textContent(), 'pause failed');
+  await page.getByRole('button', { name: 'إنهاء وحفظ' }).click();
+  await page.getByText('تم حفظ الجلسة').waitFor();
+  assert((await page.getByTestId('timer-growth').textContent()).trim() === '33:00', 'not reset after save');
+});
+
+await step('المؤقت يكتمل بعد إعادة الفتح (الاعتماد على الطوابع الزمنية)', async () => {
+  await page.evaluate(() => localStorage.setItem('mp-timer-growth', JSON.stringify({ duration: 1980, startedAt: Date.now() - 1981000, elapsedBefore: 0, meta: { focus: 'aviation' } })));
+  await page.reload();
+  await page.getByText('أحسنت! أكملت جلسة 33 دقيقة').waitFor({ timeout: 4000 });
+  await page.locator('li', { hasText: 'دراسة الطيران' }).first().waitFor();
+});
+
+await step('إضافة عنصر تطوير ذات (دراسة الطيران)', async () => {
+  await page.getByRole('tab', { name: 'دراسة الطيران' }).click();
+  await page.getByRole('button', { name: 'إضافة' }).first().click();
+  await page.getByPlaceholder('مثال: كتاب العادات الذرية').fill('نظرية الطيران الأساسية');
+  await page.getByRole('button', { name: 'حفظ', exact: true }).click();
+  await page.getByRole('heading', { name: 'نظرية الطيران الأساسية' }).waitFor();
+});
+await page.screenshot({ path: join(OUT, 'desktop-gift33.png'), fullPage: true });
+
+await step('التقييم اليومي للمجالات الستة والمخطط الراداري', async () => {
+  await go('life');
+  const slider = page.getByLabel('2. الصحة');
+  await slider.fill('9');
+  await page.getByLabel('6. الراحة النفسية').fill('3');
+  await page.waitForTimeout(400);
+  assert(await page.locator('.recharts-radar').count() >= 1, 'radar not rendered');
+  await page.reload();
+  await page.waitForTimeout(500);
+  assert(await page.getByLabel('2. الصحة').inputValue() === '9', 'rating not persisted');
+  await page.getByText('الأحوج للاهتمام').waitFor();
+});
+await step('مؤقت 6 دقائق يعمل', async () => {
+  assert((await page.getByTestId('timer-meditation').textContent()).trim() === '06:00', 'meditation init');
+  await page.getByRole('button', { name: 'ابدأ' }).click();
+  await page.waitForTimeout(1300);
+  assert((await page.getByTestId('timer-meditation').textContent()) < '06:00', 'meditation not running');
+  await page.getByRole('button', { name: 'إيقاف مؤقت' }).click();
+  await page.getByLabel('إعادة ضبط').click();
+});
+await page.screenshot({ path: join(OUT, 'desktop-life6.png'), fullPage: true });
+
+await step('الأهداف الأربعة: هدف ومهام فرعية ونسبة إنجاز', async () => {
+  await go('luck');
+  await page.getByLabel('إضافة الهدف المهني').click();
+  await page.getByPlaceholder('هدف محدد وقابل للقياس').fill('الحصول على ترقية قيادية');
+  await page.getByRole('button', { name: 'حفظ', exact: true }).click();
+  const card = page.getByTestId('goal-card').first();
+  await card.getByLabel('مهمة فرعية جديدة').fill('إكمال دورة القيادة');
+  await card.getByLabel('إضافة مهمة فرعية').click();
+  await card.getByLabel('مهمة فرعية جديدة').fill('عرض مشروع للإدارة');
+  await card.getByLabel('إضافة مهمة فرعية').click();
+  await card.getByLabel('إنجاز المهمة الفرعية').first().click();
+  await card.getByText('50%').first().waitFor();
+});
+await step('المراجعة اليومية تُحفظ', async () => {
+  await page.getByPlaceholder('ما الذي أنجزته اليوم؟').fill('أنهيت جلسة طيران');
+  await page.getByRole('button', { name: 'حفظ المراجعة' }).click();
+  await page.waitForTimeout(500);
+  await page.reload();
+  assert(await page.getByPlaceholder('ما الذي أنجزته اليوم؟').inputValue() === 'أنهيت جلسة طيران', 'review lost');
+});
+await page.screenshot({ path: join(OUT, 'desktop-luck4.png'), fullPage: true });
+
+await step('التقويم: إبراز الأيام الرمزية وتشغيله/إيقافه', async () => {
+  await go('calendar');
+  const n = await page.locator('[data-testid="month-grid"] [data-symbolic]').count();
+  assert(n === 7, `expected 7 symbolic days in December, got ${n}`);
+  assert(await page.locator('[data-symbolic="four"]').count() === 4, 'four days');
+  await page.getByRole('switch', { name: 'إبراز التواريخ الرمزية' }).click();
+  assert(await page.locator('[data-testid="month-grid"] [data-symbolic]').count() === 0, 'toggle off failed');
+  await page.getByRole('switch', { name: 'إبراز التواريخ الرمزية' }).click();
+});
+await step('التقويم: إضافة موعد', async () => {
+  await page.getByLabel('عنوان الموعد').fill('اجتماع مراجعة سنوية');
+  await page.getByLabel('وقت الموعد').fill('10:30');
+  await page.getByRole('button', { name: 'إضافة إلى التقويم' }).click();
+  await page.getByText('اجتماع مراجعة سنوية').waitFor();
+});
+await step('حاسبة الأرقام: 03/05/1969 = 33 → 6', async () => {
+  await page.getByTestId('calc-date').fill('1969-05-03');
+  assert((await page.getByTestId('calc-sum').textContent()) === '33', 'sum');
+  assert((await page.getByTestId('calc-final').textContent()) === '33', 'final');
+  assert((await page.getByTestId('calc-steps').textContent()).replace(/\s/g, '') === '33→6', 'steps');
+  await page.getByRole('button', { name: 'رقم', exact: true }).click();
+  await page.getByTestId('calc-number').fill('2026');
+  assert((await page.getByTestId('calc-final').textContent()) === '1', 'number 2026 → 1');
+});
+await step('التقويم السنوي', async () => {
+  await page.getByRole('button', { name: 'سنوي' }).click();
+  await page.getByTestId('year-grid').waitFor();
+  await page.getByRole('button', { name: 'شهري' }).click();
+});
+await page.screenshot({ path: join(OUT, 'desktop-calendar.png'), fullPage: true });
+
+await step('برنامج 33 يوماً: بدء دورة وتسجيل العادات', async () => {
+  await go('challenge');
+  await page.getByTestId('start-cycle').click();
+  await page.getByTestId('cycle-grid').waitFor();
+  assert(await page.locator('[data-testid="cycle-grid"] button').count() === 33, '33 cells');
+  await page.getByRole('button', { name: '33 دقيقة تطوير ذات' }).click();
+  await page.getByRole('button', { name: '6 دقائق تأمل وتخطيط' }).click();
+  await page.getByRole('button', { name: 'مراجعة الأهداف الأربعة' }).click();
+  await page.getByPlaceholder('ما الذي نجحت فيه؟').fill('التزمت بالخطة الصباحية');
+  await page.getByText('60%').first().waitFor();
+});
+await step('تقرير مرحلي للدورة', async () => {
+  await page.getByRole('button', { name: 'تقرير مرحلي' }).click();
+  await page.getByText('مقارنة البداية بالنهاية').waitFor();
+  await page.keyboard.press('Escape');
+});
+await page.screenshot({ path: join(OUT, 'desktop-challenge.png'), fullPage: true });
+
+await step('السجل المالي: دخل ومصروف وادخار', async () => {
+  await go('records');
+  await page.getByRole('button', { name: 'دخل', exact: true }).click();
+  await page.getByLabel('المبلغ').fill('1500');
+  await page.getByRole('button', { name: 'إضافة', exact: true }).click();
+  await page.getByRole('button', { name: 'مصروف', exact: true }).click();
+  await page.getByLabel('المبلغ').fill('320.5');
+  await page.getByRole('button', { name: 'إضافة', exact: true }).click();
+  await page.getByRole('button', { name: 'ادخار', exact: true }).click();
+  await page.getByLabel('المبلغ').fill('300');
+  await page.getByRole('button', { name: 'إضافة', exact: true }).click();
+  await page.getByText('879.5 ر.ع').first().waitFor();
+});
+await step('السجل الشخصي: تسجيل قرار مهم', async () => {
+  await page.getByRole('tab', { name: 'السجل الشخصي' }).click();
+  await page.getByLabel('عنوان السجل').fill('قرار التسجيل في برنامج الطيران');
+  await page.getByRole('button', { name: 'حفظ في السجل' }).click();
+  await page.getByRole('heading', { name: 'قرار التسجيل في برنامج الطيران' }).waitFor();
+  await page.getByRole('tab', { name: 'المقارنة بالتواريخ' }).click();
+  await page.getByText('التوثيق الشخصي فقط').waitFor();
+});
+await page.screenshot({ path: join(OUT, 'desktop-records.png'), fullPage: true });
+
+await step('التقارير: الرسوم البيانية وتصدير CSV', async () => {
+  await go('reports');
+  await page.waitForTimeout(800);
+  const charts = await page.locator('.recharts-surface').count();
+  assert(charts >= 6, `charts: ${charts}`);
+  await page.getByTestId('weak-areas').waitFor();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-csv').click()]);
+  const p = await dl.path();
+  const csv = readFileSync(p, 'utf8');
+  assert(csv.startsWith('﻿') && csv.includes('1500') && csv.includes('دخل'), 'csv content');
+});
+await step('التقارير: تصدير PDF', async () => {
+  await page.emulateMedia({ media: 'print' });
+  await page.pdf({ path: join(OUT, 'report.pdf'), format: 'A4', printBackground: true });
+  await page.emulateMedia({ media: 'screen' });
+});
+await page.waitForTimeout(1600);
+await page.screenshot({ path: join(OUT, 'desktop-reports.png'), fullPage: true });
+
+let backupPath;
+await step('النسخ الاحتياطي المشفّر', async () => {
+  await go('settings');
+  await page.getByLabel('كلمة مرور النسخة').fill('Pass#2026');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('backup').click()]);
+  backupPath = join(OUT, 'backup-test.json');
+  await dl.saveAs(backupPath);
+  const txt = readFileSync(backupPath, 'utf8');
+  assert(txt.includes('"encrypted":true') && !txt.includes('قراءة 20 صفحة'), 'backup not encrypted');
+});
+await step('ملف ICS للتذكيرات', async () => {
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /ICS/ }).click()]);
+  const txt = readFileSync(await dl.path(), 'utf8');
+  assert(txt.includes('T213300') && txt.includes('T060000'), 'ics');
+});
+await step('تعديل وقت تذكير', async () => {
+  await page.getByLabel('وقت التخطيط وبداية اليوم').fill('05:45');
+  await page.waitForTimeout(400);
+  await page.reload();
+  assert(await page.getByLabel('وقت التخطيط وبداية اليوم').inputValue() === '05:45', 'reminder time not saved');
+});
+await step('قفل التطبيق برمز PIN', async () => {
+  await page.getByLabel('رمز القفل', { exact: true }).fill('3364');
+  await page.getByLabel('تأكيد رمز القفل').fill('3364');
+  await page.getByTestId('save-pin').click();
+  await page.getByText('القفل مفعّل').waitFor();
+  await page.waitForTimeout(500);
+  await page.reload();
+  await page.getByText('أدخل رمز القفل').waitFor();
+  await page.screenshot({ path: join(OUT, 'desktop-lock.png') });
+  await page.getByLabel('رمز القفل').fill('1111');
+  await page.getByRole('button', { name: 'فتح' }).click();
+  await page.getByText('رمز غير صحيح').waitFor();
+  await page.getByLabel('رمز القفل').fill('3364');
+  await page.getByRole('button', { name: 'فتح' }).click();
+  await page.getByText('التخصيص والخصوصية والإشعارات').waitFor();
+});
+await step('الاستعادة من نسخة مشفّرة', async () => {
+  await page.getByRole('button', { name: 'إيقاف القفل' }).click();
+  await clearAndRestore();
+});
+async function clearAndRestore() {
+  await page.getByRole('button', { name: 'حذف جميع البيانات' }).click();
+  await page.waitForTimeout(800);
+  await go('dashboard');
+  assert(await page.getByText('قراءة 20 صفحة').count() === 0, 'data not cleared');
+  await go('settings');
+  await page.getByLabel('كلمة مرور الاستعادة').fill('Pass#2026');
+  await page.getByTestId('restore-input').setInputFiles(backupPath);
+  await page.getByText('تمت استعادة البيانات بنجاح').waitFor();
+  await go('dashboard');
+  await page.getByText('قراءة 20 صفحة').waitFor();
+  // بعد الاستعادة القفل كان مفعلاً وقت النسخ؟ لا — النسخة أُخذت قبل تفعيله
+}
+
+await step('الوضع النهاري', async () => {
+  await page.getByRole('button', { name: 'الوضع النهاري' }).first().click();
+  assert(!(await page.evaluate(() => document.documentElement.classList.contains('dark'))), 'still dark');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(OUT, 'desktop-dashboard-light.png'), fullPage: true });
+  await page.getByRole('button', { name: 'الوضع الليلي' }).first().click();
+});
+await page.waitForTimeout(500);
+await page.screenshot({ path: join(OUT, 'desktop-dashboard.png'), fullPage: true });
+
+await step('العمل دون اتصال (PWA / Service Worker)', async () => {
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload();
+  await page.waitForTimeout(800);
+  await ctx.setOffline(true);
+  await page.reload();
+  await page.getByText('رقم الهبة').first().waitFor({ timeout: 5000 });
+  await page.getByText('قراءة 20 صفحة').waitFor();
+  await go('reports');
+  await page.locator('.recharts-surface').first().waitFor();
+  await ctx.setOffline(false);
+});
+await step('ملف manifest للتثبيت', async () => {
+  const r = await page.request.get(`${BASE}/manifest.webmanifest`);
+  const m = await r.json();
+  assert(m.dir === 'rtl' && m.lang === 'ar' && m.icons.length >= 3 && m.display === 'standalone', 'manifest');
+});
+
+// تصدير حالة البيانات لاستخدامها في الهاتف
+const storageState = await ctx.storageState();
+await ctx.close();
+
+// ———————————————— الهاتف ————————————————
+for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', devices['Pixel 7']]]) {
+  console.log(`\n[الهاتف ${label}]`);
+  const mctx = await browser.newContext({ ...dev, locale: 'ar', timezoneId: 'Asia/Muscat' });
+  const m = await mctx.newPage();
+  m.on('pageerror', (e) => consoleErrors.push(String(e)));
+  m.on('dialog', (d) => d.accept());
+  // نقل البيانات عبر نسخة احتياطية حقيقية لاختبار الاستعادة على الهاتف أيضاً
+  await m.goto(`${BASE}/#/settings`);
+  await m.getByLabel('كلمة مرور الاستعادة').fill('Pass#2026');
+  await m.getByTestId('restore-input').setInputFiles(backupPath);
+  await m.getByText('تمت استعادة البيانات بنجاح').waitFor();
+  const slug = label.replace(/\s/g, '').toLowerCase();
+  for (const r of ['dashboard', 'gift', 'life', 'luck', 'calendar', 'challenge', 'records', 'reports', 'settings']) {
+    await step(`${label}: صفحة ${r} بلا تمرير أفقي`, async () => {
+      await m.goto(`${BASE}/#/${r}`);
+      await m.waitForTimeout(700);
+      const { sw, w } = await m.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth }));
+      assert(sw <= w + 1, `horizontal overflow ${sw} > ${w}`);
+      const clipped = await m.evaluate(() => [...document.querySelectorAll('.card')].filter((el) => { const r = el.getBoundingClientRect(); return r.left < -1 || r.right > window.innerWidth + 1; }).length);
+      assert(clipped === 0, `${clipped} card(s) exceed the viewport`);
+      if (r === 'reports') await m.waitForTimeout(1500);
+      if (label === 'iPhone 13') await m.screenshot({ path: join(OUT, `mobile-${r}.png`), fullPage: ['dashboard', 'life', 'calendar'].includes(r) });
+    });
+  }
+  await step(`${label}: التنقل السفلي وقائمة المزيد`, async () => {
+    await m.goto(`${BASE}/#/dashboard`);
+    await m.getByRole('button', { name: 'المزيد' }).click();
+    await m.getByRole('button', { name: 'التقارير' }).last().click();
+    await m.getByText('تقدّمك بالأرقام').waitFor();
+    await m.getByRole('navigation', { name: 'التنقل السفلي' }).getByRole('button', { name: 'الحياة 6' }).click();
+    await m.getByText('التوازن الشخصي والأسري والاجتماعي').first().waitFor();
+  });
+  if (label === 'iPhone 13') {
+    await m.goto(`${BASE}/#/dashboard`);
+    await m.getByRole('button', { name: 'المزيد' }).click();
+    await m.waitForTimeout(400);
+    await m.screenshot({ path: join(OUT, 'mobile-more-menu.png') });
+  }
+  await mctx.close();
+}
+
+// ———————————————— لوحي ————————————————
+console.log('\n[لوحي iPad]');
+const tctx = await browser.newContext({ ...devices['iPad (gen 7)'], locale: 'ar', timezoneId: 'Asia/Muscat', storageState });
+const t = await tctx.newPage();
+await step('iPad: لوحة التحكم بلا تمرير أفقي', async () => {
+  await t.goto(BASE);
+  await t.waitForTimeout(800);
+  const { sw, w } = await t.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth }));
+  assert(sw <= w + 1, `overflow ${sw}>${w}`);
+  await t.screenshot({ path: join(OUT, 'tablet-dashboard.png') });
+});
+await tctx.close();
+await browser.close();
+
+const relevantErrors = consoleErrors.filter((e) => !/favicon|net::ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e));
+console.log(`\nالنتيجة: ${passed} نجح، ${failures.length} فشل`);
+if (relevantErrors.length) console.log('أخطاء وحدة التحكم:\n - ' + [...new Set(relevantErrors)].slice(0, 15).join('\n - '));
+writeFileSync(join(OUT, 'e2e-result.json'), JSON.stringify({ passed, failures, consoleErrors: [...new Set(relevantErrors)] }, null, 2));
+process.exit(failures.length || relevantErrors.length ? 1 : 0);
