@@ -63,7 +63,7 @@ export default function PersonRequest({ go }: { go: (r: RouteId) => void }) {
       const p: Person = { id: personId, name: name.trim(), mother: extra.mother.trim(), father: '', relation: extra.relation.trim(), birthDate: extra.birthDate, birthTime: extra.birthTime, birthPlace: extra.birthPlace || undefined, notes: extra.details.trim(), createdAt: Date.now() };
       update('people', (l) => [...l, p]);
     }
-    openAnalysis(go, `أريد ${label} من ${name.trim()}${extra.details ? ` — ${extra.details.trim()}` : ''}`, { cats, personId, periodKey: period });
+    openAnalysis(go, `أريد ${label} من ${name.trim()}${extra.details ? ` — ${extra.details.trim()}` : ''}`, { cats, personId, periodKey: period, aim: purpose === 'other' ? undefined : purpose });
   };
 
   return (

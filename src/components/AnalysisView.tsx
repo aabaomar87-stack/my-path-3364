@@ -21,6 +21,8 @@ import { uid } from '../lib/crypto';
 import { requestNotificationPermission } from '../lib/notifications';
 import { ENGINE_LABEL, QTYPE_LABEL, understand, type Understanding, type UnderstandOverride } from '../lib/understand';
 import { FigureDots } from '../pages/RamlTab';
+import DirectAnswer from './DirectAnswer';
+import { interpret } from '../lib/interpret';
 import { searchLibrary } from '../pages/LibraryTab';
 import { NowAction } from '../pages/Basma';
 import type { AnalysisRecord, Experiment } from '../lib/types';
@@ -156,6 +158,13 @@ function FullAnalysis({ u, question, analysisId, at, onLog, onPlan, onRaml }: { 
   const chosen = mine.find((w) => inPeriod(w) && w.personal) ?? mine.find(inPeriod) ?? mine[0] ?? null;
   const chosenOutside = !!chosen && !inPeriod(chosen);
   const intimacyWithPerson = cats.includes('intimacy') && !!u.person;
+  const view = s.requests.view ?? 'simple';
+  const setView = (v: 'simple' | 'advanced') => setSettings({ requests: { ...s.requests, view: v } });
+  const ip = useMemo(() => interpret(t, {
+    text: qn, categories: cats, qtype: u.qtype, personName: u.person?.name ?? null, personSaved: !!saved, periodLabel: u.period.label,
+    chosen, chosenOutside, tick: now, sourced: excerpts.length > 0, aim: u.aim,
+    excerptCite: excerpts[0] ? `${excerpts[0].book}${excerpts[0].page ? `، ص${excerpts[0].page}` : ''}` : undefined
+  }), [t, qn, cats.join(), u.qtype, u.person?.name, saved?.id, u.period.label, chosen?.start, chosenOutside, now, excerpts.length, u.aim]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // حفظ تلقائي لسجل التحليل (يُحدَّث عند ضرب الرمل، ولا يُغيّر تجربة مسجلة)
   useEffect(() => {
@@ -206,11 +215,16 @@ function FullAnalysis({ u, question, analysisId, at, onLog, onPlan, onRaml }: { 
   if (saved && saved.birthDate && !(saved.birthTime && saved.birthPlace)) impossible.push(`طالع ${saved.name} (يلزم وقت ومكان الميلاد؛ لا تُفترض الدقائق)`);
   const sky = currentSky(new Date(now), place);
   const jm = t.jafr;
+  const wrap = (n: ReactNode) => view === 'simple'
+    ? <details className="rounded-2xl border border-line/20 p-3" data-testid="analysis-details"><summary className="flex min-h-[44px] cursor-pointer items-center font-bold text-gold">الحسابات والمصادر بالتفصيل</summary><div className="mt-3 space-y-3">{n}</div></details>
+    : <div className="space-y-3" data-testid="analysis-details">{n}</div>;
 
   return (
     <div className="space-y-3">
-      {/* الخلاصة: التصنيف أولاً ثم التفاصيل بالترتيب */}
-      <Card title={<span data-testid="triple-title">الخلاصة · {c.icon} {c.title}</span>} icon={<Layers className="h-5 w-5" />}>
+      <DirectAnswer r={ip} tz={place.tz} tick={tick} view={view} setView={setView}
+        onAlert={() => chosen && void addAlert(chosen.start > tick ? chosen.start : tick + 60000, `${c.title}: ساعة ${PLANETS[chosen.planet].name}`, qn, place.tz, analysisId)} />
+      {/* الحكم المجمّع والتنبيهات */}
+      <Card title={<span data-testid="triple-title">الحكم المجمّع · {c.icon} {c.title}</span>} icon={<Layers className="h-5 w-5" />}>
         <div className={`rounded-xl border p-3 ${VERDICT_COLOR[t.verdict]}`} data-testid="triple-verdict">
           <div className="text-lg font-bold">{VERDICT_LABEL[t.verdict]}</div>
           <div className="text-[12px] text-ink">{t.explanation}</div>
@@ -230,6 +244,8 @@ function FullAnalysis({ u, question, analysisId, at, onLog, onPlan, onRaml }: { 
         </div>
       </Card>
 
+      {wrap(<>
+      <UnderstandingCard u={u} place={place.name} />
       <div className="space-y-3" data-testid="triple-jafr">
         {/* ٢ · الحسابات الشخصية */}
         <Section n={2} title={<>حساباتك الشخصية <Tag k="math" /></>} testid="analysis-self">
@@ -270,6 +286,20 @@ function FullAnalysis({ u, question, analysisId, at, onLog, onPlan, onRaml }: { 
 
         {/* ٤ · قواعد الغرض */}
         <Section n={4} title="القواعد المرتبطة بالغرض" icon={<BookOpenText className="h-4 w-4 text-gold" />} testid="analysis-rules">
+          {ip.jafr.length > 0 && (
+            <div className="mb-2 space-y-2" data-testid="jafr-explain">
+              <div className="font-bold">تفسير الأعداد: ماذا تمثل ولماذا حُسبت؟</div>
+              {ip.jafr.map((x) => (
+                <dl key={x.what} className="rounded-xl border border-line/15 p-2 text-[12px]">
+                  <dt className="font-bold">{x.what}: <span className="text-gold">{x.value}</span></dt>
+                  <dd><span className="text-muted">ماذا يمثل: </span>{x.why}</dd>
+                  <dd><span className="text-muted">علاقته بالغرض: </span>{x.relation}</dd>
+                  <dd><span className="text-muted">القاعدة: </span>{x.rule}</dd>
+                  <dd><span className="text-muted">المعنى: </span>{x.meaning}</dd>
+                </dl>
+              ))}
+            </div>
+          )}
           <div>الكواكب المنسوبة: {c.planets.map((p) => <PlanetChip key={p} p={p} />)}</div>
           <p className="text-[12px] text-muted">{c.planetWhy} <Tag k="heritage" /> — لم تُراجَع الصفحة.</p>
           <div className="mt-1">بيوت الرمل للغرض: {c.houses.map((h) => `البيت ${h} (${HOUSE_TOPICS[h - 1]})`).join('، ')}</div>
@@ -300,6 +330,14 @@ function FullAnalysis({ u, question, analysisId, at, onLog, onPlan, onRaml }: { 
         </ul>
         {t.astro.relevantAspects.length > 0 && <div className="mt-1 text-[12px]">الاتصالات: {t.astro.relevantAspects.map((a) => `${PLANETS[a.a].name} ${a.ar} ${PLANETS[a.b].name} (${a.orb.toFixed(1)}°)`).join('، ')}</div>}
         <div className="mt-1 text-[12px]">الدلالة: <b>{SIGNAL_LABEL[t.astro.signal]}</b></div>
+        <div className="mt-2 space-y-1 rounded-xl border border-line/15 p-2 text-[12px]" data-testid="astro-explain">
+          <div><span className="text-muted">لماذا هذا الكوكب؟ </span>{ip.astro.whyPlanet}</div>
+          <div><span className="text-muted">الساعة الحالية: </span>{ip.astro.hour}</div>
+          <div><span className="text-emerald">الشروط المتوفرة ({ip.astro.met.length}): </span>{ip.astro.met.join('؛ ') || 'لا شيء'}</div>
+          <div><span className="text-danger">غير المتوفرة ({ip.astro.unmet.length}): </span>{ip.astro.unmet.join('؛ ') || 'لا شيء'}</div>
+          <div><span className="text-muted">أقرب توقيت بديل: </span>{ip.astro.alternative}</div>
+          <div><span className="text-muted">النشاط العملي: </span>{ip.astro.activity}</div>
+        </div>
         <div className="text-[11px] text-muted">محسوبة الآن لموقعك الحالي ({place.name}) لا لمكان الميلاد، والساعات بعد الغروب تتبع ليل اليوم. الشروط من كتب الاختيارات — لم تُراجَع الصفحة.</div>
       </Section>
 
@@ -320,6 +358,22 @@ function FullAnalysis({ u, question, analysisId, at, onLog, onPlan, onRaml }: { 
             </div>
             <div className="mt-2 text-[12px]">الحاكم: <b>{metaOf(t.raml.judge).ar}</b> · الشاهدان: {metaOf(t.raml.rightWitness).ar} / {metaOf(t.raml.leftWitness).ar}</div>
             <div className="text-[12px]">الدلالة: <b>{SIGNAL_LABEL[t.raml.signal]}</b> <Tag k="heritage" /></div>
+            {ip.raml && (
+              <div className="mt-2 space-y-2 text-[12px]" data-testid="raml-explain">
+                <div className="font-bold">تفسير الهيئة لغرض «{ip.aimLabel}» <Tag k="symbolic" /></div>
+                {ip.raml.houses.map((h) => (
+                  <div key={h.house} className="rounded-xl border border-line/15 p-2">
+                    <div className="font-bold">البيت {h.house} · {h.figure}</div>
+                    <div><span className="text-muted">المعنى العام للشكل: </span>{h.meaning}</div>
+                    <div><span className="text-muted">في هذا البيت: </span>{h.inHouse}</div>
+                    <div className="text-muted">{h.relation}</div>
+                  </div>
+                ))}
+                <div>{ip.raml.witnesses}</div>
+                <div>{ip.raml.judge}</div>
+                <div className="font-bold">الخلاصة الرمزية: {ip.raml.summary}</div>
+              </div>
+            )}
           </>
         ) : <div className="text-muted">لم تُجرَ ضربة لهذا الطلب. لا يُعاد الضرب تلقائياً؛ كل ضربة تجربة جديدة تُحفظ أمهاتها.</div>}
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -405,8 +459,10 @@ function FullAnalysis({ u, question, analysisId, at, onLog, onPlan, onRaml }: { 
           <li>لا نسب نجاح، ولا ادعاء بمعرفة الغيب، ولا ضمان لتحقق الغرض.</li>
           <li>لا يُعرف بالحساب قرار شخص آخر ولا رغبته ولا نيته.</li>
           <li>ما لم يُراجَع من الصفحات موسوم «لم تُراجَع الصفحة»، ولا يُبنى تفسير بلا نص.</li>
+          {ip.limits.slice(1).map((x) => <li key={x}>{x}</li>)}
         </ul>
       </Section>
+      </>)}
 
       {/* حفظ التجربة */}
       <div className="flex flex-wrap gap-2" data-testid="analysis-save">
@@ -545,7 +601,7 @@ export default function AnalysisView({ id, question, at, override, onLog, onPlan
   const { data } = useStore();
   const s = data.settings;
   const place = placeOf(s);
-  const u = useMemo(() => understand(question, { people: data.people, now: at, place, settings: s, override }), [question, data.people, at, place, s, override?.personId, override?.categories?.join(), override?.periodKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const u = useMemo(() => understand(question, { people: data.people, now: at, place, settings: s, override }), [question, data.people, at, place, s, override?.personId, override?.categories?.join(), override?.periodKey, override?.aim]); // eslint-disable-line react-hooks/exhaustive-deps
   const body = (() => {
     switch (u.qtype) {
       case 'suitability': return <>{u.intent.kinds.includes('currentHour') && <CurrentHourCard />}<NowAction /></>;
@@ -563,16 +619,17 @@ export default function AnalysisView({ id, question, at, override, onLog, onPlan
     }
   })();
   const influence = u.qtype === 'influence';
+  const full = !body && u.categories.length > 0;
   return (
     <div className="space-y-3">
-      <UnderstandingCard u={u} place={place.name} />
+      {!full && <UnderstandingCard u={u} place={place.name} />}
       {influence && (
         <div className="card border-gold/40 text-[13px]" data-testid="influence-note">
           <Minus className="ml-1 inline h-4 w-4 text-gold" />لا يستطيع التطبيق ولا أي حساب أن يجعل شخصاً يتصل أو يحب أو يرجع، ولا أن يعرف نيته. الممكن: أن تبادر أنت بالتواصل في وقت تختاره لنفسك، بأدب، وتحترم ردّه. التحليل أدناه عن مبادرتك أنت.
         </div>
       )}
       {body}
-      {!body && u.categories.length > 0 && <FullAnalysis u={u} question={question} analysisId={id} at={at} onLog={onLog} onPlan={onPlan} onRaml={onRaml} />}
+      {full && <FullAnalysis u={u} question={question} analysisId={id} at={at} onLog={onLog} onPlan={onPlan} onRaml={onRaml} />}
       {!body && !u.categories.length && (u.intent.kinds.includes('currentHour') ? <CurrentHourCard /> : <div className="card text-sm" data-testid="answer-unknown">لم أتعرّف على الباب المقصود. اختر من الأبواب أعلاه، أو اكتب الهدف بكلمة أوضح (مثل: القبول، الحضور، البديهة، الشعر، الضيق، المشكلات).</div>)}
     </div>
   );

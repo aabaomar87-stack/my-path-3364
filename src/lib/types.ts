@@ -42,6 +42,8 @@ export interface RequestSettings {
   /** تنبيه قبل نهاية الساعة الكوكبية الجارية */
   hourEndAlert: boolean;
   hourEndBefore: number;
+  /** عرض النتيجة: مبسط (افتراضي) أو متقدم */
+  view?: 'simple' | 'advanced';
 }
 
 /** هدف نشط يُتابَع في الرئيسية ويُنبَّه لأقرب ساعاته */

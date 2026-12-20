@@ -20,7 +20,7 @@ const BEFORE = [5, 10, 15, 30] as const;
 const blank = (): ActiveGoal => ({ id: '', title: '', category: '', priority: 2, alert: false, alertBefore: 10, done: false, createdAt: 0 });
 
 /** طلب تحليل يُفتح في «التحليل» بتحديد مباشر للغرض والشخص */
-export function openAnalysis(go: ((r: RouteId) => void) | undefined, text: string, override?: { cats?: CategoryId[]; personId?: string; periodKey?: string }) {
+export function openAnalysis(go: ((r: RouteId) => void) | undefined, text: string, override?: { cats?: CategoryId[]; personId?: string; periodKey?: string; aim?: string }) {
   sessionStorage.setItem('mp-ask-pending', override ? JSON.stringify({ text, ...override }) : text);
   go?.('requests');
 }

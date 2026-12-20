@@ -149,7 +149,7 @@ describe('السلامة والمصادر والبيانات', () => {
   test('ترقية البيانات القديمة', () => {
     const d = normalizeData({ settings: { ...defaultSettings(), requests: undefined } as never });
     expect(d.experiments).toEqual([]);
-    expect(d.settings.requests).toEqual({ goals: [], remind: false, before: 10, privateNotify: true, hourEndAlert: false, hourEndBefore: 5 });
+    expect(d.settings.requests).toEqual({ goals: [], remind: false, before: 10, privateNotify: true, hourEndAlert: false, hourEndBefore: 5, view: 'simple' });
     expect(d.activeGoals).toEqual([]);
     expect(d.people).toEqual([]);
     expect(d.settings.myTimes.profileFather).toBe('');

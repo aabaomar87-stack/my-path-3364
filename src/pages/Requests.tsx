@@ -1,3 +1,4 @@
+import type { AimId } from '../lib/interpret';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookMarked, CalendarCheck, Calculator, Clock3, FlaskConical, Grid3x3, Hourglass, Lock, LocateFixed, MapPin, Orbit, Plus, Send, ShieldAlert, Sparkles, Trash2, UserRound } from 'lucide-react';
 import { Bar as RBar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -120,7 +121,7 @@ function ProfileBar() {
 
 const EXAMPLES = ['أريد مالاً الآن', 'ماذا يناسبني في هذه الساعة؟', 'متى أقرب ساعة للمشتري؟', 'هل أنا مصاب بالعين أو الحسد؟', 'أعد حساب ضربة الرمل السابقة', 'تحقق من مصدر هذه النتيجة', 'ما الفرق بين حسابي اليوم وحسابي أمس؟', 'متى الوقت المناسب هذا الأسبوع للتجارة', 'أريد زيادة قوة حضوري اليوم', 'أريد القبول عند المسؤولين', 'أريد سرعة البديهة قبل الاجتماع', 'أريد أن أرتجل الشعر', 'أريد التخلص من الضيق وكثرة التفكير', 'أريد تفادي المشكلات اليوم', 'أريد تحسين صحتي الجنسية', 'ما الساعة الكوكبية الحالية؟', 'أريد دراسة التوافق مع شخص معين'];
 
-interface Msg { id: string; text: string; at: number; cats?: CategoryId[]; personId?: string; periodKey?: PeriodKey }
+interface Msg { id: string; text: string; at: number; cats?: CategoryId[]; personId?: string; periodKey?: PeriodKey; aim?: AimId }
 
 function Assistant({ onLog, onCompat, onPlan, onRaml }: { onLog: (p: Partial<Experiment>) => void; onCompat: (names: string[]) => void; onPlan: () => void; onRaml: (q: string) => void }) {
   const [text, setText] = useState('');
@@ -132,7 +133,7 @@ function Assistant({ onLog, onCompat, onPlan, onRaml }: { onLog: (p: Partial<Exp
       sessionStorage.removeItem('mp-ask-pending');
       // نص عادي، أو JSON من «أريد شيئاً من شخص» والأهداف النشطة: { text, cats, personId, periodKey }
       let msg: Msg = { id: uid(), text: pending, at: Date.now() };
-      if (pending.startsWith('{')) { try { const o = JSON.parse(pending); msg = { ...msg, text: String(o.text ?? ''), cats: o.cats, personId: o.personId, periodKey: o.periodKey }; } catch { /* */ } }
+      if (pending.startsWith('{')) { try { const o = JSON.parse(pending); msg = { ...msg, text: String(o.text ?? ''), cats: o.cats, personId: o.personId, periodKey: o.periodKey, aim: o.aim }; } catch { /* */ } }
       m = [...m, msg];
     }
     return m;
@@ -162,7 +163,7 @@ function Assistant({ onLog, onCompat, onPlan, onRaml }: { onLog: (p: Partial<Exp
       {msgs.map((m) => (
         <div key={m.id} className="space-y-2" data-testid="answer">
           <div className="mr-auto w-fit max-w-[90%] rounded-2xl rounded-tl-sm bg-gold/15 px-4 py-2 text-sm">{m.text}</div>
-          <AnalysisView id={m.id} question={m.text} at={m.at ?? Date.now()} override={m.cats || m.personId || m.periodKey ? { categories: m.cats, personId: m.personId, periodKey: m.periodKey } : undefined} onLog={onLog} onCompat={onCompat} onPlan={onPlan} onRaml={onRaml} />
+          <AnalysisView id={m.id} question={m.text} at={m.at ?? Date.now()} override={m.cats || m.personId || m.periodKey || m.aim ? { categories: m.cats, personId: m.personId, periodKey: m.periodKey, aim: m.aim } : undefined} onLog={onLog} onCompat={onCompat} onPlan={onPlan} onRaml={onRaml} />
         </div>
       ))}
       {msgs.length > 0 && <button className="btn-ghost text-xs" onClick={() => setMsgs([])}>مسح المحادثة</button>}

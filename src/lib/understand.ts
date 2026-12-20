@@ -3,6 +3,7 @@
 import { CATEGORY, classify, normalizeAr, type CategoryId, type Intent } from './requests';
 import { PLANETS, type Planet } from './jafr';
 import type { Person, Settings } from './types';
+import { detectAim, type AimId } from './interpret';
 import type { Place } from './solar';
 
 export type QType = 'experiment' | 'event' | 'timing' | 'interpret' | 'suitability' | 'influence' | 'planetHour' | 'recast' | 'verify' | 'compareDays' | 'compat' | 'unknown';
@@ -32,10 +33,12 @@ export interface Understanding {
   relation: string | null;
   /** كلمة الغرض كما كُتبت (تُحسب بالجُمَّل منفصلة) */
   purposeWord: string;
+  /** الغرض الدقيق (يميّز المساعدة عن الموافقة، والمال من شخص عن الرزق العام) */
+  aim: AimId;
 }
 
 /** تحديد مباشر من نموذج «أريد شيئاً من شخص» بدل الاستنتاج من النص */
-export interface UnderstandOverride { categories?: CategoryId[]; personId?: string; periodKey?: PeriodKey; relation?: string }
+export interface UnderstandOverride { categories?: CategoryId[]; personId?: string; periodKey?: PeriodKey; relation?: string; aim?: AimId }
 
 const RELATIONS: [RegExp, string][] = [[/زوجتي|زوجي/, 'زوج/زوجة'], [/مديري|رئيسي|المدير/, 'مدير في العمل'], [/صديقي|صديقتي|ربيعي/, 'صديق'], [/زميلي|زميلتي/, 'زميل'],
   [/اخي|اختي/, 'أخ/أخت'], [/ابي|والدي|امي|والدتي/, 'أحد الوالدين'], [/عميل|زبون/, 'عميل'], [/مسوول|وزير/, 'مسؤول']];
@@ -168,7 +171,8 @@ export function understand(text: string, opts: { people?: Person[]; now?: number
     const words = text.replace(/[\u064B-\u065F\u0670\u0640،,.؟?!]/g, ' ').split(/\s+/).filter(Boolean);
     purposeWord = words.find((w) => { const n = normalizeAr(w).replace(/^(وال|بال|لل|ال|و|ب|ل)(?=..)/, ''); return keys.some((k) => n === k || n.startsWith(k)); }) ?? CATEGORY[categories[0]].title.split(' ')[0];
   }
-  return { relation, purposeWord, text, categories, qtype, person: personOut, period: periodOf(key, now, tz), urgent: intent.urgent, planet, engines, sourceIds, available, missing, intent: { ...intent, categories } };
+  const aim: AimId = ov.aim ?? (categories.length ? detectAim(norm, categories, !!personOut) : 'general');
+  return { aim, relation, purposeWord, text, categories, qtype, person: personOut, period: periodOf(key, now, tz), urgent: intent.urgent, planet, engines, sourceIds, available, missing, intent: { ...intent, categories } };
 }
 
 export const planetLabel = (p: Planet) => `${PLANETS[p].glyph} ${PLANETS[p].name}`;

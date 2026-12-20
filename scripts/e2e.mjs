@@ -605,6 +605,14 @@ const ask = async (q) => {
 await step('إلزامي 1: «أريد الجماع مع خديجة اليوم» — فهم، طرفان، تنبيه الرضا، ترتيب الأقسام', async () => {
   await go('requests');
   const a = await ask('أريد الجماع مع خديجة اليوم');
+  // النتيجة أولاً في الوضع المبسط، والتفاصيل مطوية
+  const da = a.getByTestId('direct-answer');
+  await da.waitFor();
+  assert((await da.getByTestId('da-purpose').textContent()).includes('المودة والعلاقة الحميمة من خديجة'), await da.getByTestId('da-purpose').textContent());
+  assert((await da.getByTestId('da-do-now').textContent()).includes('احترم رغبته وموافقته'), 'consent in do-now');
+  assert(!(await a.getByTestId('triple-astro').isVisible()), 'details hidden in simple mode');
+  await da.getByRole('tab', { name: 'متقدم' }).click();
+  await a.getByTestId('triple-astro').waitFor();
   assert((await a.getByTestId('u-qtype').textContent()).includes('تجربة جديدة'), 'qtype');
   assert((await a.getByTestId('u-person').textContent()).includes('محفوظ في الذاكرة'), 'person recalled');
   assert((await a.getByTestId('u-period').textContent()).includes('منتصف الليل'), 'period today');
@@ -618,9 +626,13 @@ await step('إلزامي 1: «أريد الجماع مع خديجة اليوم»
   const raml = await a.getByTestId('triple-raml').textContent();
   assert(['البيت 5', 'البيت 7', 'البيت 1', 'البيت 11'].every((h) => raml.includes(h)), raml);
   assert(raml.includes('لا يُستدل بالرمل على رغبة الطرف الآخر'), 'no desire inference');
+  const rx = await a.getByTestId('raml-explain').textContent();
+  assert(rx.includes('في بيت') && rx.includes('الشاهد الأيمن') && rx.includes('الحاكم') && rx.includes('لا رغبة خديجة'), rx);
+  assert((await a.getByTestId('jafr-explain').textContent()).includes('ماذا يمثل'), 'jafr explained');
+  assert((await a.getByTestId('astro-explain').textContent()).includes('الشروط المتوفرة'), 'astro explained');
   const v = await a.getByTestId('triple-verdict').textContent();
   assert(/توافق رمزي|متعارضة|غير حاسمة/.test(v) && !/\d%|٪/.test(v), v);
-  const order = await a.evaluate((el) => ['analysis-understanding', 'triple-verdict', 'analysis-self', 'analysis-other', 'analysis-rules', 'triple-astro', 'triple-raml', 'analysis-agree', 'analysis-conflict', 'analysis-timing', 'analysis-action', 'analysis-dua', 'analysis-texts', 'analysis-save'].map((id) => { const n = el.querySelector(`[data-testid="${id}"]`); return n ? n.getBoundingClientRect().top + window.scrollY : -1; }));
+  const order = await a.evaluate((el) => ['direct-answer', 'triple-verdict', 'analysis-understanding', 'analysis-self', 'analysis-other', 'analysis-rules', 'triple-astro', 'triple-raml', 'analysis-agree', 'analysis-conflict', 'analysis-timing', 'analysis-action', 'analysis-dua', 'analysis-texts', 'analysis-save'].map((id) => { const n = el.querySelector(`[data-testid="${id}"]`); return n ? n.getBoundingClientRect().top + window.scrollY : -1; }));
   assert(order.every((y, i) => y >= 0 && (i === 0 || y > order[i - 1])), `order ${order.join(',')}`);
   await a.getByTestId('analysis-alert').click();
   await page.getByText('أُضيف التنبيه').first().waitFor();
@@ -643,6 +655,21 @@ await step('إلزامي 2-4: المال الآن، الذكاء، القبول 
   assert((await a.getByTestId('triple-title').textContent()).includes('الذكاء'), await a.getByTestId('triple-title').textContent());
   a = await ask('أريد القبول والوجاهة');
   assert((await a.getByTestId('answer-category').allTextContents()).some((c) => c.includes('المقام')), 'status');
+});
+await step('الجواب المباشر: تغيير الغرض مع الشخص نفسه يغيّر التفسير والإجراء', async () => {
+  const askN = async (q) => { const n = await page.getByTestId('answer').count(); await ask(q); const a = page.getByTestId('answer').nth(n); await a.getByTestId('direct-answer').waitFor(); return a; };
+  const x = await askN('أريد مبلغاً مالياً من علي');
+  const y = await askN('أريد موافقة علي على طلبي');
+  const z = await askN('أريد مساعدة من علي');
+  const t = async (a, id) => a.getByTestId(id).textContent();
+  const [xn, yn, zn] = [await t(x, 'da-do-now'), await t(y, 'da-do-now'), await t(z, 'da-do-now')];
+  assert(xn !== yn && yn !== zn && xn !== zn, 'do-now differs per purpose');
+  assert((await t(x, 'da-purpose')).includes('طلب مبلغ مالي من علي') && (await t(y, 'da-purpose')).includes('الحصول على موافقة') && (await t(z, 'da-purpose')).includes('طلب مساعدة'), 'purposes');
+  assert(await t(x, 'da-meaning') !== await t(y, 'da-meaning'), 'meaning differs');
+  const h = await t(x, 'da-headline');
+  assert(/مرتبط رمزيًا|توافق رمزي جزئي|متعارضة|لا يطابق|توقيت رمزي بديل|لا توجد قاعدة/.test(h) && !/\d%|٪/.test(h), h);
+  await x.getByTestId('da-engines').waitFor();
+  await page.screenshot({ path: join(OUT, 'desktop-direct-answer.png') });
 });
 await step('إلزامي 5: العين والحسد بلا تشخيص ولا اتهام', async () => {
   const a = await ask('هل أنا مصاب بالعين أو الحسد؟');
@@ -838,6 +865,28 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
     await m.waitForTimeout(400);
     await m.screenshot({ path: join(OUT, 'mobile-more-menu.png') });
   }
+  if (label === 'iPhone 13') await step('iPhone 13: الجواب المباشر أولاً في الوضع المبسط وزر التفاصيل', async () => {
+    await m.goto(`${BASE}/#/requests`);
+    await m.getByLabel('اكتب طلبك').fill('أريد مساعدة من محمد');
+    await m.getByRole('button', { name: 'إرسال' }).click();
+    const da = m.getByTestId('direct-answer').last();
+    await da.waitFor();
+    await da.getByRole('tab', { name: 'مبسط' }).click(); // البيانات المستعادة من الحاسوب محفوظة على «متقدم»
+    for (const id of ['da-purpose', 'da-headline', 'da-meaning', 'da-now', 'da-do', 'da-engines']) assert(await da.getByTestId(id).isVisible(), id);
+    const top = await da.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const ver = await m.getByTestId('triple-verdict').last().evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    assert(top < ver, 'answer before details');
+    assert(!(await m.getByTestId('triple-astro').last().isVisible()), 'details folded');
+    const cd = da.getByTestId('da-countdown'); const c1 = await cd.textContent(); await m.waitForTimeout(1200);
+    assert(c1 !== await cd.textContent(), 'countdown ticks');
+    await da.scrollIntoViewIfNeeded();
+    await m.screenshot({ path: join(OUT, 'mobile-direct-answer.png'), fullPage: false });
+    const { sw, vw } = await m.evaluate(() => ({ sw: document.documentElement.scrollWidth, vw: window.innerWidth }));
+    assert(sw <= vw + 1, `overflow ${sw} > ${vw}`);
+    await da.getByTestId('da-show-details').click();
+    await m.getByTestId('triple-astro').last().waitFor();
+    await da.getByRole('tab', { name: 'مبسط' }).click();
+  });
   if (label === 'iPhone 13') for (const w of [320, 360, 390, 430]) {
     await step(`عرض ${w}px: الرئيسية والتحليل والتجارب وحسابي بلا تمرير أفقي، والخانة فوق الشريط السفلي`, async () => {
       await m.setViewportSize({ width: w, height: 760 });
