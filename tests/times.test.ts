@@ -44,14 +44,14 @@ describe('الساعات الكوكبية', () => {
 
 describe('حساب الجمّل', () => {
   it('محمد وفاطمة', () => {
-    expect(jummal('محمد')).toBe(142);
-    expect(jummal('فاطمة')).toBe(125);
+    expect(jummal('محمد')).toBe(92);
+    expect(jummal('فاطمة')).toBe(135);
     const r = readName('محمد فاطمة')!;
-    expect(r.total).toBe(267);
-    expect(r.steps).toEqual([267, 15, 6]);
-    expect(r.planet).toBe('venus');
-    expect(ZODIAC[r.signIndex]).toBe('الجوزاء');
-    expect(letters('محمد')[0].element).toBe('earth');
+    expect(r.total).toBe(227);
+    expect(r.steps).toEqual([227, 11, 2]);
+    expect(r.planet).toBe('moon');
+    expect(ZODIAC[r.signIndex]).toBe('الدلو');
+    expect(letters('محمد')[0].element).toBe('fire');
   });
   it('التطبيع والمغربي', () => {
     expect(jummal('فاطمة')).toBe(80 + 1 + 9 + 40 + 5);
@@ -60,12 +60,12 @@ describe('حساب الجمّل', () => {
     expect(readName('محمد محمد أحمد')).toBeTruthy();
   });
   it('البرج والكواكب الشخصية', () => {
-    expect(ZODIAC[sunSign('1969-05-03')]).toBe('القوس');
+    expect(ZODIAC[sunSign('2000-04-15')]).toBe('الحمل');
     expect(ZODIAC[sunSign('2000-01-10')]).toBe('الجدي');
     expect(ZODIAC[sunSign('2000-03-21')]).toBe('الحمل');
-    const p = personalPlanets('محمد', 'فاطمة', '1969-05-03');
-    expect(p.list).toEqual(['venus', 'jupiter']);
-    expect(personalPlanets('', '', '1969-05-03').list).toEqual(['jupiter']);
+    const p = personalPlanets('محمد', 'فاطمة', '2000-04-15');
+    expect(p.list).toEqual(['moon', 'mars']);
+    expect(personalPlanets('', '', '2000-04-15').list).toEqual(['mars']);
     expect(PLANETS.jupiter.day).toBe('الخميس');
   });
 });
@@ -84,8 +84,8 @@ describe('أوقاتي', () => {
   it('التنبيهات المتغيرة', () => {
     const s = emptyData().settings;
     s.notificationsEnabled = true;
-    s.myTimes.profileName = 'محمد'; s.myTimes.profileMother = 'فاطمة'; s.birthDate = '1969-05-03';
-    const ev = notifyEvents('2026-12-24', s); // الخميس
+    s.myTimes.profileName = 'محمد'; s.myTimes.profileMother = 'فاطمة'; s.birthDate = '2000-04-15';
+    const ev = notifyEvents('2026-12-21', s); // الاثنين (يوم القمر)
     expect(ev.map((e) => e.key.split('-').pop())).toEqual(expect.arrayContaining(['zawal', 'lastThird', 'planet']));
     const z = ev.find((e) => e.key.endsWith('zawal'))!;
     expect(dueTimeEvents(s, z.at + 60000, () => false).some((e) => e.key === z.key)).toBe(true);
@@ -98,7 +98,7 @@ describe('أوقاتي', () => {
 describe('الخصوصية', () => {
   it('لا يوجد تاريخ ميلاد افتراضي في الكود', () => {
     expect(emptyData().settings.birthDate).toBe('');
-    expect(personalPlanets('محمد', 'فاطمة', '').list).toEqual(['venus']);
+    expect(personalPlanets('محمد', 'فاطمة', '').list).toEqual(['moon']);
     expect(personalPlanets('', '', '').birthPlanet).toBeNull();
   });
 });

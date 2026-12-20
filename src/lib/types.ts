@@ -39,7 +39,9 @@ export interface MyTimesSettings {
   abjad: 'mashriqi' | 'maghribi';
   profileName: string;
   profileMother: string;
-  notify: { fajr: boolean; zawal: boolean; lastThird: boolean; fridayLastHour: boolean; personalHours: boolean };
+  birthTime: string; // HH:MM بالتوقيت المحلي لمكان الميلاد ('' = غير معروف)
+  birthPlaceId: string; // مدينة الميلاد من قائمة المدن
+  notify: { fajr: boolean; zawal: boolean; lastThird: boolean; fridayLastHour: boolean; personalHours: boolean; mansion: boolean };
 }
 
 export type GrowthKind = 'reading' | 'leadership' | 'finance' | 'aviation' | 'academic' | 'idea' | 'course' | 'achievement';
@@ -202,6 +204,13 @@ export interface AppData {
   logs: LogEntry[];
   events: CalendarEvent[];
   cycles: Cycle[];
+  adhkar: AdhkarDay[];
+}
+
+/** عدّاد الأذكار ليوم واحد */
+export interface AdhkarDay {
+  date: string;
+  counts: Record<string, number>;
 }
 
 export type CollectionKey = Exclude<keyof AppData, 'settings'>;

@@ -31,7 +31,7 @@ describe('التواريخ والمنطقة الزمنية', () => {
 });
 
 describe('حاسبة الأرقام', () => {
-  it('تاريخ الميلاد 03/05/1969 مجموعه 33 ويختزل إلى 6', () => {
+  it('التاريخ 03/05/1969 مجموعه 33 ويختزل إلى 6', () => {
     const r = reduceDate('1969-05-03');
     expect(r.sum).toBe(33);
     expect(r.master).toBe(33);
@@ -55,7 +55,7 @@ describe('حاسبة الأرقام', () => {
     [4, 13, 22, 31].forEach((d) => expect(symbolicKind(d)).toBe('four'));
     [6, 15, 24].forEach((d) => expect(symbolicKind(d)).toBe('six'));
     expect(symbolicKind(5)).toBeNull();
-    expect(symbolicReasons('2026-12-05', '1969-05-03')).toContain('ذكرى يوم الميلاد');
+    expect(symbolicReasons('2026-05-03', '1969-05-03')).toContain('ذكرى يوم الميلاد');
     const next = nextSymbolicDates('2026-12-14', 2);
     expect(next[0].iso).toBe('2026-12-15');
   });

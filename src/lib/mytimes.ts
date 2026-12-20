@@ -3,6 +3,32 @@ import { addDays, weekday } from './dates';
 import { absTime, dayTimes, PLACES, type Place } from './solar';
 import { DAY_RULER, PLANETS, personalPlanets, planetaryDay } from './jafr';
 import type { Settings } from './types';
+import { birthChart, mansionVisits, MANSIONS } from './sky';
+
+/** مكان الميلاد */
+export function birthPlaceOf(s: Settings): Place {
+  return PLACES.find((p) => p.id === s.myTimes.birthPlaceId) ?? PLACES[0];
+}
+
+/** منزلة القمر عند الميلاد (تحتاج التاريخ والساعة) */
+export function birthMansion(s: Settings): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s.birthDate) || !/^\d{2}:\d{2}$/.test(s.myTimes.birthTime)) return null;
+  return birthChart(s.birthDate, s.myTimes.birthTime, birthPlaceOf(s)).moonMansion;
+}
+
+const visitCache = new Map<string, { start: Date; end: Date }[]>();
+/** زيارات القمر لمنزلة الميلاد التي تبدأ في يوم معيّن (بالتوقيت المحلي) */
+function mansionStartsOn(date: string, index: number, tz: number) {
+  const key = `${date}|${index}|${tz}`;
+  const hit = visitCache.get(key);
+  if (hit) return hit;
+  const from = new Date(absTime(date, 0, tz));
+  const to = from.getTime() + 86400000;
+  const res = mansionVisits(index, new Date(from.getTime() - 86400000), 2).filter((v) => v.start.getTime() >= from.getTime() && v.start.getTime() < to);
+  if (visitCache.size > 20) visitCache.clear();
+  visitCache.set(key, res);
+  return res;
+}
 
 export function placeOf(s: Settings): Place {
   const mt = s.myTimes;
@@ -63,6 +89,14 @@ export function notifyEvents(date: string, s: Settings): TimeEvent[] {
     if (pp.includes(ruler)) {
       const pd = planetaryDay(date, place, calcOpts(s));
       out.push({ key: `mt-${date}-planet`, at: absTime(date, pd.sunrise, place.tz), title: `أوقاتي · يوم ${PLANETS[ruler].name}`, body: `تبدأ الآن ساعة ${PLANETS[ruler].name} الأولى — ${PLANETS[ruler].practical}` });
+    }
+  }
+  if (n.mansion) {
+    const idx = birthMansion(s);
+    if (idx !== null) {
+      for (const v of mansionStartsOn(date, idx, place.tz)) {
+        out.push({ key: `mt-${date}-mansion`, at: v.start.getTime(), title: `أوقاتي · القمر في ${MANSIONS[idx]}`, body: 'عاد القمر إلى منزلة ميلادك (تقريباً يوماً كاملاً) — وقت مناسب لمراجعة شهرية لأهدافك.' });
+      }
     }
   }
   return out;

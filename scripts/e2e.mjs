@@ -260,13 +260,13 @@ await step('أوقاتي: الساعة الحالية ومواقيت اليوم'
   assert(n >= 8, `moments ${n}`);
   await page.getByTestId('next-moment').or(page.getByText('انتهت أوقات اليوم')).first().waitFor();
 });
-await step('أوقاتي: حاسبة الأسماء (محمد + فاطمة = 267 ← الزهرة)', async () => {
+await step('أوقاتي: حاسبة الأسماء (محمد + فاطمة = 227 ← القمر)', async () => {
   await page.getByRole('tab', { name: 'حاسبة الأسماء' }).click();
   await page.getByLabel('الاسم', { exact: true }).fill('محمد');
   await page.getByLabel('اسم الأم').fill('فاطمة');
-  assert((await page.getByTestId('jummal-total').textContent()) === '267', 'total');
-  assert((await page.getByTestId('name-planet').textContent()).includes('الزهرة'), 'planet');
-  assert((await page.getByTestId('name-sign').textContent()) === 'الجوزاء', 'sign');
+  assert((await page.getByTestId('jummal-total').textContent()) === '227', 'total');
+  assert((await page.getByTestId('name-planet').textContent()).includes('القمر'), 'planet');
+  assert((await page.getByTestId('name-sign').textContent()) === 'الدلو', 'sign');
   await page.getByTestId('save-profile').click();
   await page.getByText('تم حفظ ملفك').waitFor();
 });
@@ -280,11 +280,47 @@ await step('أوقاتي: 24 ساعة كوكبية وخطة أسبوعية وخ�
   assert(await page.locator('[data-testid="week-grid"] > div').count() === 7, 'week');
   await page.getByRole('tab', { name: 'خلاصة علم الجفر' }).click();
   await page.getByTestId('jafr-guide').waitFor();
-  await page.getByText('محمد + فاطمة = 267').waitFor();
+  await page.getByText('محمد + فاطمة = 227').waitFor();
   await page.screenshot({ path: join(OUT, 'desktop-jafr-guide.png'), fullPage: true });
   await page.getByRole('tab', { name: 'الآن واليوم' }).click();
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(OUT, 'desktop-times.png'), fullPage: true });
+});
+await step('سمائي: خريطة الميلاد ومراحل العمر وعودة القمر', async () => {
+  await go('times');
+  await page.getByRole('tab', { name: 'سمائي' }).click();
+  await page.getByLabel('تاريخ الميلاد').fill('2000-01-01');
+  await page.getByLabel('مكان الميلاد').selectOption('muscat');
+  await page.getByLabel('ساعة الميلاد').fill('12:00');
+  await page.getByTestId('sky-asc').waitFor();
+  assert((await page.getByTestId('sky-asc').textContent()) === 'الحمل', 'asc');
+  assert((await page.getByTestId('sky-mansion').textContent()) === 'القلب', 'mansion');
+  assert(await page.locator('[data-testid="sky-planets"] tbody tr').count() === 7, '7 planets');
+    assert((await page.getByTestId('firdar').textContent()).includes('عطارد'), 'firdar');
+  assert((await page.getByTestId('profection').textContent()).includes('الجوزاء'), 'profection');
+  assert(await page.locator('[data-testid="mansion-visits"] > li').count() === 6, 'visits');
+    await page.waitForTimeout(300);
+  await page.screenshot({ path: join(OUT, 'desktop-sky.png'), fullPage: true });
+  await page.waitForTimeout(600);
+  await page.reload();
+  await page.getByRole('tab', { name: 'سمائي' }).click();
+  assert((await page.getByTestId('sky-asc').textContent()) === 'الحمل', 'persisted');
+});
+await step('أذكاري: العدّاد اليومي والتقدم والسلسلة', async () => {
+  await go('adhkar');
+  assert((await page.getByTestId('adhkar-pct').textContent()) === '0%', 'start 0');
+  await page.getByTestId('dhikr-kursi').click();
+  assert((await page.getByTestId('dhikr-kursi').textContent()).includes('1 / 1'), 'kursi done');
+  await page.getByRole('tab', { name: 'الورد اليومي' }).click();
+  for (let i = 0; i < 3; i++) await page.getByTestId('dhikr-subhan').click();
+  assert((await page.getByTestId('dhikr-subhan').textContent()).includes('3 / 100'), 'subhan 3');
+  assert((await page.getByTestId('adhkar-pct').textContent()) === '7%', 'pct 1/15');
+  assert((await page.getByTestId('adhkar-streak').textContent()) === '1', 'streak');
+  await page.waitForTimeout(600);
+  await page.reload();
+  await page.getByRole('tab', { name: 'الورد اليومي' }).click();
+  assert((await page.getByTestId('dhikr-subhan').textContent()).includes('3 / 100'), 'persisted');
+  await page.screenshot({ path: join(OUT, 'desktop-adhkar.png'), fullPage: true });
 });
 await step('لوحة التحكم: شريط «أوقاتي»', async () => {
   await go('dashboard');
@@ -394,7 +430,7 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
   await m.getByTestId('restore-input').setInputFiles(backupPath);
   await m.getByText('تمت استعادة البيانات بنجاح').waitFor();
   const slug = label.replace(/\s/g, '').toLowerCase();
-  for (const r of ['times', 'dashboard', 'gift', 'life', 'luck', 'calendar', 'challenge', 'records', 'reports', 'settings']) {
+  for (const r of ['times', 'adhkar', 'dashboard', 'gift', 'life', 'luck', 'calendar', 'challenge', 'records', 'reports', 'settings']) {
     await step(`${label}: صفحة ${r} بلا تمرير أفقي`, async () => {
       await m.goto(`${BASE}/#/${r}`);
       await m.waitForTimeout(700);
@@ -406,6 +442,14 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
       if (label === 'iPhone 13') await m.screenshot({ path: join(OUT, `mobile-${r}.png`), fullPage: ['dashboard', 'life', 'calendar', 'times'].includes(r) });
     });
   }
+  await step(`${label}: تبويب «سمائي» بلا تمرير أفقي`, async () => {
+    await m.goto(`${BASE}/#/times`);
+    await m.getByRole('tab', { name: 'سمائي' }).click();
+    await m.getByTestId('sky-asc').waitFor();
+    const { sw, w } = await m.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth }));
+    assert(sw <= w + 1, `horizontal overflow ${sw} > ${w}`);
+    if (label === 'iPhone 13') await m.screenshot({ path: join(OUT, 'mobile-sky.png'), fullPage: true });
+  });
   await step(`${label}: التنقل السفلي وقائمة المزيد`, async () => {
     await m.goto(`${BASE}/#/dashboard`);
     await m.getByRole('button', { name: 'المزيد' }).click();

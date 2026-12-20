@@ -141,7 +141,9 @@ export function defaultSettings(): Settings {
       abjad: 'mashriqi',
       profileName: '',
       profileMother: '',
-      notify: { fajr: false, zawal: true, lastThird: true, fridayLastHour: true, personalHours: true }
+      birthTime: '',
+      birthPlaceId: 'salalah',
+      notify: { fajr: false, zawal: true, lastThird: true, fridayLastHour: true, personalHours: true, mansion: true }
     }
   };
 }
@@ -150,6 +152,6 @@ export function emptyData(): AppData {
   return {
     settings: defaultSettings(),
     growth: [], sessions: [], ratings: [], goals: [], tasks: [], reviews: [],
-    finance: [], savingGoals: [], logs: [], events: [], cycles: []
+    finance: [], savingGoals: [], logs: [], events: [], cycles: [], adhkar: []
   };
 }

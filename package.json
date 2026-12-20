@@ -15,6 +15,7 @@
   "dependencies": {
     "@fontsource/el-messiri": "^5.3.1",
     "@fontsource/tajawal": "^5.3.1",
+    "astronomy-engine": "^2.1.19",
     "idb": "^8.0.4",
     "lucide-react": "^1.91.0",
     "react": "^19.3.1",

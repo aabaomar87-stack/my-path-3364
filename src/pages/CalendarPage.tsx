@@ -200,7 +200,7 @@ function DayPanel({ iso }: { iso: string }) {
 export function NumberCalculator() {
   const { data } = useStore();
   const [mode, setMode] = useState<'number' | 'date'>('date');
-  const [num, setNum] = useState('1969');
+  const [num, setNum] = useState(String(new Date().getFullYear()));
   const { today } = useStore();
   const [date, setDate] = useState(data.settings.birthDate || today);
   const keep = data.settings.keepMasterNumbers;

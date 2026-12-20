@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpenText, CalendarDays, Clock3, Hourglass, MapPin, Moon, Settings2, Sparkles, Star, Sun, Sunrise, Type, BellRing } from 'lucide-react';
+import { BookOpenText, CalendarDays, Clock3, Hourglass, MapPin, Moon, Settings2, Sparkles, Star, Sun, Sunrise, Type, BellRing, Orbit } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { useToast } from '../store/Toast';
 import { Card, Empty, Field, PageHeader, Tabs, Toggle } from '../components/ui';
@@ -9,8 +9,9 @@ import { hm, PLACES, placeNow } from '../lib/solar';
 import { CHALDEAN, DAY_RULER, ELEMENT_META, PLANETS, ZODIAC, currentHour, letters, personalPlanets, planetaryDay, readName, SIGN_RULER, type Planet } from '../lib/jafr';
 import { calcOpts, dayMoments, placeOf } from '../lib/mytimes';
 import { JafrGuide } from './JafrGuide';
+import { SkyTab } from './SkyTab';
 
-type Tab = 'now' | 'hours' | 'week' | 'names' | 'guide' | 'settings';
+type Tab = 'now' | 'hours' | 'week' | 'sky' | 'names' | 'guide' | 'settings';
 
 function useNow(ms = 15000) {
   const [now, setNow] = useState(() => Date.now());
@@ -72,6 +73,7 @@ export default function MyTimes() {
         { id: 'now', label: 'الآن واليوم', icon: <Clock3 className="h-4 w-4" /> },
         { id: 'hours', label: 'الساعات الكوكبية', icon: <Hourglass className="h-4 w-4" /> },
         { id: 'week', label: 'أسبوعي', icon: <CalendarDays className="h-4 w-4" /> },
+        { id: 'sky', label: 'سمائي', icon: <Orbit className="h-4 w-4" /> },
         { id: 'names', label: 'حاسبة الأسماء', icon: <Type className="h-4 w-4" /> },
         { id: 'guide', label: 'خلاصة علم الجفر', icon: <BookOpenText className="h-4 w-4" /> },
         { id: 'settings', label: 'التنبيهات والإعدادات', icon: <Settings2 className="h-4 w-4" /> }
@@ -80,6 +82,7 @@ export default function MyTimes() {
       {tab === 'now' && <NowTab date={date} isToday={date === pn.iso} nowMin={pn.minutes} mine={pp.list} />}
       {tab === 'hours' && <HoursTab date={date} isToday={date === pn.iso} nowMin={pn.minutes} mine={pp.list} />}
       {tab === 'week' && <WeekTab from={date} mine={pp.list} />}
+      {tab === 'sky' && <SkyTab />}
       {tab === 'names' && <NamesTab />}
       {tab === 'guide' && <JafrGuide />}
       {tab === 'settings' && <SettingsTab />}
@@ -373,6 +376,7 @@ function SettingsTab() {
     { k: 'zawal', label: 'الزوال', hint: 'ساعة تُفتح فيها أبواب السماء' },
     { k: 'fridayLastHour', label: 'آخر ساعة من يوم الجمعة', hint: 'قبل المغرب بساعة كوكبية' },
     { k: 'personalHours', label: 'يوم كوكبك', hint: 'عند شروق يوم كوكبك الشخصي (مثل الخميس للمشتري والجمعة للزهرة)' },
+    { k: 'mansion', label: 'عودة القمر إلى منزلة ميلادك', hint: 'مرة كل 27 يوماً تقريباً — تحتاج ساعة الميلاد في تبويب «سمائي»' },
     { k: 'fajr', label: 'الفجر', hint: 'تنبيه وقت الفجر' }
   ];
   return (
