@@ -9,16 +9,19 @@ import './index.css';
 import App from './App';
 import { AppStoreProvider } from './store/AppStore';
 import { ToastProvider } from './store/Toast';
+import { AccessGate } from './components/AccessGate';
 import { registerSW } from 'virtual:pwa-register';
 
 registerSW({ immediate: true });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AppStoreProvider>
-      <ToastProvider>
-        <App />
-      </ToastProvider>
-    </AppStoreProvider>
+    <AccessGate>
+      <AppStoreProvider>
+        <ToastProvider>
+          <App />
+        </ToastProvider>
+      </AppStoreProvider>
+    </AccessGate>
   </StrictMode>
 );

@@ -144,7 +144,7 @@ export default function SettingsPage() {
             if (!confirm('سيتم حذف جميع البيانات نهائياً من هذا الجهاز. هل أخذت نسخة احتياطية؟')) return;
             if (prompt('للتأكيد اكتب: حذف') !== 'حذف') return;
             await clearAll();
-            Object.keys(localStorage).filter((k) => k.startsWith('mp-')).forEach((k) => localStorage.removeItem(k));
+            Object.keys(localStorage).filter((k) => k.startsWith('mp-') && k !== 'mp-access').forEach((k) => localStorage.removeItem(k));
             await replaceAll(emptyData());
             toast({ kind: 'info', title: 'تم حذف جميع البيانات' });
           }}><Trash2 className="h-4 w-4" />حذف جميع البيانات</button>

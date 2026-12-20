@@ -113,7 +113,7 @@ export const DEFAULT_HABITS = [
 export function defaultSettings(): Settings {
   return {
     userName: '',
-    birthDate: '1969-05-03',
+    birthDate: '', // يُدخله المستخدم بنفسه ويُحفظ على جهازه فقط
     programStart: '2026-12-15',
     timezone: 'Asia/Muscat',
     theme: 'dark',

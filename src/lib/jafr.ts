@@ -205,10 +205,11 @@ export function sunSign(iso: string): number {
 /** كواكب المستخدم الشخصية: كوكب الاسم (الاسم + اسم الأم) وكوكب البرج */
 export function personalPlanets(name: string, mother: string, birthISO: string, system: AbjadSystem = 'mashriqi') {
   const reading = name.trim() ? readName(`${name} ${mother}`, system) : null;
-  const sign = sunSign(birthISO);
-  const birthPlanet = SIGN_RULER[sign];
+  const hasBirth = /^\d{4}-\d{2}-\d{2}$/.test(birthISO);
+  const sign = hasBirth ? sunSign(birthISO) : null;
+  const birthPlanet: Planet | null = sign === null ? null : SIGN_RULER[sign];
   const list: Planet[] = [];
   if (reading) list.push(reading.planet);
-  if (!list.includes(birthPlanet)) list.push(birthPlanet);
+  if (birthPlanet && !list.includes(birthPlanet)) list.push(birthPlanet);
   return { reading, sign, birthPlanet, namePlanet: reading?.planet ?? null, list };
 }

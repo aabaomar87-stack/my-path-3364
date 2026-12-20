@@ -63,7 +63,7 @@ export default function MyTimes() {
 
       {!mt.profileName && (
         <div className="card flex flex-wrap items-center justify-between gap-3 border-gold/30">
-          <div className="text-sm"><Sparkles className="ml-1 inline h-4 w-4 text-gold" />أدخل اسمك واسم والدتك في «حاسبة الأسماء» ليُحدَّد كوكبك الشخصي وتُبرز ساعاتك. الكوكب من برجك الآن: <b style={{ color: PLANETS[pp.birthPlanet].color }}>{PLANETS[pp.birthPlanet].name}</b>.</div>
+          <div className="text-sm"><Sparkles className="ml-1 inline h-4 w-4 text-gold" />أدخل اسمك واسم والدتك في «حاسبة الأسماء» ليُحدَّد كوكبك الشخصي وتُبرز ساعاتك.{pp.birthPlanet ? <> الكوكب من برجك الآن: <b style={{ color: PLANETS[pp.birthPlanet].color }}>{PLANETS[pp.birthPlanet].name}</b>.</> : <> وأدخل تاريخ ميلادك من <a href="#/settings" className="text-gold underline">الإعدادات</a> لمعرفة كوكب برجك.</>}</div>
           <button className="btn-gold" onClick={() => setTab('names')}>إدخال الاسم</button>
         </div>
       )}
@@ -343,7 +343,8 @@ function NamesTab() {
                     <tr><td className="text-muted">البرج بالاسم</td><td className="font-bold" data-testid="name-sign">{ZODIAC[r.signIndex]}</td><td className="text-xs text-muted">باقي قسمة {r.total} على 12 = {r.total % 12 || 12}</td></tr>
                     <tr><td className="text-muted">الطبع بالقسمة</td><td className="font-bold" style={{ color: ELEMENT_META[r.elementByMod4].color }}>{ELEMENT_META[r.elementByMod4].name}</td><td className="text-xs text-muted">باقي قسمة على 4 = {r.total % 4} (1 ناري، 2 ترابي، 3 هوائي، 0 مائي)</td></tr>
                     <tr><td className="text-muted">الطبع الغالب</td><td className="font-bold">{r.dominantElement ? ELEMENT_META[r.dominantElement].name : 'متعادل'}</td><td className="text-xs text-muted">{Object.entries(r.counts).map(([e, c]) => `${ELEMENT_META[e as keyof typeof ELEMENT_META].name} ${c}`).join('، ')}</td></tr>
-                    <tr><td className="text-muted">برج الميلاد</td><td className="font-bold">{ZODIAC[sign]}</td><td className="text-xs text-muted">حاكمه {PLANETS[SIGN_RULER[sign]].name} — يوم {PLANETS[SIGN_RULER[sign]].day}</td></tr>
+                    {sign !== null ? <tr><td className="text-muted">برج الميلاد</td><td className="font-bold">{ZODIAC[sign]}</td><td className="text-xs text-muted">حاكمه {PLANETS[SIGN_RULER[sign]].name} — يوم {PLANETS[SIGN_RULER[sign]].day}</td></tr>
+                      : <tr><td className="text-muted">برج الميلاد</td><td colSpan={2} className="text-xs text-muted">أدخل تاريخ ميلادك من الإعدادات</td></tr>}
                   </tbody>
                 </table>
               </div>

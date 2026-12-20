@@ -1,9 +1,20 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { pbkdf2Sync, randomBytes } from 'node:crypto';
+
+// مفتاح الوصول: يُمرَّر عند البناء (ACCESS_KEY=...) ولا يُكتب في الملفات؛ تُحفظ بصمته فقط (PBKDF2-SHA256)
+function accessGate() {
+  const key = process.env.ACCESS_KEY;
+  if (!key) return null;
+  const salt = randomBytes(16);
+  const hash = pbkdf2Sync(key.trim().toUpperCase(), salt, 210000, 32, 'sha256');
+  return { hash: hash.toString('base64'), salt: salt.toString('base64') };
+}
 
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
+  define: { __ACCESS_GATE__: JSON.stringify(accessGate()) },
   plugins: [
     react(),
     VitePWA({

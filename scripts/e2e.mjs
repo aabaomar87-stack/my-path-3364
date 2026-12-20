@@ -27,8 +27,31 @@ const page = await ctx.newPage();
 page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
 page.on('pageerror', (e) => consoleErrors.push(String(e)));
 page.on('dialog', (d) => d.accept(d.type() === 'prompt' ? 'حذف' : undefined));
+const ACCESS_KEY = process.env.ACCESS_KEY;
+async function passGate(pg) {
+  if (!ACCESS_KEY) return;
+  const input = pg.getByLabel('مفتاح الوصول');
+  await input.waitFor({ timeout: 8000 });
+  await input.fill(ACCESS_KEY.toLowerCase()); // الإدخال غير حساس لحالة الأحرف
+  await pg.getByRole('button', { name: 'دخول' }).click();
+  await input.waitFor({ state: 'detached' });
+}
 const go = async (r) => { await page.goto(`${BASE}/#/${r}`); await page.waitForTimeout(500); };
 
+if (ACCESS_KEY) {
+  await step('بوابة الوصول: ترفض المفتاح الخاطئ وتقبل الصحيح', async () => {
+    await page.goto(BASE);
+    await page.getByText('تطبيق خاص').waitFor();
+    assert(await page.getByText('رقم الهبة').count() === 0, 'app visible behind gate');
+    await page.screenshot({ path: join(OUT, 'access-gate.png') });
+    await page.getByLabel('مفتاح الوصول').fill('AAAA-BBBB-CCCC-DDDD');
+    await page.getByRole('button', { name: 'دخول' }).click();
+    await page.getByText('مفتاح غير صحيح').waitFor();
+    await passGate(page);
+    await page.reload();
+    await page.getByText('رقم الهبة').first().waitFor(); // يُتذكّر على الجهاز
+  });
+}
 await step('تحميل لوحة التحكم واتجاه RTL', async () => {
   await page.goto(BASE);
   await page.getByText('رقم الهبة').first().waitFor();
@@ -364,6 +387,8 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
   m.on('pageerror', (e) => consoleErrors.push(String(e)));
   m.on('dialog', (d) => d.accept());
   // نقل البيانات عبر نسخة احتياطية حقيقية لاختبار الاستعادة على الهاتف أيضاً
+  await m.goto(`${BASE}/#/settings`);
+  await passGate(m);
   await m.goto(`${BASE}/#/settings`);
   await m.getByLabel('كلمة مرور الاستعادة').fill('Pass#2026');
   await m.getByTestId('restore-input').setInputFiles(backupPath);

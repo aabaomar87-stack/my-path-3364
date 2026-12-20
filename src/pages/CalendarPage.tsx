@@ -71,7 +71,7 @@ export default function CalendarPage() {
                   const info = byDate.get(iso);
                   const isToday = iso === today;
                   const isSel = iso === selected;
-                  const isBirthday = iso.slice(5) === data.settings.birthDate.slice(5);
+                  const isBirthday = !!data.settings.birthDate && iso.slice(5) === data.settings.birthDate.slice(5);
                   return (
                     <button key={iso} onClick={() => setSelected(iso)} data-symbolic={kind ?? undefined} aria-label={formatGregorian(iso)}
                       className={`relative flex aspect-square flex-col items-center justify-start rounded-xl border p-1 text-right transition sm:aspect-[1.15] sm:p-1.5
@@ -201,7 +201,8 @@ export function NumberCalculator() {
   const { data } = useStore();
   const [mode, setMode] = useState<'number' | 'date'>('date');
   const [num, setNum] = useState('1969');
-  const [date, setDate] = useState(data.settings.birthDate);
+  const { today } = useStore();
+  const [date, setDate] = useState(data.settings.birthDate || today);
   const keep = data.settings.keepMasterNumbers;
   const valid = mode === 'date' ? isValidISO(date) : /\d/.test(num);
   const r = valid ? (mode === 'date' ? reduceDate(date, keep) : reduce(num, keep)) : null;

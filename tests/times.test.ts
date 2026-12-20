@@ -84,7 +84,7 @@ describe('أوقاتي', () => {
   it('التنبيهات المتغيرة', () => {
     const s = emptyData().settings;
     s.notificationsEnabled = true;
-    s.myTimes.profileName = 'محمد'; s.myTimes.profileMother = 'فاطمة';
+    s.myTimes.profileName = 'محمد'; s.myTimes.profileMother = 'فاطمة'; s.birthDate = '1969-05-03';
     const ev = notifyEvents('2026-12-24', s); // الخميس
     expect(ev.map((e) => e.key.split('-').pop())).toEqual(expect.arrayContaining(['zawal', 'lastThird', 'planet']));
     const z = ev.find((e) => e.key.endsWith('zawal'))!;
@@ -92,5 +92,13 @@ describe('أوقاتي', () => {
     expect(dueTimeEvents(s, z.at + 60000, (k) => k === z.key).some((e) => e.key === z.key)).toBe(false);
     s.notificationsEnabled = false;
     expect(dueTimeEvents(s, z.at + 60000, () => false)).toHaveLength(0);
+  });
+});
+
+describe('الخصوصية', () => {
+  it('لا يوجد تاريخ ميلاد افتراضي في الكود', () => {
+    expect(emptyData().settings.birthDate).toBe('');
+    expect(personalPlanets('محمد', 'فاطمة', '').list).toEqual(['venus']);
+    expect(personalPlanets('', '', '').birthPlanet).toBeNull();
   });
 });

@@ -14,6 +14,22 @@ import { calcOpts, dayMoments, placeOf } from '../lib/mytimes';
 import { currentHour, personalPlanets, PLANETS } from '../lib/jafr';
 import { hm, placeNow } from '../lib/solar';
 
+function ProfileCard() {
+  const { data, setSettings } = useStore();
+  const [d, setD] = useState('');
+  if (data.settings.birthDate) return null;
+  return (
+    <form className="card flex flex-wrap items-end gap-3 border-gold/40" data-testid="profile-card" onSubmit={(e) => { e.preventDefault(); if (d) setSettings({ birthDate: d }); }}>
+      <div className="min-w-[12rem] flex-1">
+        <div className="font-bold">أكمل ملفك الشخصي</div>
+        <div className="text-xs text-muted">تاريخ ميلادك يُحفظ على هذا الجهاز فقط، ويُستخدم لذكرى الميلاد وبرجك في «أوقاتي».</div>
+      </div>
+      <input aria-label="تاريخ الميلاد" type="date" className="input w-auto" value={d} onChange={(e) => setD(e.target.value)} />
+      <button className="btn-gold" type="submit" disabled={!d}>حفظ</button>
+    </form>
+  );
+}
+
 function NowStrip({ go }: { go: (r: RouteId) => void }) {
   const { data } = useStore();
   const s = data.settings;
@@ -117,6 +133,8 @@ export default function Dashboard({ go }: { go: (r: RouteId) => void }) {
           <p className="font-display text-base leading-relaxed" data-testid="quote">{quoteOfDay(today)}</p>
         </div>
       </section>
+
+      <ProfileCard />
 
       <NumberTiles onSelect={(k) => go(k)} />
 

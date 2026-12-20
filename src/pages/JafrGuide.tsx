@@ -90,7 +90,7 @@ export function JafrGuide() {
             <li>يختزل: <b dir="ltr">{r.steps.join(' → ')}</b> ← الكوكب <b style={{ color: PLANETS[r.planet].color }}>{PLANETS[r.planet].name}</b> (يوم {PLANETS[r.planet].day}).</li>
             <li>يطرح 12: الباقي {r.total % 12 || 12} ← <b>{ZODIAC[r.signIndex]}</b>.</li>
             <li>يطرح 4: الباقي {r.total % 4} ← طبع <b>{ELEMENT_META[r.elementByMod4].name}</b>.</li>
-            <li>يأخذ برج الميلاد: <b>{ZODIAC[pp.sign]}</b> وحاكمه <b style={{ color: PLANETS[SIGN_RULER[pp.sign]].color }}>{PLANETS[SIGN_RULER[pp.sign]].name}</b>.</li>
+            {pp.sign !== null ? <li>يأخذ برج الميلاد: <b>{ZODIAC[pp.sign]}</b> وحاكمه <b style={{ color: PLANETS[SIGN_RULER[pp.sign]].color }}>{PLANETS[SIGN_RULER[pp.sign]].name}</b>.</li> : <li>يأخذ برج الميلاد (أدخل تاريخ ميلادك من الإعدادات).</li>}
             <li>يركّب «القراءة»: صفات عامة من الكوكبين، ثم يوصي بيوم وساعة كل منهما — وهذا ما يعرضه قسم «أوقاتي» لك.</li>
           </ol>
         ) : <p>أدخل اسمك واسم والدتك في «حاسبة الأسماء» لترى الخطوات على ملفك. (مثال من محادثتك: محمد 142 + فاطمة 125 = 267 ← 6 الزهرة؛ والقوس ← المشتري.)</p>}
