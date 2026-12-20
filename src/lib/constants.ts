@@ -132,7 +132,17 @@ export function defaultSettings(): Settings {
     currency: 'ر.ع',
     growthTargetMinutes: 33,
     meditationMinutes: 6,
-    onboarded: false
+    onboarded: false,
+    myTimes: {
+      placeId: 'salalah',
+      custom: { name: 'موقع مخصص', lat: 17.0151, lon: 54.0924, tz: 4 },
+      fajrAngle: 18,
+      ishaAngle: 18,
+      abjad: 'mashriqi',
+      profileName: '',
+      profileMother: '',
+      notify: { fajr: false, zawal: true, lastThird: true, fridayLastHour: true, personalHours: true }
+    }
   };
 }
 

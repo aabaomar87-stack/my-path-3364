@@ -5,6 +5,8 @@ import { useStore } from './store/AppStore';
 import { useToast } from './store/Toast';
 import { cleanupFired, dueReminders, isFired, markFired, showSystemNotification } from './lib/notifications';
 import Dashboard from './pages/Dashboard';
+import { dueTimeEvents } from './lib/mytimes';
+import { addDays } from './lib/dates';
 
 const Gift33 = lazy(() => import('./pages/Gift33'));
 const Life6 = lazy(() => import('./pages/Life6'));
@@ -14,6 +16,7 @@ const Challenge = lazy(() => import('./pages/Challenge'));
 const Records = lazy(() => import('./pages/Records'));
 const Reports = lazy(() => import('./pages/Reports'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const MyTimes = lazy(() => import('./pages/MyTimes'));
 
 function readRoute(): RouteId {
   const h = window.location.hash.replace(/^#\/?/, '') as RouteId;
@@ -62,12 +65,22 @@ export default function App() {
   useEffect(() => {
     if (!ready) return;
     cleanupFired(today);
+    try {
+      const keep = addDays(today, -1);
+      Object.keys(localStorage).filter((k) => k.startsWith('mpt-mt-') && k.slice(7, 17) < keep).forEach((k) => localStorage.removeItem(k));
+    } catch { /* ignore */ }
     const tick = () => {
       const due = dueReminders(dataRef.current, today, new Date(), isFired);
       for (const d of due) {
         markFired(today, d.r.id);
         toast({ kind: 'reminder', title: d.r.label, body: d.body });
         void showSystemNotification(d.title, d.body, d.r.id);
+      }
+      // تنبيهات «أوقاتي» المتغيرة يومياً (الزوال، الثلث الأخير، آخر ساعة الجمعة، يوم الكوكب الشخصي)
+      for (const e of dueTimeEvents(dataRef.current.settings, Date.now(), (k) => isFired(`mpt-${k}`))) {
+        try { localStorage.setItem(`mpt-${e.key}`, '1'); } catch { /* ignore */ }
+        toast({ kind: 'reminder', title: e.title, body: e.body });
+        void showSystemNotification(e.title, e.body, e.key);
       }
     };
     tick();
@@ -95,6 +108,7 @@ export default function App() {
       case 'records': return <Records />;
       case 'reports': return <Reports />;
       case 'settings': return <SettingsPage />;
+      case 'times': return <MyTimes />;
       default: return <Dashboard go={go} />;
     }
   })();

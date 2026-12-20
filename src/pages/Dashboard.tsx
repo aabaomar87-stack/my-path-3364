@@ -10,6 +10,33 @@ import { diffDays, formatGregorian, formatHijri, formatHM12, formatTime, nowPart
 import { nextSymbolicDates } from '../lib/numerology';
 import { activeCycle, cycleDayIndex, cycleEndDate, dailyCompletion, goalProgress, growthSeconds, monthlyCommitment, programStatus, weeklyCommitment } from '../lib/stats';
 import type { GoalCategory } from '../lib/types';
+import { calcOpts, dayMoments, placeOf } from '../lib/mytimes';
+import { currentHour, personalPlanets, PLANETS } from '../lib/jafr';
+import { hm, placeNow } from '../lib/solar';
+
+function NowStrip({ go }: { go: (r: RouteId) => void }) {
+  const { data } = useStore();
+  const s = data.settings;
+  const [, tick] = useState(0);
+  useEffect(() => { const id = window.setInterval(() => tick((x) => x + 1), 30000); return () => window.clearInterval(id); }, []);
+  const place = placeOf(s);
+  const pn = placeNow(place);
+  const cur = currentHour(pn.iso, pn.minutes, place, calcOpts(s));
+  const mine = personalPlanets(s.myTimes.profileName, s.myTimes.profileMother, s.birthDate, s.myTimes.abjad).list.includes(cur.hour.planet);
+  const next = dayMoments(pn.iso, place, s).find((m) => m.start > pn.minutes);
+  const P = PLANETS[cur.hour.planet];
+  return (
+    <button onClick={() => go('times')} data-testid="now-strip" className="card flex w-full flex-wrap items-center gap-3 text-right transition hover:border-gold/40">
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl border font-display text-3xl" style={{ color: P.color, borderColor: `${P.color}55`, background: `${P.color}18` }}>{P.glyph}</span>
+      <div className="min-w-0 flex-1">
+        <div className="text-[11px] text-muted">أوقاتي · {place.name} · حتى {hm(cur.hour.end - cur.offset)}</div>
+        <div className="font-bold">ساعة {P.name}{mine && <span className="chip mr-2 border-gold/40 text-gold">ساعتك</span>}</div>
+        <div className="truncate text-xs text-emerald">{P.practical}</div>
+      </div>
+      {next && <div className="text-left"><div className="text-[11px] text-muted">القادم</div><div className="font-bold">{next.title}</div><div className="font-display text-gold" dir="ltr">{hm(next.start)}</div></div>}
+    </button>
+  );
+}
 
 function useClock(tz: string) {
   const [t, setT] = useState(() => formatTime(tz));
@@ -92,6 +119,8 @@ export default function Dashboard({ go }: { go: (r: RouteId) => void }) {
       </section>
 
       <NumberTiles onSelect={(k) => go(k)} />
+
+      <NowStrip go={go} />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card title="إنجاز اليوم" icon={<TrendingUp className="h-5 w-5" />}>

@@ -1,15 +1,16 @@
 import { useState, type ReactNode } from 'react';
-import { BarChart3, BookOpen, CalendarDays, Flame, Gem, LayoutDashboard, Menu, Moon, Scale, Settings, Sun, Target, Wallet, X, Lock, CloudCheck, CloudAlert, Loader2 } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarDays, Flame, Gem, LayoutDashboard, Menu, Moon, Scale, Settings, Sun, Target, Wallet, X, Lock, Sunrise, CloudCheck, CloudAlert, Loader2 } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { APP_NAME, SLOGAN } from '../lib/constants';
 
-export type RouteId = 'dashboard' | 'gift' | 'life' | 'luck' | 'calendar' | 'challenge' | 'records' | 'reports' | 'settings';
+export type RouteId = 'times' | 'dashboard' | 'gift' | 'life' | 'luck' | 'calendar' | 'challenge' | 'records' | 'reports' | 'settings';
 
 export const NAV: { id: RouteId; label: string; short: string; icon: typeof Gem }[] = [
   { id: 'dashboard', label: 'لوحة التحكم', short: 'الرئيسية', icon: LayoutDashboard },
   { id: 'gift', label: 'الهبة 33 · تطوير الذات', short: 'الهبة 33', icon: Gem },
   { id: 'life', label: 'الحياة 6 · التوازن', short: 'الحياة 6', icon: Scale },
   { id: 'luck', label: 'الحظ 4 · الأهداف', short: 'الحظ 4', icon: Target },
+  { id: 'times', label: 'أوقاتي', short: 'أوقاتي', icon: Sunrise },
   { id: 'calendar', label: 'التقويم الذكي', short: 'التقويم', icon: CalendarDays },
   { id: 'challenge', label: 'برنامج 33 يوماً', short: 'تحدي 33', icon: Flame },
   { id: 'records', label: 'السجل الشخصي والمالي', short: 'السجل', icon: Wallet },

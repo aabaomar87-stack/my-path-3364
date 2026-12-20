@@ -28,6 +28,18 @@ export interface Settings {
   growthTargetMinutes: number;
   meditationMinutes: number;
   onboarded: boolean;
+  myTimes: MyTimesSettings;
+}
+
+export interface MyTimesSettings {
+  placeId: string; // معرف المدينة أو 'custom'
+  custom: { name: string; lat: number; lon: number; tz: number };
+  fajrAngle: number;
+  ishaAngle: number;
+  abjad: 'mashriqi' | 'maghribi';
+  profileName: string;
+  profileMother: string;
+  notify: { fajr: boolean; zawal: boolean; lastThird: boolean; fridayLastHour: boolean; personalHours: boolean };
 }
 
 export type GrowthKind = 'reading' | 'leadership' | 'finance' | 'aviation' | 'academic' | 'idea' | 'course' | 'achievement';

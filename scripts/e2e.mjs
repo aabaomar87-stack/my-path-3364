@@ -230,6 +230,45 @@ await step('التقارير: تصدير PDF', async () => {
 await page.waitForTimeout(1600);
 await page.screenshot({ path: join(OUT, 'desktop-reports.png'), fullPage: true });
 
+await step('أوقاتي: الساعة الحالية ومواقيت اليوم', async () => {
+  await go('times');
+  await page.getByTestId('current-hour').waitFor();
+  const n = await page.locator('[data-testid="moments"] > li').count();
+  assert(n >= 8, `moments ${n}`);
+  await page.getByTestId('next-moment').or(page.getByText('انتهت أوقات اليوم')).first().waitFor();
+});
+await step('أوقاتي: حاسبة الأسماء (محمد + فاطمة = 267 ← الزهرة)', async () => {
+  await page.getByRole('tab', { name: 'حاسبة الأسماء' }).click();
+  await page.getByLabel('الاسم', { exact: true }).fill('محمد');
+  await page.getByLabel('اسم الأم').fill('فاطمة');
+  assert((await page.getByTestId('jummal-total').textContent()) === '267', 'total');
+  assert((await page.getByTestId('name-planet').textContent()).includes('الزهرة'), 'planet');
+  assert((await page.getByTestId('name-sign').textContent()) === 'الجوزاء', 'sign');
+  await page.getByTestId('save-profile').click();
+  await page.getByText('تم حفظ ملفك').waitFor();
+});
+await step('أوقاتي: 24 ساعة كوكبية وخطة أسبوعية وخلاصة الجفر', async () => {
+  await page.getByRole('tab', { name: 'الساعات الكوكبية' }).click();
+  assert(await page.locator('[data-testid="hours-grid"] > div').count() === 24, '24 hours');
+  await page.getByRole('switch', { name: 'ساعاتي فقط' }).click();
+  const mine = await page.locator('[data-testid="hours-grid"] > div').count();
+  assert(mine > 0 && mine < 24, `mine ${mine}`);
+  await page.getByRole('tab', { name: 'أسبوعي' }).click();
+  assert(await page.locator('[data-testid="week-grid"] > div').count() === 7, 'week');
+  await page.getByRole('tab', { name: 'خلاصة علم الجفر' }).click();
+  await page.getByTestId('jafr-guide').waitFor();
+  await page.getByText('محمد + فاطمة = 267').waitFor();
+  await page.screenshot({ path: join(OUT, 'desktop-jafr-guide.png'), fullPage: true });
+  await page.getByRole('tab', { name: 'الآن واليوم' }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(OUT, 'desktop-times.png'), fullPage: true });
+});
+await step('لوحة التحكم: شريط «أوقاتي»', async () => {
+  await go('dashboard');
+  await page.getByTestId('now-strip').click();
+  await page.getByTestId('current-hour').waitFor();
+});
+
 let backupPath;
 await step('النسخ الاحتياطي المشفّر', async () => {
   await go('settings');
@@ -330,7 +369,7 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
   await m.getByTestId('restore-input').setInputFiles(backupPath);
   await m.getByText('تمت استعادة البيانات بنجاح').waitFor();
   const slug = label.replace(/\s/g, '').toLowerCase();
-  for (const r of ['dashboard', 'gift', 'life', 'luck', 'calendar', 'challenge', 'records', 'reports', 'settings']) {
+  for (const r of ['times', 'dashboard', 'gift', 'life', 'luck', 'calendar', 'challenge', 'records', 'reports', 'settings']) {
     await step(`${label}: صفحة ${r} بلا تمرير أفقي`, async () => {
       await m.goto(`${BASE}/#/${r}`);
       await m.waitForTimeout(700);
@@ -339,7 +378,7 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
       const clipped = await m.evaluate(() => [...document.querySelectorAll('.card')].filter((el) => { const r = el.getBoundingClientRect(); return r.left < -1 || r.right > window.innerWidth + 1; }).length);
       assert(clipped === 0, `${clipped} card(s) exceed the viewport`);
       if (r === 'reports') await m.waitForTimeout(1500);
-      if (label === 'iPhone 13') await m.screenshot({ path: join(OUT, `mobile-${r}.png`), fullPage: ['dashboard', 'life', 'calendar'].includes(r) });
+      if (label === 'iPhone 13') await m.screenshot({ path: join(OUT, `mobile-${r}.png`), fullPage: ['dashboard', 'life', 'calendar', 'times'].includes(r) });
     });
   }
   await step(`${label}: التنقل السفلي وقائمة المزيد`, async () => {
