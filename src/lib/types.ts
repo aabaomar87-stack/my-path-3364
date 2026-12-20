@@ -30,6 +30,7 @@ export interface Settings {
   onboarded: boolean;
   myTimes: MyTimesSettings;
   requests: RequestSettings;
+  hijri: import('./hijri').HijriSettings;
 }
 
 export interface RequestSettings {

@@ -146,7 +146,8 @@ export function defaultSettings(): Settings {
       birthPlaceId: 'salalah',
       notify: { fajr: false, zawal: true, lastThird: true, fridayLastHour: true, personalHours: true, mansion: true }
     },
-    requests: { goals: [], remind: false, before: 10 }
+    requests: { goals: [], remind: false, before: 10 },
+    hijri: { system: 'oman', criterion: 'B', adjust: {} }
   };
 }
 

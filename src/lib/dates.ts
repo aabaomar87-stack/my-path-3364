@@ -1,3 +1,4 @@
+import { hijriConfig, toHijri } from './hijri';
 // أدوات التاريخ — كل التواريخ تُخزَّن بصيغة YYYY-MM-DD وتُحسب وفق المنطقة الزمنية المختارة (افتراضياً Asia/Muscat)
 
 export const DEFAULT_TZ = 'Asia/Muscat';
@@ -88,9 +89,8 @@ export function formatShort(iso: string): string {
 
 export function formatHijri(iso: string, style: 'long' | 'short' = 'long'): string {
   try {
-    return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', {
-      timeZone: 'UTC', day: 'numeric', month: style === 'long' ? 'long' : 'numeric', year: 'numeric'
-    }).format(isoToUTC(iso));
+    const h = toHijri(iso, hijriConfig());
+    return style === 'long' ? `${h.d} ${h.monthName} ${h.y} هـ` : `${h.d}/${h.m}/${h.y} هـ`;
   } catch {
     return '';
   }
@@ -98,22 +98,12 @@ export function formatHijri(iso: string, style: 'long' | 'short' = 'long'): stri
 
 /** اليوم الهجري فقط (رقم) لعرضه في خلايا التقويم */
 export function hijriDay(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { timeZone: 'UTC', day: 'numeric' }).format(isoToUTC(iso));
-  } catch {
-    return '';
-  }
+  try { return String(toHijri(iso, hijriConfig()).d); } catch { return ''; }
 }
 
 export function hijriMonthLabel(y: number, m: number): string {
-  const first = toISO(y, m, 1);
-  const last = toISO(y, m, daysInMonth(y, m));
-  const f = (iso: string) => {
-    try {
-      return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(isoToUTC(iso));
-    } catch { return ''; }
-  };
-  const a = f(first), b = f(last);
+  const f = (iso: string) => { try { const h = toHijri(iso, hijriConfig()); return `${h.monthName} ${h.y} هـ`; } catch { return ''; } };
+  const a = f(toISO(y, m, 1)), b = f(toISO(y, m, daysInMonth(y, m)));
   return a === b ? a : `${a} – ${b}`;
 }
 

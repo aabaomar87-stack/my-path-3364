@@ -171,6 +171,20 @@ await step('التقويم: إبراز الأيام الرمزية وتشغيل�
   assert(await page.locator('[data-testid="month-grid"] [data-symbolic]').count() === 0, 'toggle off failed');
   await page.getByRole('switch', { name: 'إبراز التواريخ الرمزية' }).click();
 });
+await step('التقويم: الهجري العُماني برؤية الهلال، وتصحيحه بإعلان الوزارة', async () => {
+  const li = page.locator('[data-testid="hijri-starts"] > li').first();
+  await li.waitFor();
+  const label = await page.locator('[data-testid="month-grid"]').evaluate((el) => el.closest('section')?.textContent ?? '');
+  const before = await li.textContent();
+  assert(before.includes('هـ') && before.includes('عمر الهلال') || before.includes('الاقتران'), before);
+  await li.getByRole('button', { name: /أخّر بداية/ }).click();
+  assert((await li.textContent()).includes('مصحَّح +1'), 'adjusted');
+  assert(label !== await page.locator('[data-testid="month-grid"]').evaluate((el) => el.closest('section')?.textContent ?? ''), 'hijri days shifted');
+  await li.getByRole('button', { name: 'إلغاء التصحيح' }).click();
+  await page.getByLabel('التقويم الهجري').selectOption('umalqura');
+  await page.getByLabel('التقويم الهجري').selectOption('oman');
+  await page.screenshot({ path: join(OUT, 'desktop-hijri.png'), fullPage: true });
+});
 await step('التقويم: إضافة موعد', async () => {
   await page.getByLabel('عنوان الموعد').fill('اجتماع مراجعة سنوية');
   await page.getByLabel('وقت الموعد').fill('10:30');

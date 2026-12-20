@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { setHijriConfig } from './lib/hijri';
 import { Layout, NAV, type RouteId } from './components/Layout';
 import { LockScreen } from './components/LockScreen';
 import { useStore } from './store/AppStore';
@@ -28,6 +29,7 @@ function readRoute(): RouteId {
 
 export default function App() {
   const { data, ready, today } = useStore();
+  setHijriConfig(data.settings.hijri);
   const toast = useToast();
   const [route, setRoute] = useState<RouteId>(readRoute);
   const [locked, setLocked] = useState(true);

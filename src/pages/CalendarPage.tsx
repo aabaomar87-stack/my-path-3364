@@ -6,6 +6,7 @@ import { DISCLAIMER, EVENT_META, LOG_META } from '../lib/constants';
 import { AR_MONTHS, AR_WEEKDAYS, daysInMonth, formatGregorian, formatHijri, formatHM12, hijriDay, hijriMonthLabel, isValidISO, parseISO, toISO, weekday } from '../lib/dates';
 import { DAYS_OF_4, DAYS_OF_6, reduce, reduceDate, reduceDateBySection, symbolicKind, symbolicReasons } from '../lib/numerology';
 import { uid } from '../lib/crypto';
+import HijriCard from '../components/HijriCard';
 import type { CalendarEvent, EventKind } from '../lib/types';
 
 // ترتيب الأسبوع يبدأ بالسبت
@@ -116,6 +117,8 @@ export default function CalendarPage() {
 
         <DayPanel iso={selected} />
       </div>
+
+      <HijriCard y={ym.y} m={ym.m} />
 
       <NumberCalculator />
       <p className="text-center text-[11px] text-muted">{DISCLAIMER}</p>
