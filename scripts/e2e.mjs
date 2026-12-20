@@ -854,6 +854,18 @@ await step('غاية الحكيم: بطاقة الرئيسية، البحث با
     assert(pur.includes(label), `${q} → ${pur}`);
     assert((await page.getByTestId('ghaya-grade').textContent()).includes('طبعة ريتر'), 'source');
   }
+  // اختبار القبول: الصورة رقم 23
+  await page.getByTestId('ghaya-q').fill('اعرض الصورة رقم 23 التي يذكر المؤلف أنها لاجتماع محب مع محبوبه ودوام ألفتهم');
+  await page.getByTestId('ghaya-ask').click();
+  const tal = page.getByTestId('ghaya-talismans').getByTestId('talisman').first();
+  assert((await tal.getByTestId('talisman-title').textContent()).includes('لاجتماع محبّ مع محبوبه'), 'talisman 1 title');
+  assert((await tal.getByTestId('talisman-ref').textContent()).includes('ص26'), 'page 26');
+  assert((await tal.getByTestId('talisman-text').textContent()).includes('بساعة المشتري'), 'text');
+  const src = await tal.getByTestId('scan-page').locator('img').getAttribute('src');
+  assert(src.includes('archive.org/download/picatrix-ghayat-al-hakim-al-majriti/page/n22_'), src);
+  assert(await page.getByTestId('ghaya-talismans').getByTestId('talisman-harm').count() >= 1, 'harm items titles only');
+  assert(await page.getByTestId('ghaya-talismans').getByTestId('talisman-harm').first().getByTestId('talisman-text').count() === 0, 'no harm text');
+  await page.screenshot({ path: join(OUT, 'desktop-ghaya-talisman.png'), fullPage: false });
   await page.getByTestId('ghaya-example').filter({ hasText: 'مريض' }).click();
   assert((await page.getByTestId('ghaya-safe-healing').textContent()).includes('البخاري 5743'), 'safe healing');
   assert(await page.getByTestId('ghaya-windows').locator('li').count() >= 1, 'windows');
@@ -873,6 +885,11 @@ await step('غاية الحكيم: بطاقة الرئيسية، البحث با
   await page.getByTestId('ghaya-ocr-q').fill('المشتري');
   await page.getByTestId('ghaya-ocr-go').click();
   await page.getByTestId('ghaya-ocr-hits').locator('li').first().waitFor();
+  await page.getByRole('tab', { name: 'الطلسمات' }).click();
+  assert(await page.getByTestId('talisman-list').locator('> li').count() === 29, '29 talismans');
+  await page.getByTestId('talisman-q').fill('الأعداد المتحابة');
+  await page.getByTestId('talisman-list').getByTestId('talisman').first().locator('summary').first().click();
+  assert((await page.getByTestId('amicable').textContent()).includes('= 284'), 'amicable check');
   await page.getByRole('tab', { name: 'المنازل' }).click();
   assert(await page.getByTestId('ghaya-mansions').locator('> li').count() === 28, '28 mansions');
   await page.getByRole('tab', { name: 'الآن' }).click();

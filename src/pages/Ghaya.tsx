@@ -5,6 +5,8 @@ import { useStore } from '../store/AppStore';
 import { useToast } from '../store/Toast';
 import { Card, PageHeader, Tabs } from '../components/ui';
 import GhayaReport, { GQuote, SaveNote } from '../components/GhayaReport';
+import { ScanPage, TalismanCard } from '../components/GhayaTalismans';
+import { findTalismans, TALISMAN_CAT, TALISMANS, TALISMANS_SCOPE, type TalismanCat } from '../lib/ghayaTalismans';
 import { useGhayaNow } from '../components/GhayaToday';
 import { dayLabel, fmtLeft, fmtT, useNow } from '../components/AnalysisView';
 import { PLANETS, type Planet } from '../lib/jafr';
@@ -12,11 +14,11 @@ import { MANSIONS, mansionVisits } from '../lib/sky';
 import { placeOf } from '../lib/mytimes';
 import { confirmAction } from '../components/ui';
 import {
-  GHAYA_EDITION, GHAYA_MANSIONS, GHAYA_PLANETS, KEY_TEXTS, MANSIONS_NOTE, scanUrl, searchOcr, STRUCTURE, type OcrPage
+  GHAYA_EDITION, GHAYA_MANSIONS, GHAYA_PLANETS, KEY_TEXTS, MANSIONS_NOTE, pageOf, pagesOfImage, scanUrl, searchOcr, STRUCTURE, type OcrPage
 } from '../lib/ghaya';
 
-type Tab = 'search' | 'now' | 'book' | 'mansions' | 'planets' | 'text' | 'notes' | 'about';
-const EXAMPLES = ['أريد مساعدة شخص مريض', 'أريد زيادة حسن القبول', 'أريد تقوية الذاكرة والفهم', 'أريد الإصلاح بين شخصين', 'أريد تحسين المودة بين الزوجين',
+type Tab = 'search' | 'talismans' | 'now' | 'book' | 'mansions' | 'planets' | 'text' | 'notes' | 'about';
+const EXAMPLES = ['اعرض الصورة رقم 23 التي يذكر المؤلف أنها لاجتماع محب مع محبوبه ودوام ألفتهم', 'أريد مساعدة شخص مريض', 'أريد زيادة حسن القبول', 'أريد تقوية الذاكرة والفهم', 'أريد الإصلاح بين شخصين', 'أريد تحسين المودة بين الزوجين',
   'أريد معرفة ما ورد عن الرزق والتجارة', 'أريد معرفة دلالة الساعة الكوكبية الحالية', 'أريد معرفة ما ورد في الكتاب عن كوكب المشتري', 'أريد معرفة المنافع المنسوبة إلى الزهرة'];
 const PLANET_IDS: Planet[] = ['saturn', 'jupiter', 'mars', 'sun', 'venus', 'mercury', 'moon'];
 
@@ -40,6 +42,29 @@ function SearchTab({ initial }: { initial: string }) {
       </Card>
       {asked && <GhayaReport key={asked.at} text={asked.text} place={place} at={asked.at} />}
     </div>
+  );
+}
+
+function TalismansTab() {
+  const [cat, setCat] = useState<TalismanCat | 'all'>('all');
+  const [q, setQ] = useState('');
+  const list = useMemo(() => {
+    const base = q.trim() ? findTalismans(q) : TALISMANS;
+    return cat === 'all' ? base : base.filter((t) => t.cat === cat);
+  }, [cat, q]);
+  return (
+    <Card title="الطلسمات والأشكال (المقالة الأولى، الفصل الخامس)">
+      <p className="mb-2 text-[11px] text-muted">نصوص المؤلف منقولة من صور الصفحات مع الصورة الأصلية والشرح والشروط والمصدر. {TALISMANS_SCOPE}</p>
+      <div className="mb-2 flex flex-wrap gap-2">
+        <input className="input min-w-0 flex-1" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالعبارة أو الرقم: اجتماع محب، صورة 23، طلسم 21…" data-testid="talisman-q" />
+        <select className="input w-auto" value={cat} onChange={(e) => setCat(e.target.value as TalismanCat | 'all')} data-testid="talisman-cat">
+          <option value="all">كل الأبواب</option>
+          {(Object.keys(TALISMAN_CAT) as TalismanCat[]).map((c) => <option key={c} value={c}>{TALISMAN_CAT[c]}</option>)}
+        </select>
+      </div>
+      {!list.length && <p className="text-[12px] text-muted">لم يُعثر عليه في الطلسمات المنقولة. جرّب «النص الكامل» للبحث في بقية الكتاب.</p>}
+      <ul className="space-y-2" data-testid="talisman-list">{list.map((t) => <TalismanCard key={t.n} t={t} />)}</ul>
+    </Card>
   );
 }
 
@@ -81,7 +106,7 @@ function MansionsTab() {
             <div>المنافع المذكورة: {m.good.length ? m.good.join('، ') : '—'}</div>
             {m.harmful.length > 0 && <details><summary className="cursor-pointer text-[11px] text-muted">أغراض ضارة يذكرها (عناوين للبحث العلمي فقط، بلا توقيت ولا طريقة)</summary><div className="text-[11px] text-muted">{m.harmful.join('، ')}</div></details>}
             {m.note && <div className="text-[11px] text-muted">{m.note}</div>}
-            <div className="text-[10px] text-muted">صورة {m.image} · <a className="underline" href={scanUrl(m.image)} target="_blank" rel="noreferrer">النص الأصلي</a></div>
+            <div className="text-[10px] text-muted">{pagesOfImage(m.image)} (صورة {m.image}) · <a className="underline" href={scanUrl(m.image)} target="_blank" rel="noreferrer">النص الأصلي</a></div>
           </li>
         ))}
       </ul>
@@ -97,8 +122,9 @@ function PlanetsTab() {
           <li key={p} className="rounded-lg border border-line/15 p-2 text-[12px]">
             <b>{PLANETS[p].name}</b>: «{GHAYA_PLANETS[p].power}. {GHAYA_PLANETS[p].domain}»
             {GHAYA_PLANETS[p].things && <div className="text-[11px] text-muted">{GHAYA_PLANETS[p].things}</div>}
-            <div className="text-[10px] text-muted">صورة {GHAYA_PLANETS[p].image} ({GHAYA_PLANETS[p].side === 'R' ? 'اليمنى' : 'اليسرى'}) · نص صريح بقراءة مصححة · <a className="underline" href={scanUrl(GHAYA_PLANETS[p].image)} target="_blank" rel="noreferrer">النص الأصلي</a></div>
-            <SaveNote refText={`${PLANETS[p].name} — صورة ${GHAYA_PLANETS[p].image}`} image={GHAYA_PLANETS[p].image} text={`${GHAYA_PLANETS[p].power}. ${GHAYA_PLANETS[p].domain}`} />
+            <div className="text-[10px] text-muted">ص{pageOf(GHAYA_PLANETS[p].image, GHAYA_PLANETS[p].side)} (صورة {GHAYA_PLANETS[p].image}) · نص صريح بقراءة مصححة · <a className="underline" href={scanUrl(GHAYA_PLANETS[p].image)} target="_blank" rel="noreferrer">النص الأصلي</a></div>
+            <details><summary className="cursor-pointer text-[11px] text-muted">الصفحة الأصلية</summary><ScanPage image={GHAYA_PLANETS[p].image} side={GHAYA_PLANETS[p].side} /></details>
+            <SaveNote refText={`${PLANETS[p].name} — طبعة ريتر ص${pageOf(GHAYA_PLANETS[p].image, GHAYA_PLANETS[p].side)}`} image={GHAYA_PLANETS[p].image} text={`${GHAYA_PLANETS[p].power}. ${GHAYA_PLANETS[p].domain}`} />
           </li>
         ))}
       </ul>
@@ -114,7 +140,7 @@ function BookTab() {
         <Card key={t.treatise} title={`المقالة ${['', 'الأولى', 'الثانية', 'الثالثة', 'الرابعة'][t.treatise]}: ${t.title}`}>
           <ol className="space-y-1 text-[12px]">
             {t.chapters.map((c) => (
-              <li key={c.n} className={c.readable ? '' : 'text-muted'}>{c.n}. {c.title}{c.image && <> · <a className="underline" href={scanUrl(c.image)} target="_blank" rel="noreferrer">صورة {c.image}</a></>}</li>
+              <li key={c.n} className={c.readable ? '' : 'text-muted'}>{c.n}. {c.title}{c.image && <> · <a className="underline" href={scanUrl(c.image)} target="_blank" rel="noreferrer">{pagesOfImage(c.image)}</a></>}</li>
             ))}
           </ol>
         </Card>
@@ -148,8 +174,8 @@ function TextTab() {
         {hits.map((h) => (
           <li key={`${h.image}${h.side}`} className="rounded-lg border border-line/15 p-2 text-[12px]">
             <div className="leading-6">…{h.snippet}…</div>
-            <div className="mt-1 flex items-center gap-2 text-[10px] text-muted">صورة {h.image} ({h.side === 'R' ? 'اليمنى' : 'اليسرى'}) · <a className="underline" href={scanUrl(h.image)} target="_blank" rel="noreferrer">صورة الصفحة</a>
-              <SaveNote refText={`نص آلي — صورة ${h.image}${h.side}`} image={h.image} text={h.snippet} /></div>
+            <div className="mt-1 flex items-center gap-2 text-[10px] text-muted">ص{pageOf(h.image, h.side)} (صورة {h.image}) · <a className="underline" href={scanUrl(h.image)} target="_blank" rel="noreferrer">صورة الصفحة</a>
+              <SaveNote refText={`نص آلي — طبعة ريتر ص${pageOf(h.image, h.side)} (صورة ${h.image})`} image={h.image} text={h.snippet} /></div>
           </li>
         ))}
       </ul>
@@ -188,12 +214,13 @@ function AboutTab() {
   return (
     <Card title="عن النسخة وحدود هذا القسم">
       <div className="space-y-2 text-[12px] leading-6" data-testid="ghaya-about">
-        <p><b>النسخة:</b> {GHAYA_EDITION}. مصوّرة في أرشيف الإنترنت (<a className="underline" href={scanUrl(1)} target="_blank" rel="noreferrer">النسخة المصورة</a>). الإحالة برقم صورة الصفحة؛ أرقام صفحات الطبعة لا تُقرأ بثقة في الصور فلا تُذكر.</p>
+        <p><b>النسخة:</b> {GHAYA_EDITION}. مصوّرة في أرشيف الإنترنت (<a className="underline" href={scanUrl(1)} target="_blank" rel="noreferrer">النسخة المصورة</a>). الإحالة برقم صفحة الطبعة المطبوع أسفل كل صفحة، ومعه رقم الصورة في النسخة المصورة (الصورة ن: اليمنى ص2ن−20، واليسرى ص2ن−19).</p>
         <p><b>تاريخ التأليف عند المؤلف:</b> «{KEY_TEXTS.date.text}» (صورة 10).</p>
-        <p><b>ما قُرئ وصُحّح يدوياً:</b> الفهرس، تعريف السحر والطلسم، قواعد القمر العامة، منازل القمر الثماني والعشرون، صفات الكواكب السبعة. بقية الكتاب متاحة للبحث بنصها الآلي فقط.</p>
+        <p><b>ما قُرئ وصُحّح يدوياً من صور الصفحات:</b> الفهرس، تعريف السحر والطلسم، قواعد القمر العامة، منازل القمر الثماني والعشرون، الطلسمات (1)–(29) من الفصل الخامس، صفات الكواكب السبعة. بقية الكتاب متاحة بصور صفحاتها وبالبحث في نصها الآلي.</p>
         <p><b>غير متاح هنا:</b> ترجمة عطرل وبوريكا الإنجليزية (2019) والتحقيق اللاتيني لبنغري (1986)، فلا مقارنة ترجمات؛ النص العربي وحده.</p>
         <p><b>خمس طبقات منفصلة:</b> فلسفة (الإنسان عالم صغير، لكل شيء صورة في الفلك) · فلك وحساب (منازل متساوية، شروط القمر — محسوبة في التطبيق) · معتقد تراثي (تأثير المنازل والكواكب، منقول عن «أهل الهند») · ادعاء منفعة (ما يقول إنه يُعمل في المنزلة) · ممارسات ضارة (تُذكر عناوينها فقط).</p>
-        <p><b>ما لا يفعله التطبيق:</b> لا يعرض طلسماً ولا صورته ولا دخنة ولا مناجاة كوكب ولا وصفة؛ لا يوصي بتناول مادة أو استنشاقها أو إيقاف دواء؛ لا يعطي توقيتاً لغرض ضار؛ لا ينسب إلى الكتاب جفراً أو رملاً أو أعداد تكرار لم ترد فيه؛ لا يدّعي غيباً ولا يضمن شفاءً.</p>
+        <p><b>مستويان:</b> الدراسة التراثية (النص والصورة الأصلية والشرح والشروط والمصدر) لكل طلسم غير ضار، ثم الاستفادة الآمنة (بلا طلسم ولا دفن ولا تأثير في إرادة أحد). الطلسمات التي غرضها الإهلاك أو الخراب أو التفريق أو النفي أو الحبس: عنوانها ومرجعها ورابط صورتها فقط.</p>
+        <p><b>ما لا يفعله التطبيق:</b> لا يحوّل طلسماً إلى خطوات للتطبيق ولا يحسب له توقيتاً؛ لا يعرض دخنة فيها مواد سامة ولا وصفة؛ لا يوصي بتناول مادة أو استنشاقها أو إيقاف دواء؛ لا يعطي توقيتاً لغرض ضار؛ لا ينسب إلى الكتاب جفراً أو رملاً أو أعداد تكرار لم ترد فيه؛ لا يدّعي غيباً ولا يضمن شفاءً.</p>
         <p className="text-muted">تعريف المؤلف للطلسم نفسه أنه «فعل غلبة وقهر»، وهذا سبب الاقتصار على الدراسة والتوقيت النافع.</p>
       </div>
     </Card>
@@ -211,6 +238,7 @@ export default function Ghaya() {
       <PageHeader eyebrow="غاية الحكيم" title="غاية الحكيم — المنافع ومساعدة الناس" subtitle="قاعدة معرفة للدراسة من طبعة ريتر: ما يذكره الكتاب من الأغراض النافعة وتوقيتها بالقمر والكواكب، بنصه وصورة صفحته، مع حدوده." />
       <Tabs<Tab> value={tab} onChange={setTab} tabs={[
         { id: 'search', label: 'المنافع', icon: <Search className="h-4 w-4" /> },
+        { id: 'talismans', label: 'الطلسمات' },
         { id: 'now', label: 'الآن' },
         { id: 'book', label: 'المقالات', icon: <BookOpen className="h-4 w-4" /> },
         { id: 'mansions', label: 'المنازل' },
@@ -220,6 +248,7 @@ export default function Ghaya() {
         { id: 'about', label: 'عن النسخة' }
       ]} />
       {tab === 'search' && <SearchTab initial="" />}
+      {tab === 'talismans' && <TalismansTab />}
       {tab === 'now' && <NowTab />}
       {tab === 'book' && <BookTab />}
       {tab === 'mansions' && <MansionsTab />}

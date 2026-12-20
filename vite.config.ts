@@ -56,7 +56,13 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2}', 'ghaya-ocr.json'],
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        // صور صفحات «غاية الحكيم» من أرشيف الإنترنت: تُحفظ بعد أول عرض لتعمل دون إنترنت
+        runtimeCaching: [{
+          urlPattern: ({ url }) => url.hostname.endsWith('archive.org') && /picatrix|BookReaderImages/.test(url.href),
+          handler: 'CacheFirst',
+          options: { cacheName: 'ghaya-scans', expiration: { maxEntries: 150 }, cacheableResponse: { statuses: [0, 200] } }
+        }]
       },
       devOptions: { enabled: false }
     })

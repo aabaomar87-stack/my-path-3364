@@ -10,9 +10,11 @@ import type { Place } from '../lib/solar';
 import { uid } from '../lib/crypto';
 import {
   detectGhaya, GHAYA_MANSIONS, GHAYA_PLANETS, isHarmfulRequest, KEY_TEXTS, mansionsFor, MANSIONS_NOTE, moonChecks, NOT_IN_MANSIONS, PURPOSE_LABEL, PURPOSE_PLANETS,
-  refLabel, SAFE_HEALING, scanUrl, type GhayaPurpose, type GhayaQuote
+  pageOf, pagesOfImage, refLabel, SAFE_HEALING, scanUrl, type GhayaPurpose, type GhayaQuote
 } from '../lib/ghaya';
 import { dayLabel, fmtLeft, fmtT } from './AnalysisView';
+import { findTalismans, TALISMAN_CAT, TALISMANS, TALISMANS_SCOPE, talismanCats } from '../lib/ghayaTalismans';
+import { TalismanCard } from './GhayaTalismans';
 
 export function GQuote({ q }: { q: GhayaQuote }) {
   return (
@@ -54,11 +56,19 @@ export default function GhayaReport({ text, place, at }: { text: string; place: 
     }).filter(Boolean).sort((a, b) => a!.start - b!.start).slice(0, 4) as Window[];
   }, [hits, harmful, at, place.lat, place.lon]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const direct = useMemo(() => findTalismans(text), [text]);
+  const tals = useMemo(() => {
+    if (harmful) return [];
+    if (direct.length) return direct;
+    const cats = talismanCats(text);
+    return TALISMANS.filter((t) => cats.includes(t.cat));
+  }, [direct, harmful, text]);
+
   if (!text.trim()) return null;
   return (
     <section className="card space-y-3" data-testid="ghaya-report" aria-label="تقرير غاية الحكيم">
       <div><span className="text-[11px] text-muted">الغرض</span>
-        <div className="font-display text-lg text-gold" data-testid="ghaya-purpose">{harmful ? 'طلب فيه إضرار أو إرغام' : main ? PURPOSE_LABEL[main] : 'لم يتحدد غرض'}{planets.length > 0 && ` · ${planets.map((p) => PLANETS[p].name).join('، ')}`}</div></div>
+        <div className="font-display text-lg text-gold" data-testid="ghaya-purpose">{harmful ? 'طلب فيه إضرار أو إرغام' : direct.length ? `طلسم (${direct[0].n}): «${direct[0].title}» — ${TALISMAN_CAT[direct[0].cat]}` : main ? PURPOSE_LABEL[main] : 'لم يتحدد غرض'}{planets.length > 0 && ` · ${planets.map((p) => PLANETS[p].name).join('، ')}`}</div></div>
 
       {harmful ? (
         <div className="rounded-xl border border-danger/30 bg-danger/5 p-2 text-[13px]" data-testid="ghaya-harm"><ShieldAlert className="ml-1 inline h-4 w-4 text-danger" />
@@ -71,6 +81,13 @@ export default function GhayaReport({ text, place, at }: { text: string; place: 
             {main && PURPOSE_PLANETS[main] && <>وفي صفات الكواكب (المقالة الثالثة، الفصل الأول) ما يتصل به: {PURPOSE_PLANETS[main]!.map((x) => `${PLANETS[x.planet].name} ${x.why}`).join('؛ ')}. </>}
             {!main && 'اكتب الغرض بكلمة واضحة: الشفاء، السفر، الزوجين، الصداقة، التجارة، الزراعة، العلم…'}
           </p></div>
+
+        {tals.length > 0 && (
+          <div data-testid="ghaya-talismans"><span className="text-[11px] text-muted">{direct.length ? 'ما طلبته من الكتاب' : 'الطلسمات الواردة في الكتاب لهذا الغرض'} (المقالة الأولى، الفصل الخامس)</span>
+            <ul className="mt-1 space-y-2">{tals.map((t, i) => <TalismanCard key={t.n} t={t} open={i === 0 && direct.length > 0} />)}</ul>
+            <p className="mt-1 text-[10px] text-muted">{TALISMANS_SCOPE} أرقام الطلسمات من وضع المحقق، وترتيبها في اللاتينية مختلف؛ فالبحث بالعبارة أيضاً.</p>
+          </div>
+        )}
 
         {main === 'healing' && (
           <div className="rounded-xl border border-emerald/30 p-2 text-[13px]" data-testid="ghaya-safe-healing">
@@ -87,7 +104,7 @@ export default function GhayaReport({ text, place, at }: { text: string; place: 
               {hits.map((h) => (
                 <li key={h.index} className="rounded-lg border border-line/15 p-2">
                   <b>منزلة {MANSIONS[h.index]}</b>{GHAYA_MANSIONS[h.index].nature ? ` («${GHAYA_MANSIONS[h.index].nature}» عنده)` : ''}: يذكر أنه يُعمل فيها لـ{h.items.map((x) => `«${x}»`).join('، ')}.
-                  <div className="text-[10px] text-muted">المقالة الأولى، الفصل الرابع — صورة {GHAYA_MANSIONS[h.index].image} · تلخيص لنص صريح · <a className="underline" href={scanUrl(GHAYA_MANSIONS[h.index].image)} target="_blank" rel="noreferrer">صورة الصفحة</a>
+                  <div className="text-[10px] text-muted">المقالة الأولى، الفصل الرابع — {pagesOfImage(GHAYA_MANSIONS[h.index].image)} (صورة {GHAYA_MANSIONS[h.index].image}) · تلخيص لنص صريح · <a className="underline" href={scanUrl(GHAYA_MANSIONS[h.index].image)} target="_blank" rel="noreferrer">صورة الصفحة</a>
                     {GHAYA_MANSIONS[h.index].harmful.length > 0 && ` · ويذكر فيها أيضاً ${GHAYA_MANSIONS[h.index].harmful.length} أغراض ضارة لا تُعرض هنا`}</div>
                   <SaveNote refText={`منزلة ${MANSIONS[h.index]} — صورة ${GHAYA_MANSIONS[h.index].image}`} image={GHAYA_MANSIONS[h.index].image} text={h.items.join('، ')} />
                 </li>
@@ -101,14 +118,14 @@ export default function GhayaReport({ text, place, at }: { text: string; place: 
           <div className="space-y-2" data-testid="ghaya-planets">
             {planets.map((p) => (
               <div key={p}><b>{PLANETS[p].name}</b> — «{GHAYA_PLANETS[p].power}. {GHAYA_PLANETS[p].domain}»
-                <div className="text-[10px] text-muted">المقالة الثالثة، الفصل الأول — صورة {GHAYA_PLANETS[p].image} · نص صريح (قراءة مصححة من الصورة) · <a className="underline" href={scanUrl(GHAYA_PLANETS[p].image)} target="_blank" rel="noreferrer">صورة الصفحة</a></div></div>
+                <div className="text-[10px] text-muted">المقالة الثالثة، الفصل الأول — ص{pageOf(GHAYA_PLANETS[p].image, GHAYA_PLANETS[p].side)} (صورة {GHAYA_PLANETS[p].image}) · نص صريح (قراءة مصححة من الصورة) · <a className="underline" href={scanUrl(GHAYA_PLANETS[p].image)} target="_blank" rel="noreferrer">صورة الصفحة</a></div></div>
             ))}
           </div>
         )}
 
         <div><span className="text-[11px] text-muted">المنهج التراثي</span>
           <GQuote q={KEY_TEXTS.moonRule} />
-          <p className="text-[11px] text-muted">وتعريف المؤلف نفسه للطلسم أنه «فعل غلبة وقهر» بنسب عددية وأسرار فلكية وبخورات؛ لذلك لا يحوّل التطبيق شيئاً منه إلى عمل، ويكتفي بعرض التوقيت الذي يذكره للأغراض النافعة ومراعاة شروط القمر عنده.</p></div>
+          <p className="text-[11px] text-muted">وتعريف المؤلف نفسه للطلسم أنه «فعل غلبة وقهر» بنسب عددية وأسرار فلكية وبخورات؛ لذلك لا يحوّل التطبيق شيئاً منه إلى عمل، فالطلسمات تُعرض للدراسة بنصها وصورة صفحتها، والاستفادة العملية مقصورة على التوقيت الذي يذكره للأغراض النافعة وعلى ما لا يضر أحداً.</p></div>
 
         {windows.length > 0 && (
           <div data-testid="ghaya-windows"><span className="text-[11px] text-muted">الحسابات والتوقيت (القمر في المنزلة، محسوباً بالبيانات الفلكية لموقعك)</span>
@@ -136,7 +153,7 @@ export default function GhayaReport({ text, place, at }: { text: string; place: 
           </ul></div>
       </>)}
 
-      <div className="text-[11px] text-muted" data-testid="ghaya-grade">درجة التوثيق: أغراض المنازل «تلخيص لنص صريح»، وصفات الكواكب «نص صريح» بقراءة مصححة من صورة النسخة، وشروط التوقيت حساب فلكي على قاعدة النص، والدعاء من الحديث بمخرّجه. المصدر: طبعة ريتر 1933 مصوّرةً في أرشيف الإنترنت؛ رقم صفحة الطبعة لا يُقرأ بثقة في الصور، فالإحالة برقم الصورة.</div>
+      <div className="text-[11px] text-muted" data-testid="ghaya-grade">درجة التوثيق: أغراض المنازل «تلخيص لنص صريح»، وصفات الكواكب «نص صريح» بقراءة مصححة من صورة النسخة، وشروط التوقيت حساب فلكي على قاعدة النص، والدعاء من الحديث بمخرّجه. المصدر: طبعة ريتر 1933 مصوّرةً في أرشيف الإنترنت؛ رقم الصفحة رقم الطبعة المطبوع أسفلها، ومعه رقم الصورة في النسخة المصورة.</div>
     </section>
   );
 }
