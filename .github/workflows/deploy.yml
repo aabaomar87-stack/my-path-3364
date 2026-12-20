@@ -23,6 +23,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Require ACCESS_KEY secret (never publish without the access gate)
+        env:
+          ACCESS_KEY: ${{ secrets.ACCESS_KEY }}
+        run: |
+          if [ -z "$ACCESS_KEY" ]; then
+            echo "::error::Add the ACCESS_KEY repository secret before deploying."
+            exit 1
+          fi
       - run: npm ci
       - run: npm test
       - run: npm run build
