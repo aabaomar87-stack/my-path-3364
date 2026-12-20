@@ -75,10 +75,22 @@ describe('نصوص المكتبة: الشروط والحساب', () => {
     expect(r.coerciveRequest).toBe(true);
     expect(r.works.length).toBeGreaterThan(0);
   });
-  it('الشرط الناقص يُذكر ويخفض الترتيب', () => {
+  it('نص يشترط اسم الأم ولا يتوفر: يُستبعد ويُذكر سببه، وتُعرض البدائل التي لا تشترطه', () => {
     const r = findWorks({ text: 'أريد المودة', categories: ['love'], person: null, self: { name: 'محمد', mother: '' }, excerpts: [LIB[0]], place, settings: settings(), now: NOW, chosen: null });
-    const w = r.works.find((x) => x.excerptId === 'e1')!;
-    expect(w.missing.join()).toContain('اسم أمك');
+    expect(r.works.find((x) => x.excerptId === 'e1')).toBeUndefined();
+    expect(r.excluded[0].reason).toContain('اسم أمك');
+    expect(r.note).toContain('استُبعد');
+    expect(r.groups.noMother.length).toBe(r.works.length);
+    expect(r.works.length).toBeGreaterThan(0);
+  });
+  it('اسم المطلوب بلا أم محفوظة: نص يكتفي بالاسم يُحسب بالاسم وحده', () => {
+    const lib = [ex('e5', 'باب المحبة', 'يُحسب اسم الطالب والمطلوب ويُذكر في ساعة الزهرة')];
+    const r = findWorks({ text: 'أريد المودة مع خديجة', categories: ['love'], person: { name: 'خديجة', saved: null }, self: { name: 'محمد', mother: '' }, excerpts: lib, place, settings: settings(), now: NOW, chosen: null });
+    const w = r.works.find((x) => x.excerptId === 'e5')!;
+    expect(w.personalCalc.map((c) => c.label).join()).toContain('خديجة');
+    expect(w.classes).toContain('pair');
+    expect(w.classes).toContain('hours');
+    expect(w.classes).not.toContain('mother');
   });
 });
 
@@ -119,5 +131,46 @@ describe('الممارسات الموثقة والترتيب', () => {
   it('الحساب الشخصي ليس دليلاً على الفعالية', () => {
     const r = run('أريد المودة والمحبة');
     for (const w of r.works) expect(w.grade).toMatch(/لا تثبت فعاليته|لا تتوقف على حساب/);
+  });
+});
+
+describe('بطاقة التنفيذ: البنود والمجموعات', () => {
+  const lib = [ex('e6', 'باب الرزق', 'يُقرأ «يا رزاق» في ساعة المشتري سبع مرات مدة سبعة أيام', { explain: 'شرح افتراضي كتبه المستخدم' })];
+  const r = run('أريد جلب الرزق', lib);
+  const w = r.works.find((x) => x.excerptId === 'e6')!;
+  it('النص الأصلي والشرح والذكر والعدد والمدة من النص نفسه', () => {
+    expect(w.original).toContain('يا رزاق');
+    expect(w.explain).toBe('شرح افتراضي كتبه المستخدم');
+    expect(w.explainBy).toBe('user');
+    expect(w.dhikr).toBe('«يا رزاق»');
+    expect(w.count).toContain('سبع');
+    expect(w.duration).toContain('سبعه ايام');
+    expect(w.dayHour).toContain('المشتري');
+    expect(w.timing?.label).toContain('المشتري');
+  });
+  it('الخطوات آمنة: مراجعة النص، التوقيت، التنفيذ دون زيادة، لا إجبار، التسجيل', () => {
+    expect(w.steps[0]).toContain('راجع النص');
+    expect(w.steps.join()).toContain('دون زيادة');
+    expect(w.steps.join()).toContain('لا تجعله وسيلة لإجبار');
+    expect(w.steps.at(-1)).toContain('سجل التجارب');
+  });
+  it('شرح آلي إن لم يكتب المستخدم شرحاً — ملخص لما في النص فقط', () => {
+    const r2 = run('أريد جلب الرزق', [{ ...lib[0], explain: '' }]);
+    const w2 = r2.works.find((x) => x.excerptId === 'e6')!;
+    expect(w2.explainBy).toBe('auto');
+    expect(w2.explain).toContain('لا زيادة عليه');
+  });
+  it('مجموعات: الأساسية، البديلة، بلا أم، المرتبطة بالتوقيت، العامة؛ ومقارنة بلا قوة مزعومة', () => {
+    expect(r.groups.primary).toBe(r.works[0]);
+    expect(r.groups.alternatives.length).toBe(r.works.length - 1);
+    expect(r.groups.general.every((x) => x.kind === 'practice')).toBe(true);
+    expect(r.groups.timed.every((x) => x.timing)).toBe(true);
+    const all = JSON.stringify(r.works.map((x) => x.compare));
+    expect(all).not.toMatch(/%|قوي|أقوى|مجرب/);
+  });
+  it('الفترة: توقيت «غداً» يبدأ من الغد', () => {
+    const tomorrow = { start: NOW + 16 * 3600000, end: NOW + 40 * 3600000 };
+    const r3 = findWorks({ text: 'أريد جلب الرزق', categories: ['wealth'], person: null, self: null, excerpts: lib, place, settings: settings(), now: NOW, chosen: null, period: tomorrow });
+    for (const x of r3.works) if (x.timing) expect(x.timing.end).toBeGreaterThan(tomorrow.start);
   });
 });

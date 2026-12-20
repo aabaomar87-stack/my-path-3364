@@ -18,6 +18,7 @@ import { History, Layers } from 'lucide-react';
 import { VERDICT_LABEL, type Verdict } from '../lib/triple';
 import { NowGuidance, Observatory } from '../components/Observatory';
 import ActiveGoals from '../components/ActiveGoals';
+import ActiveWishes from '../components/ActiveWishes';
 
 function ProfileCard() {
   const { data, setSettings } = useStore();
@@ -172,6 +173,7 @@ export default function Dashboard({ go }: { go: (r: RouteId) => void }) {
         </div>
       </section>
 
+      <ActiveWishes go={go} />
       <AskBox go={go} />
       <NowGuidance go={go} />
       <ActiveGoals go={go} />

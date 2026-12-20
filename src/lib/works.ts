@@ -149,15 +149,45 @@ export function conditionSlots(c: TextConditions, place: Place, s: Settings, now
 }
 
 // ———————————— النتيجة ————————————
+/** تصنيف الطرق بحسب البيانات التي تحتاجها */
+export type MethodClass = 'name' | 'pair' | 'mother' | 'letters' | 'hours' | 'mansions' | 'general';
+export const CLASS_LABEL: Record<MethodClass, string> = {
+  name: 'تعتمد على الاسم فقط', pair: 'تعتمد على اسم الطالب والمطلوب', mother: 'تشترط اسم الأم', letters: 'تعتمد على الحروف والأعداد',
+  hours: 'تعتمد على الساعات الكوكبية', mansions: 'تعتمد على منازل القمر', general: 'ممارسة عامة بلا بيانات شخصية'
+};
+/** مقارنة الطرق — بلا قوة مزعومة ولا نسب نجاح */
+export interface Compare { source: string; conditions: string; data: string; ease: string; nearness: string; safety: string }
 export interface Work {
   id: string; kind: 'practice' | 'library';
   title: string; how: string; count: string; personal: boolean; personalCalc: { label: string; value: string }[];
   conditions: string[]; missing: string[]; why: string; source: string; grade: string;
   timing: Slot | null; alt: Slot | null; running: boolean; score: number; excerptId?: string;
+  /** النص الأصلي كما أدخله المستخدم (للمكتبة) */
+  original: string | null;
+  /** شرح مبسط: شرح المستخدم إن وُجد، وإلا ملخص آلي لما يذكره النص فقط */
+  explain: string; explainBy: 'user' | 'auto';
+  steps: string[]; dhikr: string | null; duration: string | null; dayHour: string; link: string;
+  classes: MethodClass[]; inPeriod: boolean; compare: Compare;
 }
+export interface Excluded { title: string; source: string; reason: string }
 export interface WorksResult {
   purpose: string; topics: Topic[]; terms: string[]; works: Work[]; flagged: { book: string; page: string; reason: string }[];
   noLibrary: boolean; coerciveRequest: boolean; note: string; category: CategoryId | null;
+  /** طرق استُبعدت لنقص بيانات يشترطها نصها (مثل اسم الأم) — لا تُخترع البيانات الناقصة */
+  excluded: Excluded[];
+  groups: { primary: Work | null; alternatives: Work[]; noMother: Work[]; timed: Work[]; general: Work[] };
+}
+
+const NUM_WORD = '(\\d+|واحد|اثنين|ثلاث|ثلاثه|اربع|اربعه|خمس|خمسه|ست|سته|سبع|سبعه|ثمان|ثمانيه|تسع|تسعه|عشر|عشره|احد عشر|اثني عشر|اربعين|اربعون|واحد وعشرين|احد وعشرين|ثلاثين|مايه)';
+/** مدة العمل إن نص عليها: «سبعة أيام»، «أربعين يوماً»، «ثلاث ليال»… */
+export function statedDuration(text: string): string | null {
+  const m = normalizeAr(text).match(new RegExp(`(مده\\s+)?${NUM_WORD}\\s+(يوما|يوم|ايام|ليال|ليالي|ليله|اسابيع|اسبوع|جمع|جمعات)`));
+  return m ? m[0].replace(/^مده\s+/, '') : null;
+}
+/** الذكر أو الدعاء المقتبس في النص بين «» أو "" */
+export function quotedDhikr(text: string): string | null {
+  const m = text.match(/«([^»]{3,})»|"([^"]{3,})"/g);
+  return m ? m.join(' ') : null;
 }
 
 const SCORE: Record<Grade, number> = { quran: 5, sahih: 5, hasan: 4, daif: 1.5 };
@@ -165,7 +195,11 @@ const SCORE: Record<Grade, number> = { quran: 5, sahih: 5, hasan: 4, daif: 1.5 }
 export function findWorks(o: {
   text: string; categories: CategoryId[]; person: { name: string; saved: Person | null } | null; self: { name: string; mother: string } | null;
   excerpts: Excerpt[]; place: Place; settings: Settings; now: number; chosen: Window | null; abjad?: AbjadOptions; aimLabel?: string;
+  /** الفترة المطلوبة (ms): يُبحث عن التوقيت ابتداءً من بدايتها ويُعلَّم ما يقع داخلها */
+  period?: { start: number; end: number };
 }): WorksResult {
+  const from = Math.max(o.now, o.period?.start ?? o.now);
+  const inP = (sl: Slot | null) => !o.period || (!!sl && sl.start < o.period.end && sl.end > o.period.start);
   const topics = detectTopics(o.text);
   const cat = o.categories[0] ?? topics[0]?.cat ?? null;
   const topicIds = new Set(topics.map((t) => t.id));
@@ -175,11 +209,13 @@ export function findWorks(o: {
   const purpose = `${o.aimLabel ?? topics[0]?.label ?? (cat ? CATEGORY[cat].title : o.text.trim())}${who ? ` — ${who}` : ''}`;
   const coerciveRequest = !!who && COERCIVE_REQUEST.test(normalizeAr(o.text));
   const ab = o.abjad ?? DEFAULT_ABJAD;
-  const near = (sl: Slot | null) => (!sl ? 0 : sl.start <= o.now ? 1.5 : sl.start - o.now < 3 * 3600000 ? 1 : sl.start - o.now < 24 * 3600000 ? 0.5 : 0);
+  const near = (sl: Slot | null) => (!sl ? 0 : !inP(sl) ? -0.5 : sl.start <= o.now ? 1.5 : sl.start - o.now < 3 * 3600000 ? 1 : sl.start - o.now < 24 * 3600000 ? 0.5 : 0);
 
   // ١ · نصوص المكتبة للغرض
   const flagged: WorksResult['flagged'] = [];
+  const excluded: Excluded[] = [];
   const lib: Work[] = [];
+  const hoursLeft = (sl: Slot | null) => (!sl ? 'عند الأمر نفسه' : sl.start <= o.now ? 'جارٍ الآن' : `بعد ${Math.max(1, Math.round((sl.start - o.now) / 3600000))} ساعة${inP(sl) ? '' : ' (خارج الفترة المطلوبة)'}`);
   const nt = terms.map(normalizeAr);
   for (const e of o.excerpts) {
     const hay = normalizeAr([e.topic, e.text, e.book].join(' '));
@@ -194,15 +230,19 @@ export function findWorks(o: {
         const nv = abjadValue(o.self.name, ab);
         calc.push({ label: `اسمك «${o.self.name}»`, value: `${nv} ← ${digitReduce(nv).slice(1).join(' ← ') || nv}` });
         if (c.uses.letters) calc.push({ label: 'عدد حروف اسمك', value: String(normalizeAr(o.self.name).replace(/\s/g, '').length) });
-        if (c.uses.mother) { if (o.self.mother) { const mv = abjadValue(o.self.mother, ab); calc.push({ label: `اسمك + أمك «${o.self.mother}»`, value: String(nv + mv) }); } else missing.push('اسم أمك (يشترطه النص)'); }
+        if (c.uses.mother) { if (o.self.mother) { const mv = abjadValue(o.self.mother, ab); calc.push({ label: `اسمك + أمك «${o.self.mother}»`, value: String(nv + mv) }); } else missing.push('اسم أمك'); }
       } else missing.push('اسمك (يشترطه النص)');
     }
     if (c.uses.other && who) {
       const sv = o.person?.saved;
       if (sv) { const v = abjadValue(sv.name, ab) + (c.uses.mother && sv.mother ? abjadValue(sv.mother, ab) : 0); calc.push({ label: `${sv.name}${c.uses.mother && sv.mother ? ' + أمه/أمها' : ''}`, value: String(v) }); if (c.uses.mother && !sv.mother) missing.push(`اسم أم ${who}`); }
-      else missing.push(`بيانات ${who} (احفظه في الأشخاص)`);
-    }
-    const slots = conditionSlots(c, o.place, o.settings, o.now);
+      else { const v = abjadValue(who, ab); calc.push({ label: `اسم المطلوب «${who}»`, value: String(v) }); if (c.uses.mother) missing.push(`اسم أم ${who}`); }
+    } else if (c.uses.other && !who) missing.push('اسم المطلوب (يشترطه النص)');
+    const src = `${e.book}${e.author ? ` — ${e.author}` : ''}${e.edition ? `، ط ${e.edition}` : ''}${e.part ? `، ج${e.part}` : ''}${e.page ? `، ص${e.page}` : '، لم تُذكر الصفحة'}`;
+    // نص يشترط اسم الأم ولا يتوفر: يُستبعد ويُبحث عن بديل — لا تُخترع البيانات الناقصة
+    const motherMissing = missing.filter((m) => m.startsWith('اسم أم'));
+    if (motherMissing.length) { excluded.push({ title: e.topic || `نص من ${e.book}`, source: src, reason: `يشترط ${motherMissing.join(' و')} وهو غير متوفر` }); continue; }
+    const slots = conditionSlots(c, o.place, o.settings, from);
     const conds = [
       ...c.planets.map((p) => `ساعة ${PLANETS[p].name}`), ...c.weekdays.map((d) => `يوم ${WEEKDAYS[d]}`), ...(c.night ? ['ليلاً'] : []),
       ...(c.moon ? [c.moon === 'waxing' ? 'القمر زائد النور' : 'القمر ناقص النور'] : []), ...c.mansions.map((m) => `القمر في ${MANSIONS[m]}`)
@@ -211,12 +251,39 @@ export function findWorks(o: {
     const base = e.confidence === 'verified' ? 4 : e.confidence === 'secondary' ? 3 : 2;
     const kindBonus = e.textKind === 'modern' ? -1 : 0;
     const timing = slots[0] ?? null;
+    const duration = statedDuration(e.text);
+    const dhikr = quotedDhikr(e.text);
+    const classes: MethodClass[] = [
+      ...(c.uses.other ? ['pair' as const] : c.uses.name ? ['name' as const] : []), ...(c.uses.mother ? ['mother' as const] : []),
+      ...(c.uses.letters || /عدد|حروف|وفق|جدول/.test(normalizeAr(e.text)) ? ['letters' as const] : []),
+      ...(c.planets.length || c.weekdays.length ? ['hours' as const] : []), ...(c.mansions.length || c.moon ? ['mansions' as const] : [])
+    ];
+    if (!classes.length) classes.push('general');
+    const usesTxt = [c.uses.name && 'اسم الطالب', c.uses.other && 'اسم المطلوب', c.uses.mother && 'اسم الأم', c.uses.letters && 'عدد الحروف'].filter(Boolean) as string[];
+    const auto = [`يذكر النص عملاً في باب «${hit[0]}»`, conds.length ? `ويشترط: ${conds.join('، ')}` : 'ولا يذكر شرط توقيت', usesTxt.length ? `ويعتمد على: ${usesTxt.join('، ')}` : '',
+      c.count ? `والعدد الوارد: ${c.count}` : 'ولا يذكر عدداً', duration ? `والمدة: ${duration}` : ''].filter(Boolean).join('، ') + '. (ملخص آلي لما في النص، لا زيادة عليه.)';
+    const steps = [
+      `راجع النص في نسختك قبل العمل: ${src}.`,
+      ...(calc.length ? [`جهّز الحساب الذي يذكره النص: ${calc.map((x) => `${x.label} = ${x.value}`).join('؛ ')}.`] : []),
+      timing ? `انتظر التوقيت الذي يشترطه النص: ${timing.label}${conds.length ? ` (${conds.join('، ')})` : ''}.` : 'النص لا يحدد وقتاً؛ اختر وقتاً هادئاً خارج أوقات النهي.',
+      `نفّذ ما نصّه المصدر كما في المقتبس دون زيادة${c.count ? `، بالعدد الوارد: ${c.count}` : ''}${duration ? `، مدة ${duration}` : ''}.`,
+      'اقرنه بالدعاء والنية الحسنة، ولا تجعله وسيلة لإجبار أحد أو تجاوز موافقته.',
+      'سجّل ما حدث فعلاً في «سجل التجارب» — النتائج السلبية تُسجَّل كالإيجابية.'
+    ];
     lib.push({
+      original: e.text, explain: e.explain?.trim() || auto, explainBy: e.explain?.trim() ? 'user' : 'auto', steps, dhikr, duration,
+      dayHour: conds.length ? conds.join('، ') : 'لم يذكر النص يوماً ولا ساعة', link: e.link ?? '', classes, inPeriod: inP(timing),
+      compare: {
+        source: `${e.confidence === 'verified' ? 'موثّق' : e.confidence === 'secondary' ? 'مصدر ثانوي' : 'غير متحقق'}${hasPage ? ` · ص${e.page}` : ' · بلا صفحة'}`,
+        conditions: conds.length ? `${slots.length ? conds.length : 0}/${conds.length} شروط تتحقق خلال 30 يوماً` : 'لا شروط توقيت',
+        data: usesTxt.length ? usesTxt.join('، ') : 'لا بيانات شخصية', ease: c.count || duration ? 'يحتاج التزاماً بالعدد أو المدة' : 'بحسب النص',
+        nearness: hoursLeft(timing), safety: 'عمل لنفسك؛ النصوص التي تمس إرادة الغير مستبعدة'
+      },
       id: `lib-${e.id}`, kind: 'library', excerptId: e.id, title: e.topic || `نص من ${e.book}`, how: e.text,
       count: c.count ? `العدد الوارد في النص: ${c.count}` : 'لم يرد عدد في النص', personal: calc.length > 0, personalCalc: calc,
       conditions: conds.length ? conds : ['لم يذكر النص شرط توقيت'], missing,
       why: `نص في مكتبتك يطابق مصطلح «${hit[0]}» من مصطلحات الغرض${e.limits ? `؛ حدود الاستدلال: ${e.limits}` : ''}.`,
-      source: `${e.book}${e.author ? ` — ${e.author}` : ''}${e.edition ? `، ط ${e.edition}` : ''}${e.part ? `، ج${e.part}` : ''}${hasPage ? `، ص${e.page}` : '، لم تُذكر الصفحة'}`,
+      source: src,
       grade: `${e.textKind === 'rule' ? 'قاعدة حسابية' : e.textKind === 'modern' ? 'تفسير حديث' : 'نص تراثي'} · ${e.confidence === 'verified' ? 'موثّق' : e.confidence === 'secondary' ? 'مصدر ثانوي' : 'غير متحقق'} — موروث تاريخي، لا تثبت فعاليته بالحساب`,
       timing, alt: slots[1] ?? null, running: !!timing && timing.start <= o.now,
       score: base + (hasPage ? 0.5 : 0) + kindBonus + (conds.length ? (slots.length ? 1 : -0.5) : 0) - missing.length + near(timing)
@@ -226,12 +293,22 @@ export function findWorks(o: {
   // ٢ · الممارسات الدينية الموثقة للغرض
   const fit = PRACTICES.filter((p) => p.topics === '*' || p.topics.some((t) => topicIds.has(t)) || (!topics.length && cat && p.topics.some((t) => TOPICS.find((x) => x.id === t)?.cat === cat)));
   const prac: Work[] = fit.map((p) => {
-    const slots = p.timing === 'atMatter' ? [] : practiceSlots(p.timing, o.place, o.settings, o.now, o.chosen);
+    const slots = p.timing === 'atMatter' ? [] : practiceSlots(p.timing, o.place, o.settings, from, o.chosen);
     const timing = slots[0] ?? null;
     const specific = p.topics !== '*';
+    const conds = p.timing === 'atMatter' ? ['عند الأمر نفسه', ...p.conditions] : p.conditions;
+    const quote = p.how.match(/«[^»]+»/g);
     return {
+      original: null, explain: `${p.title}: ${specific ? 'ممارسة واردة لهذا الباب' : 'ممارسة عامة لكل حاجة'}، ${GRADE_LABEL[p.grade]}. لا تحتاج حساباً ولا بيانات شخصية.`, explainBy: 'auto',
+      steps: [
+        timing ? `الوقت: ${timing.label}.` : 'الوقت: عند الأمر نفسه، قبل الكلام أو اللقاء أو البدء.',
+        p.how, ...(p.count ? [`العدد: ${p.count}.`] : []), ...p.conditions.map((x) => `شرط: ${x}.`),
+        'سمِّ حاجتك بلسانك، ثم خذ بالأسباب العملية.', 'سجّل ما حدث فعلاً في «سجل التجارب».'
+      ],
+      dhikr: quote ? quote.join(' ') : null, duration: null, dayHour: timing ? timing.label : 'عند الأمر نفسه', link: '', classes: ['general'], inPeriod: p.timing === 'atMatter' || inP(timing),
+      compare: { source: `${GRADE_LABEL[p.grade]} · ${p.source.split(':')[0]}`, conditions: conds.length ? `${conds.length} شروط يسيرة` : 'لا شروط', data: 'لا بيانات شخصية', ease: p.easy ? 'سهل' : 'يحتاج وقتاً أو قياماً', nearness: hoursLeft(timing), safety: 'عبادة مشروعة لا تمس أحداً' },
       id: p.id, kind: 'practice', title: p.title, how: p.how, count: p.count ?? 'لم يرد عدد محدد في النص', personal: false, personalCalc: [],
-      conditions: p.timing === 'atMatter' ? ['عند الأمر نفسه', ...p.conditions] : p.conditions, missing: [],
+      conditions: conds, missing: [],
       why: specific ? `ممارسة واردة في باب «${topics[0]?.label ?? (cat ? CATEGORY[cat].title : 'الغرض')}» بنصها.` : 'ممارسة عامة لكل حاجة، ثابتة بنصها.',
       source: p.source, grade: `${GRADE_LABEL[p.grade]} — عبادة لا تتوقف على حساب`,
       timing, alt: slots[1] ?? null, running: !!timing && timing.start <= o.now,
@@ -244,5 +321,12 @@ export function findWorks(o: {
   const note = noLibrary
     ? `لا يوجد في مكتبتك نص تراثي (جفري أو فلكي) لهذا الغرض، فلا يُعرض عمل جفري مخترع. المعروض ممارسات دينية موثقة بمصادرها. لإضافة عمل تراثي: أدخل نصه من نسختك في «المكتبة» بأحد المصطلحات: ${terms.slice(0, 5).join('، ')}.`
     : `وُجد في مكتبتك ${lib.length} نص للغرض، رُتّبت مع الممارسات الموثقة بوضوح المصدر واكتمال الشروط وتوفر البيانات وقرب التوقيت.`;
-  return { purpose, topics, terms, works, flagged, noLibrary, coerciveRequest, note, category: cat };
+  const groups = {
+    primary: works[0] ?? null, alternatives: works.slice(1),
+    noMother: works.filter((w) => !w.classes.includes('mother')),
+    timed: works.filter((w) => w.timing && (w.classes.includes('hours') || w.classes.includes('mansions') || w.kind === 'practice')),
+    general: works.filter((w) => w.kind === 'practice')
+  };
+  const exNote = excluded.length ? ` استُبعد ${excluded.length} نص يشترط اسم الأم لعدم توفره، وعُرضت البدائل التي لا تشترطه.` : '';
+  return { purpose, topics, terms, works, flagged, noLibrary, coerciveRequest, note: note + exNote, category: cat, excluded, groups };
 }

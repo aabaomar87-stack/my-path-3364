@@ -1,16 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { BarChart3, BookOpen, CalendarDays, Flame, Gem, LayoutDashboard, Menu, Moon, Scale, Settings, Sun, Target, Wallet, X, Lock, Sunrise, HandHeart, Sparkles, Fingerprint, CloudCheck, CloudAlert, Loader2, FlaskConical } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarDays, Flame, Gem, LayoutDashboard, Menu, Moon, Scale, Settings, Sun, Target, Wallet, X, Lock, Sunrise, HandHeart, Sparkles, Fingerprint, ListChecks, CloudCheck, CloudAlert, Loader2, FlaskConical } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { APP_NAME, SLOGAN } from '../lib/constants';
 
-export type RouteId = 'basma' | 'experiments' | 'times' | 'adhkar' | 'requests' | 'dashboard' | 'gift' | 'life' | 'luck' | 'calendar' | 'challenge' | 'records' | 'reports' | 'settings';
+export type RouteId = 'wishes' | 'basma' | 'experiments' | 'times' | 'adhkar' | 'requests' | 'dashboard' | 'gift' | 'life' | 'luck' | 'calendar' | 'challenge' | 'records' | 'reports' | 'settings';
 
 export const NAV: { id: RouteId; label: string; short: string; icon: typeof Gem }[] = [
   { id: 'dashboard', label: 'لوحة التحكم', short: 'الرئيسية', icon: LayoutDashboard },
   { id: 'gift', label: 'الهبة 33 · تطوير الذات', short: 'الهبة 33', icon: Gem },
   { id: 'life', label: 'الحياة 6 · التوازن', short: 'الحياة 6', icon: Scale },
   { id: 'luck', label: 'الحظ 4 · الأهداف', short: 'الحظ 4', icon: Target },
-  { id: 'requests', label: 'التحليل · طلباتي', short: 'التحليل', icon: Sparkles },
+  { id: 'wishes', label: 'طلباتي', short: 'طلباتي', icon: ListChecks },
+  { id: 'requests', label: 'التحليل الشامل', short: 'التحليل', icon: Sparkles },
   { id: 'experiments', label: 'الأشخاص والتجارب', short: 'الأشخاص والتجارب', icon: FlaskConical },
   { id: 'basma', label: 'الملف الشخصي · بصمتي', short: 'الملف الشخصي', icon: Fingerprint },
   { id: 'times', label: 'أوقاتي', short: 'أوقاتي', icon: Sunrise },
@@ -22,7 +23,7 @@ export const NAV: { id: RouteId; label: string; short: string; icon: typeof Gem 
   { id: 'settings', label: 'الإعدادات والخصوصية', short: 'الإعدادات', icon: Settings }
 ];
 
-const MOBILE_MAIN: RouteId[] = ['dashboard', 'requests', 'calendar', 'experiments', 'basma'];
+const MOBILE_MAIN: RouteId[] = ['dashboard', 'wishes', 'requests', 'calendar', 'experiments', 'basma'];
 
 export function Brand({ compact }: { compact?: boolean }) {
   return (
@@ -98,13 +99,13 @@ export function Layout({ route, go, children, onLock }: { route: RouteId; go: (r
       </div>
 
       {/* شريط التنقل السفلي — الهاتف */}
-      <nav className="glass safe-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-x-0 border-b-0 lg:hidden no-print" aria-label="التنقل السفلي">
+      <nav className="glass safe-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-x-0 border-b-0 lg:hidden no-print" aria-label="التنقل السفلي">
         {MOBILE_MAIN.map((id) => {
           const n = NAV.find((x) => x.id === id)!;
           const Icon = n.icon;
           const active = route === id;
           return (
-            <button key={id} onClick={() => go(id)} aria-current={active ? 'page' : undefined} className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-center text-[10.5px] font-bold leading-tight transition ${active ? 'text-gold' : 'text-muted'}`}>
+            <button key={id} onClick={() => go(id)} aria-current={active ? 'page' : undefined} className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-center text-[10px] font-bold leading-tight transition ${active ? 'text-gold' : 'text-muted'}`}>
               <Icon className="h-5 w-5" />{n.short}
             </button>
           );

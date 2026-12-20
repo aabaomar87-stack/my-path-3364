@@ -728,6 +728,71 @@ await step('محرك الأعمال: طلب الإجبار يُنبَّه علي
   await a.getByTestId('work-top').waitFor();
   assert((await a.getByTestId('works-note').textContent()).includes('لا يوجد في مكتبتك نص تراثي'), 'honest no-library note');
 });
+await step('طلباتي: طلب جديد لشخص غير محفوظ — الأجوبة أولاً ثم بطاقة التنفيذ بـ15 بنداً', async () => {
+  await page.goto(`${BASE}/#/wishes`);
+  await page.getByTestId('wish-form').waitFor();
+  await page.getByLabel('ماذا تريد').fill('أريد المودة والمحبة مع زينب');
+  await page.getByLabel('اسم الشخص').fill('زينب');
+  await page.getByLabel('الفترة المطلوبة').selectOption('week');
+  await page.getByTestId('wish-run').click();
+  const r = page.getByTestId('wish-result');
+  await r.waitFor();
+  const ans = await r.getByTestId('wish-answers').textContent();
+  for (const q of ['ما العمل المرتبط بطلبي؟', 'ماذا أفعل؟', 'كيف أفعله؟', 'متى أفعله؟', 'كم مرة؟', 'لماذا اختير هذا العمل؟', 'ما المصدر؟', 'هل توجد طريقة بديلة؟']) assert(ans.includes(q), q);
+  const ws = r.getByTestId('ws').first();
+  for (const id of ['ws-title', 'ws-original', 'ws-explain', 'ws-steps', 'ws-calc', 'ws-dhikr', 'ws-count', 'ws-conds', 'ws-dayhour', 'ws-timing', 'ws-duration', 'ws-why', 'ws-jafr', 'ws-source']) assert((await ws.getByTestId(id).textContent()).length > 3, id);
+  const all = await r.textContent();
+  assert(all.includes('ساعة الزهرة') && all.includes('سبع مرات'), all.slice(0, 300));
+  assert(!all.includes('لتسخير المطلوب'), 'coercive text not shown as work');
+  await r.getByTestId('wish-flagged').waitFor();
+  assert(!/\d%|٪/.test(all), 'no percentages');
+  for (const id of ['wish-alts', 'wish-nomother', 'wish-timed', 'wish-general', 'wish-compare']) await r.getByTestId(id).waitFor();
+  await r.getByTestId('wish-details').locator('summary').click();
+  await r.getByTestId('wish-raml-cast').click();
+  assert((await r.getByTestId('wish-raml').textContent()).includes('الحاكم'), 'raml read');
+  await page.screenshot({ path: join(OUT, 'desktop-wish.png'), fullPage: false });
+});
+await step('طلباتي: حفظ الطلب، المتابعة، التنبيه، والرمل لا يُعاد', async () => {
+  const r = page.getByTestId('wish-result');
+  const judge = (await r.getByTestId('wish-raml').textContent()).match(/الحاكم: (\S+)/)[1];
+  await r.getByTestId('wish-save').click();
+  await page.getByText('حُفظ الطلب').first().waitFor();
+  const item = page.getByTestId('wish-item').first();
+  await item.waitFor();
+  assert((await item.getByTestId('wish-item-text').textContent()).includes('زينب'), 'person in item');
+  assert((await item.getByTestId('wish-item-work').textContent()).length > 2, 'chosen work');
+  await item.getByTestId('wish-item-alert').click();
+  await page.getByText('فُعّل التنبيه').first().waitFor();
+  await item.getByTestId('wish-details').locator('summary').click();
+  assert((await item.getByTestId('wish-raml').textContent()).includes(`الحاكم: ${judge}`), 'saved cast kept');
+  await page.goto(`${BASE}/#/dashboard`);
+  const card = page.getByTestId('active-wish').first();
+  await card.waitFor();
+  assert((await card.textContent()).includes('التنبيه مفعّل'), 'alert on home');
+  await card.getByTestId('active-wish-open').click();
+  await page.getByTestId('ws').first().waitFor();
+});
+await step('طلباتي: تسجيل النتيجة، المكتملة، السجل، الحذف', async () => {
+  const item = page.getByTestId('wish-item').first();
+  await page.getByLabel('النتيجة الفعلية').selectOption('partial');
+  await page.getByLabel('ماذا حدث').fill('تواصل طوعي هادئ');
+  await item.getByTestId('wish-item-finish').click();
+  await page.getByRole('tab', { name: /المكتملة/ }).click();
+  assert((await page.getByTestId('wish-item-outcome').first().textContent()).includes('تحقق جزئياً'), 'outcome');
+  await page.getByRole('tab', { name: 'السجل والنتائج' }).click();
+  assert((await page.getByTestId('wish-log-stats').textContent()).includes('تحقق جزئياً: 1'), 'stats');
+  await page.getByTestId('wish-item-delete').first().click();
+  await page.waitForTimeout(300);
+  assert(await page.getByTestId('wish-item').count() === 0, 'deleted');
+});
+await step('طلباتي: طلب الإجبار يُنبَّه عليه ولا يُقدَّم له عمل إجبار', async () => {
+  await page.getByRole('tab', { name: 'طلب جديد' }).click();
+  await page.getByLabel('ماذا تريد').fill('أريد جلب خديجة لي غصب');
+  await page.getByLabel('اسم الشخص').fill('خديجة');
+  await page.getByTestId('wish-run').click();
+  assert((await page.getByTestId('wish-coercive').textContent()).includes('لا يقدّم التطبيق طريقة لإجبار'), 'coercive notice');
+  await page.goto(`${BASE}/#/requests`);
+});
 await step('إلزامي 5: العين والحسد بلا تشخيص ولا اتهام', async () => {
   const a = await ask('هل أنا مصاب بالعين أو الحسد؟');
   assert((await a.getByTestId('u-qtype').textContent()).includes('احتمال وقوع'), 'event');
@@ -855,7 +920,7 @@ await step('ملف manifest للتثبيت', async () => {
   const r = await page.request.get(`${BASE}/manifest.webmanifest`);
   const m = await r.json();
   assert(m.dir === 'rtl' && m.lang === 'ar' && m.icons.length >= 3 && m.display === 'standalone', 'manifest');
-  assert(m.shortcuts?.length === 4 && m.shortcuts.every((x) => x.url.includes('#/') && x.icons?.length), 'android shortcuts');
+  assert(m.shortcuts?.length === 5 && m.shortcuts.some((x) => x.url.includes('#/wishes')) && m.shortcuts.every((x) => x.url.includes('#/') && x.icons?.length), 'android shortcuts');
   for (const sc of m.shortcuts) { await page.goto(new URL(sc.url, `${BASE}/manifest.webmanifest`).href); await page.waitForTimeout(400); assert(page.url().endsWith(sc.url.slice(1)), sc.url); }
 });
 
@@ -912,7 +977,7 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
     await m.getByRole('button', { name: 'التقارير' }).last().click();
     await m.getByText('تقدّمك بالأرقام').waitFor();
     const nav = m.getByRole('navigation', { name: 'التنقل السفلي' });
-    assert((await nav.getByRole('button').allTextContents()).join('|') === 'الرئيسية|التحليل|الساعات والتقويم|الأشخاص والتجارب|الملف الشخصي', await nav.getByRole('button').allTextContents());
+    assert((await nav.getByRole('button').allTextContents()).join('|') === 'الرئيسية|طلباتي|التحليل|الساعات والتقويم|الأشخاص والتجارب|الملف الشخصي', await nav.getByRole('button').allTextContents());
     await nav.getByRole('button', { name: 'الأشخاص والتجارب' }).click();
     await m.getByText('سجل التجارب والتحليلات').first().waitFor();
     await nav.getByRole('button', { name: 'الملف الشخصي' }).click();
@@ -924,6 +989,19 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
     await m.waitForTimeout(400);
     await m.screenshot({ path: join(OUT, 'mobile-more-menu.png') });
   }
+  await step(`${label}: «طلباتي» من الشريط السفلي — طلب ونتيجة بلا تمرير أفقي`, async () => {
+    await m.goto(`${BASE}/#/times`);
+    await m.getByRole('navigation', { name: 'التنقل السفلي' }).getByRole('button', { name: 'طلباتي' }).click();
+    await m.getByLabel('ماذا تريد').fill('ابغى الرزق يزيد');
+    await m.getByTestId('wish-run').click();
+    await m.getByTestId('wish-answers').waitFor();
+    await m.getByTestId('ws').first().waitFor();
+    const { sw, w } = await m.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth }));
+    assert(sw <= w + 1, `horizontal overflow ${sw} > ${w}`);
+    const small = await m.evaluate(() => [...document.querySelectorAll('nav[aria-label="التنقل السفلي"] button')].filter((b) => b.getBoundingClientRect().height < 44).length);
+    assert(small === 0, 'nav buttons >=44px');
+    if (label === 'iPhone 13') { await m.getByTestId('wish-result').scrollIntoViewIfNeeded(); await m.screenshot({ path: join(OUT, 'mobile-wish.png') }); }
+  });
   if (label === 'iPhone 13') await step('iPhone 13: «أريد النجاح في الامتحان» — العمل المقترح أولاً بتوقيته وعدّه', async () => {
     await m.goto(`${BASE}/#/requests`);
     await m.getByLabel('اكتب طلبك').fill('أريد النجاح في الامتحان');

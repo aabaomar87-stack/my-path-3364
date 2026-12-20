@@ -8,6 +8,7 @@ import { useToast } from './store/Toast';
 import { cleanupFired, dueReminders, isFired, markFired, showSystemNotification } from './lib/notifications';
 import Dashboard from './pages/Dashboard';
 import { dueTimeEvents } from './lib/mytimes';
+import { dueWishAlerts } from './lib/wishes';
 import { addDays } from './lib/dates';
 
 const Gift33 = lazy(() => import('./pages/Gift33'));
@@ -23,6 +24,7 @@ const Adhkar = lazy(() => import('./pages/Adhkar'));
 const Requests = lazy(() => import('./pages/Requests'));
 const Basma = lazy(() => import('./pages/Basma'));
 const Experiments = lazy(() => import('./pages/Experiments'));
+const Wishes = lazy(() => import('./pages/Wishes'));
 
 function readRoute(): RouteId {
   const h = window.location.hash.replace(/^#\/?/, '') as RouteId;
@@ -100,7 +102,7 @@ export default function App() {
         }
       }
       // الأهداف النشطة (قبل الموعد بـ5/10/15/30 د) ونهاية الساعة الكوكبية
-      for (const g of dueGoalAlerts(dataRef.current, nowMs, isFired)) {
+      for (const g of [...dueGoalAlerts(dataRef.current, nowMs, isFired), ...dueWishAlerts(dataRef.current, nowMs, isFired)]) {
         try { localStorage.setItem(g.key, '1'); } catch { /* ignore */ }
         toast({ kind: 'reminder', title: g.title, body: g.body });
         void showSystemNotification(g.sysTitle, g.sysBody, g.key);
@@ -136,6 +138,7 @@ export default function App() {
       case 'requests': return <Requests />;
       case 'basma': return <Basma go={go} />;
       case 'experiments': return <Experiments go={go} />;
+      case 'wishes': return <Wishes go={go} />;
       default: return <Dashboard go={go} />;
     }
   })();

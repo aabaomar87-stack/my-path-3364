@@ -243,6 +243,36 @@ export interface AppData {
   analyses: AnalysisRecord[];
   alerts: TimingAlert[];
   activeGoals: ActiveGoal[];
+  wishes: Wish[];
+}
+
+/** طلب من «طلباتي»: الغرض والشخص (اختياري) والفترة، والعمل المختار ومتابعته */
+export type WishPeriod = 'now' | 'today' | 'tomorrow' | 'week' | 'custom';
+export interface Wish {
+  id: ID;
+  text: string;
+  /** شخص محفوظ في «الأشخاص»، أو بيانات مُدخلة في الطلب فقط */
+  personId?: string;
+  personName?: string;
+  mother?: string;
+  birthDate?: string;
+  relation?: string;
+  period: WishPeriod;
+  from?: string; // YYYY-MM-DD للفترة المخصصة
+  to?: string;
+  status: 'active' | 'done' | 'archived';
+  workId?: string;
+  workTitle?: string;
+  workSource?: string;
+  alert: boolean;
+  alertBefore: 5 | 10 | 15 | 30;
+  notes: string;
+  outcome?: 'yes' | 'partial' | 'no' | 'unclear';
+  result?: string;
+  /** ضربة رمل مستقلة لهذا الطلب — محفوظة معه، لا تُعاد تلقائياً ولا تمس ضربات «لوحة الرمل» */
+  cast?: { at: number; mothers: string[]; method: string };
+  createdAt: number;
+  doneAt?: number;
 }
 
 /** شخص يضيفه المستخدم (يُحفظ على جهازه فقط) */
@@ -337,6 +367,8 @@ export interface Excerpt {
   textKind?: 'original' | 'modern' | 'rule';
   /** حدود الاستدلال بهذا النص */
   limits?: string;
+  /** شرح مبسط للنص يكتبه المستخدم (اختياري) */
+  explain?: string;
 }
 
 /** ضربة رمل محفوظة */

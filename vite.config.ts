@@ -42,6 +42,7 @@ export default defineConfig({
         // اختصارات الضغط المطوّل على الأيقونة (أندرويد)
         shortcuts: [
           { name: 'المرصد الآن', short_name: 'المرصد', url: './#/dashboard', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'طلباتي', short_name: 'طلباتي', url: './#/wishes', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
           { name: 'اسأل التحليل', short_name: 'التحليل', url: './#/requests', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
           { name: 'ساعات اليوم', short_name: 'الساعات', url: './#/calendar', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
           { name: 'الأشخاص والتجارب', short_name: 'الأشخاص', url: './#/experiments', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] }

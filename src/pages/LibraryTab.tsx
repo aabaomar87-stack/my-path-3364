@@ -56,6 +56,7 @@ export default function LibraryTab() {
             <Field label="نوع النص"><select aria-label="نوع النص" className="input" value={f.textKind ?? 'original'} onChange={(e) => setF({ ...f, textKind: e.target.value as Excerpt['textKind'] })}>{Object.entries(TEXT_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
             {inp('limits', 'حدود الاستدلال', 'col-span-2')}
             <Field label="النص كما هو" className="col-span-2"><textarea aria-label="النص كما هو" className="input min-h-[90px] font-display" value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} /></Field>
+            <Field label="شرح مبسط (اختياري، بكلماتك)" className="col-span-2"><textarea aria-label="شرح مبسط" className="input min-h-[60px]" value={f.explain ?? ''} onChange={(e) => setF({ ...f, explain: e.target.value })} /></Field>
             <Field label="درجة الثقة" className="col-span-2">
               <select aria-label="درجة الثقة" className="input" value={f.confidence} onChange={(e) => setF({ ...f, confidence: e.target.value as Excerpt['confidence'] })}>
                 {Object.entries(CONF).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
