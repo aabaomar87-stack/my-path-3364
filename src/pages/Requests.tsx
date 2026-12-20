@@ -1,6 +1,6 @@
 import type { AimId } from '../lib/interpret';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookMarked, CalendarCheck, Calculator, Clock3, FlaskConical, Grid3x3, Hourglass, Lock, LocateFixed, MapPin, Orbit, Plus, Send, ShieldAlert, Sparkles, Trash2, UserRound } from 'lucide-react';
+import { BookMarked, CalendarCheck, Calculator, Clock3, FlaskConical, Grid3x3, Hourglass, Lock, LocateFixed, MapPin, Orbit, Plus, ScrollText, Send, ShieldAlert, Sparkles, Trash2, UserRound } from 'lucide-react';
 import { Bar as RBar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useStore } from '../store/AppStore';
 import { useToast } from '../store/Toast';
@@ -17,6 +17,7 @@ import type { PeriodKey } from '../lib/understand';
 import AnalysisView, { dayLabel, fmtT, PlanetChip, useNow } from '../components/AnalysisView';
 import RamlTab from './RamlTab';
 import LibraryTab from './LibraryTab';
+import OriginsTab from './OriginsTab';
 import { HoursTab, SkyNowTab } from './SkyNowTab';
 import { isLocked, revisePrediction } from '../lib/experiments';
 import { KIND_META, SOURCES, type InfoKind } from '../lib/sources';
@@ -24,7 +25,7 @@ import { addDays, startOfWeek } from '../lib/dates';
 import { uid } from '../lib/crypto';
 import type { Experiment } from '../lib/types';
 
-type Tab = 'ask' | 'names' | 'sky' | 'hours' | 'raml' | 'plan' | 'log' | 'sources';
+type Tab = 'ask' | 'names' | 'sky' | 'hours' | 'raml' | 'plan' | 'log' | 'sources' | 'origins';
 const EL_NAME: Record<LetterElement, string> = { fire: 'ناري', air: 'هوائي', water: 'مائي', earth: 'ترابي' };
 export const INTIMACY_DETAIL = ['حدث تواصل فقط', 'لقاء دون جماع', 'اللقاء والجماع برغبة الطرفين', 'لم يحدث شيء', 'تعذر التحقق'];
 const OUTCOME = { pending: 'قيد الانتظار', yes: 'تحقق الغرض', partial: 'تحقق جزئياً', no: 'لم يتحقق', unknown: 'تعذر التحقق' } as const;
@@ -84,7 +85,8 @@ export default function Requests() {
         { id: 'raml', label: 'لوحة الرمل', icon: <Grid3x3 className="h-4 w-4" /> },
         { id: 'plan', label: 'جدولي اليومي', icon: <CalendarCheck className="h-4 w-4" /> },
         { id: 'log', label: 'سجل التجارب', icon: <FlaskConical className="h-4 w-4" /> },
-        { id: 'sources', label: 'المكتبة', icon: <BookMarked className="h-4 w-4" /> }
+        { id: 'sources', label: 'المكتبة', icon: <BookMarked className="h-4 w-4" /> },
+        { id: 'origins', label: 'الأصول', icon: <ScrollText className="h-4 w-4" /> }
       ]} />
 
       {tab === 'ask' && <Assistant onLog={(p) => { setPrefill(p); setTab('log'); }} onCompat={(n) => { setCompatNames(n); setTab('names'); }} onPlan={() => setTab('plan')} onRaml={(q) => { setRamlQ(q); setTab('raml'); }} />}
@@ -95,6 +97,7 @@ export default function Requests() {
       {tab === 'names' && <NamesTab initialOthers={compatNames} />}
       {tab === 'log' && <LogTab prefill={prefill} onUsed={() => setPrefill(null)} />}
       {tab === 'sources' && <><LibraryTab /><SourcesTab /></>}
+      {tab === 'origins' && <OriginsTab />}
 
       <p className="text-center text-[11px] leading-relaxed text-muted">
         الحسابات هنا ({place.name}) رياضية وفلكية قابلة للتحقق؛ أما ربطها بالأهداف فموروث رمزي لا يضمن نتيجة، ولا يكشف أفكار أحد، ولا يغني عن الطبيب أو الأخذ بالأسباب. لا توجد ساعة سيئة لعمل الخير.

@@ -31,6 +31,12 @@ const MAGHRIBI: Record<string, number> = { ...MASHRIQI, 'ص': 60, 'ض': 90, 'س'
 export type LetterElement = 'fire' | 'air' | 'water' | 'earth';
 const ELEMENT_OF: Record<string, LetterElement> = {};
 ([['fire', 'اهطمفشذ'], ['air', 'بوينصتض'], ['water', 'جزكسقثظ'], ['earth', 'دحلعرخغ']] as [LetterElement, string][]).forEach(([e, s]) => [...s].forEach((c) => (ELEMENT_OF[c] = e)));
+/** توزيع المغاربة كما نقله ابن خلدون في «المقدمة»، فصل علم أسرار الحروف (دار الفكر 1988، 1/665):
+ *  النار: ا ه ط م ف س ذ — الهواء: ب و ي ن ض ت ظ — الماء: ج ز ك ص ق ث غ — التراب: د ح ل ع ر خ ش.
+ *  وهو التوالي نفسه (نار، هواء، ماء، تراب) على ترتيب الحروف المغربي، فيختلف عن المشرقي في ثمانية أحرف. */
+export const ELEMENT_OF_MAGHRIBI: Record<string, LetterElement> = {};
+([['fire', 'اهطمفسذ'], ['air', 'بوينضتظ'], ['water', 'جزكصقثغ'], ['earth', 'دحلعرخش']] as [LetterElement, string][]).forEach(([e, s]) => [...s].forEach((c) => (ELEMENT_OF_MAGHRIBI[c] = e)));
+export const letterElement = (base: string, school: AbjadSchool = 'mashriqi'): LetterElement => (school === 'maghribi' ? ELEMENT_OF_MAGHRIBI : ELEMENT_OF)[base];
 
 export interface LetterStep { char: string; base: string; value: number; element: LetterElement; note?: string }
 
@@ -60,7 +66,7 @@ export function letterSteps(text: string, opts: AbjadOptions = DEFAULT_ABJAD): L
     if (ch === SHADDA) continue;
     const b = baseOf(ch, opts);
     if (!b) continue;
-    const step: LetterStep = { char: ch, base: b.base, value: table[b.base], element: ELEMENT_OF[b.base], note: b.note };
+    const step: LetterStep = { char: ch, base: b.base, value: table[b.base], element: letterElement(b.base, opts.school), note: b.note };
     out.push(step);
     if (chars[i + 1] === SHADDA && opts.shadda === 'twice') out.push({ ...step, note: 'تكرار الحرف المشدد' });
   }

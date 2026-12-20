@@ -61,7 +61,7 @@ export function SkyNowTab() {
           ))}
           {!sky.aspects.length && <li className="text-[12px] text-muted">لا اتصالات ضمن الأورب الآن.</li>}
         </ul>
-        <p className="mt-2 text-[11px] text-muted">المواضع محسوبة بـ astronomy-engine (بروج استوائية). الأورب 8° مع النيّرين و6° لغيرهما؛ الاحتراق ≤ 8.5°، وتحت الشعاع ≤ 17°، والصميم ≤ 17′ — وهي حدود تختلف قليلاً بين الكتب. [بيانات فلكية قابلة للتحقق · {SOURCE['astro-ephem'].edition}]</p>
+        <p className="mt-2 text-[11px] text-muted">المواضع محسوبة بـ astronomy-engine (بروج استوائية). الأورب 8° مع النيّرين و6° لغيرهما؛ الاحتراق ≤ 8.5°، وتحت الشعاع ≤ 17°، والصميم ≤ 16′ بنص القبيصي (المدخل ص92) — وحدّا الاحتراق والشعاع يختلفان بين الكتب. [بيانات فلكية قابلة للتحقق · {SOURCE['astro-ephem'].edition}]</p>
       </Card>
     </div>
   );

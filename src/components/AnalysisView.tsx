@@ -13,6 +13,7 @@ import { calcOpts, placeOf } from '../lib/mytimes';
 import { placeNow, hm, PLACES } from '../lib/solar';
 import { planetaryDay } from '../lib/jafr';
 import { ascendant, currentSky, MANSIONS, signOf } from '../lib/sky';
+import { HeritageCard } from './HeritageCard';
 import { deriveShield, figureOf, houses, keyOf, metaOf, randomMothers, CLASS_LABEL, HOUSE_TOPICS } from '../lib/geomancy';
 import { smallJummal, SMALL_JUMMAL_DEFS } from '../lib/abjad';
 import { KIND_META, SOURCE } from '../lib/sources';
@@ -343,6 +344,10 @@ function FullAnalysis({ u, question, analysisId, at, onLog, onPlan, onRaml }: { 
           <div><span className="text-muted">النشاط العملي: </span>{ip.astro.activity}</div>
         </div>
         <div className="text-[11px] text-muted">محسوبة الآن لموقعك الحالي ({place.name}) لا لمكان الميلاد، والساعات بعد الغروب تتبع ليل اليوم. الشروط من كتب الاختيارات — لم تُراجَع الصفحة.</div>
+        <details className="mt-2 rounded-xl border border-line/20 p-2" data-testid="astro-heritage">
+          <summary className="flex min-h-[44px] cursor-pointer items-center text-[13px] font-bold text-gold">على قاعدة القبيصي: المستولي على الحاجة وسهامها، والنقد</summary>
+          <div className="mt-2"><HeritageCard cat={cat} at={Math.floor(tick / 60000) * 60000} place={place} settings={s} /></div>
+        </details>
       </Section>
 
       {/* ٦ · الرمل */}

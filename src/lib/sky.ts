@@ -93,6 +93,13 @@ export interface BirthChart {
   dispositorChains: Planet[][];
 }
 
+/** هل الشمس فوق الأفق (نهار) — للمثلثة والسهام */
+export function isDayAt(date: Date, place: Pick<Place, 'lat' | 'lon'>): boolean {
+  const obs = new A.Observer(place.lat, place.lon, 0);
+  const eq = A.Equator(A.Body.Sun, date, obs, true, true);
+  return A.Horizon(date, obs, eq.ra, eq.dec).altitude > -0.833;
+}
+
 /** خريطة الميلاد. البيوت بطريقة «البرج الكامل» المستعملة في الكتب العربية القديمة */
 export function birthChart(iso: string, time: string, place: Pick<Place, 'lat' | 'lon' | 'tz'>): BirthChart {
   const date = localToDate(iso, time, place.tz);
@@ -225,12 +232,12 @@ export function mansionVisits(index: number, from: Date, count = 6): { start: Da
 export { ZODIAC };
 
 // ———— الهيئة الآن: المواضع، الرجوع، الاحتراق، والاتصالات ————
-/** القرب من الشمس بالتعريف التراثي الشائع: في الصميم ≤ 17′، محترق ≤ 8.5°، تحت الشعاع ≤ 17° */
+/** القرب من الشمس: الصميم ≤ 16′ بنص القبيصي («ست عشرة دقيقة فما دونها»، المدخل ص92)؛ محترق ≤ 8.5° وتحت الشعاع ≤ 17° على الشائع (لا يحدّهما القبيصي بالدرج) */
 export type SunState = 'cazimi' | 'combust' | 'beams' | 'free';
 export const SUN_STATE_LABEL: Record<SunState, string> = { cazimi: 'في الصميم', combust: 'محترق', beams: 'تحت الشعاع', free: 'خارج الشعاع' };
 export function sunState(planetLon: number, sunLon: number): SunState {
   const d = Math.abs(((planetLon - sunLon + 540) % 360) - 180);
-  if (d <= 17 / 60) return 'cazimi';
+  if (d <= 16 / 60) return 'cazimi';
   if (d <= 8.5) return 'combust';
   if (d <= 17) return 'beams';
   return 'free';

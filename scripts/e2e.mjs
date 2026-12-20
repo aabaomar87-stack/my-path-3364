@@ -768,6 +768,17 @@ await step('طلباتي: طلب جديد لشخص غير محفوظ — الأ�
   await r.getByTestId('wish-raml-cast').click();
   assert((await r.getByTestId('wish-raml').textContent()).includes('الحاكم'), 'raml read');
   await page.screenshot({ path: join(OUT, 'desktop-wish.png'), fullPage: false });
+  // على قاعدة القبيصي: المستولي على الحاجة لبيت المحبة (السابع)، والنقد معه، ويبقى مفتوحاً
+  const h = r.getByTestId('wish-heritage');
+  await h.locator('summary').first().click();
+  await page.waitForTimeout(2300);
+  assert(await h.evaluate((e) => e.open), 'heritage stays open');
+  const ht = await h.textContent();
+  assert(ht.includes('البيت 7') && ht.includes('بيت النساء والتزويج'), ht.slice(0, 300));
+  assert((await h.getByTestId('heritage-almuten').first().textContent()).includes('المستولي على بيت الغرض'), 'almuten');
+  assert(ht.includes('سهم الحب والألفة') && ht.includes('القبيصي'), 'lots');
+  assert((await h.getByTestId('heritage-critique').textContent()).includes('ابن خلدون'), 'critique');
+  assert(!/\d%|٪/.test(ht), 'no percentages in heritage');
 });
 await step('طلباتي: حفظ الطلب، المتابعة، التنبيه، والرمل لا يُعاد', async () => {
   const r = page.getByTestId('wish-result');
@@ -809,6 +820,21 @@ await step('طلباتي: طلب الإجبار يُنبَّه عليه ولا �
   await page.getByTestId('wish-run').click();
   assert((await page.getByTestId('wish-coercive').textContent()).includes('لا يقدّم التطبيق طريقة لإجبار'), 'coercive notice');
   await page.goto(`${BASE}/#/requests`);
+});
+await step('الأصول: الكتب، تحقق مثال القبيصي، السهام، الجداول، والنقد', async () => {
+  await page.goto(`${BASE}/#/requests`);
+  await page.getByRole('tab', { name: 'الأصول' }).click();
+  await page.getByTestId('origins-tab').waitFor();
+  const chk = await page.getByTestId('origins-check').textContent();
+  assert(chk.includes('الشمس 7') && chk.includes('المريخ 6') && /المستولي: ?الشمس/.test(chk), chk);
+  assert(await page.locator('[data-testid="origins-lots"] tbody tr').count() >= 20, 'lots table');
+  assert(await page.locator('[data-testid="origins-dignities"] tbody tr').count() === 12, 'dignities');
+  assert((await page.getByTestId('origins-unavailable').textContent()).includes('التفهيم'), 'unavailable listed');
+  assert(await page.locator('[data-testid="origins-critique"] blockquote').count() >= 6, 'critique');
+  await page.getByTestId('origins-cat').selectOption('career');
+  assert((await page.getByTestId('origins-tab').getByTestId('heritage-reading').first().textContent()).includes('البيت 10'), 'career → house 10');
+  await page.screenshot({ path: join(OUT, 'desktop-origins.png'), fullPage: false });
+  await page.getByRole('tab', { name: 'التحليل الشامل' }).click();
 });
 await step('إلزامي 5: العين والحسد بلا تشخيص ولا اتهام', async () => {
   const a = await ask('هل أنا مصاب بالعين أو الحسد؟');

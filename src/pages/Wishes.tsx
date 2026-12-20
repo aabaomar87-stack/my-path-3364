@@ -13,6 +13,7 @@ import { placeOf, calcOpts } from '../lib/mytimes';
 import { placeNow } from '../lib/solar';
 import { currentHour, PLANETS } from '../lib/jafr';
 import { currentSky, MANSIONS } from '../lib/sky';
+import { HeritageCard, natalLotInput } from '../components/HeritageCard';
 import { abjadValue, digitReduce, DEFAULT_ABJAD } from '../lib/abjad';
 import { understand } from '../lib/understand';
 import { ramlPart, SIGNAL_LABEL } from '../lib/triple';
@@ -143,6 +144,7 @@ export function WishResult({ w, onPatch, onSave, saved }: { w: Wish; onPatch: (p
   const pn = placeNow(place, new Date(minute));
   const cur = currentHour(pn.iso, pn.minutes, place, calcOpts(s));
   const sky = useMemo(() => currentSky(new Date(minute), place), [minute, place.lat, place.lon]); // eslint-disable-line react-hooks/exhaustive-deps
+  const natal = useMemo(() => natalLotInput(s), [s.birthDate, s.myTimes.birthTime, s.myTimes.birthPlaceId]); // eslint-disable-line react-hooks/exhaustive-deps
   const choose = (x: Work) => onPatch({ workId: x.id, workTitle: x.title, workSource: x.source });
   const range = periodRange(w, minute, place.tz);
   const list = (title: string, items: Work[], id: string) => items.length ? (
@@ -204,6 +206,10 @@ export function WishResult({ w, onPatch, onSave, saved }: { w: Wish; onPatch: (p
           <div><div className="font-bold">الرمل</div><RamlBox w={w} cat={r.category} onCast={(c) => onPatch({ cast: c })} /></div>
           <p className="text-[11px] text-muted">بُحث في مكتبتك عن: {r.terms.slice(0, 10).join('، ')}.</p>
         </div>
+      </details>
+      <details className="rounded-xl border border-line/20 p-2" data-testid="wish-heritage">
+        <summary className="flex min-h-[44px] cursor-pointer items-center text-[13px] font-bold text-gold">على قاعدة كتب الأحكام: المستولي على الحاجة (القبيصي) والنقد</summary>
+        <div className="mt-2"><HeritageCard cat={r.category} at={minute} place={place} natal={natal} /></div>
       </details>
     </section>
   );
