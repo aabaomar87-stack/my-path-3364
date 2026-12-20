@@ -198,7 +198,7 @@ export default function Basma({ go }: { go: (r: RouteId) => void }) {
       <Card title="مقارنة النتائج الفعلية بما سُجّل مسبقاً" icon={<FlaskConical className="h-5 w-5" />}>
         {!outcomes.length ? <p className="text-sm text-muted">لا تجارب بعد. سجّل تجربة من «طلباتي» واكتب توقعك قبل النتيجة.</p> : (
           <table className="w-full text-[13px]" data-testid="basma-outcomes">
-            <thead><tr className="text-[11px] text-muted"><th className="p-1 text-right">الباب</th><th className="p-1">تجارب</th><th className="p-1">بتوقع مسبق</th><th className="p-1">تحقق</th><th className="p-1">جزئياً</th><th className="p-1">لم يتحقق</th><th className="p-1">لا يمكن التحقق</th><th className="p-1">قيد الملاحظة</th></tr></thead>
+            <thead><tr className="text-[11px] text-muted"><th className="p-1 text-right">الباب</th><th className="p-1">تجارب</th><th className="p-1">بتوقع مسبق</th><th className="p-1">تحقق</th><th className="p-1">جزئياً</th><th className="p-1">لم يتحقق</th><th className="p-1">تعذر التحقق</th><th className="p-1">قيد الانتظار</th></tr></thead>
             <tbody>{outcomes.map((r) => <tr key={r.id} className="border-t border-line/10 text-center"><td className="p-1 text-right">{r.title}</td><td>{r.total}</td><td>{r.withPrediction}</td><td className="text-emerald">{r.yes}</td><td className="text-gold">{r.partial}</td><td className="text-danger">{r.no}</td><td>{r.unknown}</td><td>{r.pending}</td></tr>)}</tbody>
           </table>
         )}

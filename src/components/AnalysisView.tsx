@@ -1,30 +1,31 @@
 // عرض التحليل بترتيب الجوال: فهم الطلب ← الخلاصة ← التوقيت المختار ← الجفر ← الفلك ← الرمل ← المقارنة ← النصوص ← حفظ التجربة.
 // كل الحساب محلي؛ لا تنبؤ بإرادة أحد، ولا نسب، ولا نص تراثي مختلق.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Bell, BookOpenText, CalendarClock, Check, ChevronDown, Dice5, FlaskConical, GitCompareArrows, Layers, Minus, Plus, Repeat2, ShieldAlert, ShieldCheck, Sparkles, UserPlus, X } from 'lucide-react';
+import { Bell, BookOpenText, CalendarClock, Check, ChevronDown, Dice5, FlaskConical, GitCompareArrows, Layers, Minus, Plus, Repeat2, ShieldAlert, ShieldCheck, Sparkles, Target, UserPlus, X } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { useToast } from '../store/Toast';
 import { Card } from './ui';
 import { tripleAnalysis, SIGNAL_LABEL, VERDICT_LABEL, type Verdict } from '../lib/triple';
 import { CATEGORY, hoursAhead, upcomingSacred, upcomingWindows, type Window } from '../lib/requests';
-import { currentHour, personalPlanets, PLANETS, ZODIAC, type Planet } from '../lib/jafr';
+import { currentHour, personalPlanets, PLANETS, sunSign, ZODIAC, type Planet } from '../lib/jafr';
+import { statedCount } from '../lib/guidance';
 import { calcOpts, placeOf } from '../lib/mytimes';
-import { placeNow, hm } from '../lib/solar';
+import { placeNow, hm, PLACES } from '../lib/solar';
 import { planetaryDay } from '../lib/jafr';
-import { currentSky, MANSIONS } from '../lib/sky';
+import { ascendant, currentSky, MANSIONS, signOf } from '../lib/sky';
 import { deriveShield, figureOf, houses, keyOf, metaOf, randomMothers, CLASS_LABEL, HOUSE_TOPICS } from '../lib/geomancy';
 import { smallJummal, SMALL_JUMMAL_DEFS } from '../lib/abjad';
 import { KIND_META, SOURCE } from '../lib/sources';
 import { addDays } from '../lib/dates';
 import { uid } from '../lib/crypto';
 import { requestNotificationPermission } from '../lib/notifications';
-import { ENGINE_LABEL, QTYPE_LABEL, understand, type Understanding } from '../lib/understand';
+import { ENGINE_LABEL, QTYPE_LABEL, understand, type Understanding, type UnderstandOverride } from '../lib/understand';
 import { FigureDots } from '../pages/RamlTab';
 import { searchLibrary } from '../pages/LibraryTab';
 import { NowAction } from '../pages/Basma';
 import type { AnalysisRecord, Experiment } from '../lib/types';
 
-export const VERDICT_COLOR: Record<Verdict, string> = { agree: 'border-emerald/40 text-emerald', partial: 'border-gold/40 text-gold', conflict: 'border-danger/40 text-danger', inconclusive: 'border-gold/30 text-muted', insufficient: 'border-line/30 text-muted', 'no-text': 'border-line/30 text-muted' };
+export const VERDICT_COLOR: Record<Verdict, string> = { 'agree-sourced': 'border-emerald/60 text-emerald', agree: 'border-emerald/40 text-emerald', partial: 'border-gold/40 text-gold', conflict: 'border-danger/40 text-danger', inconclusive: 'border-gold/30 text-muted', insufficient: 'border-line/30 text-muted', 'no-text': 'border-line/30 text-muted' };
 const Tag = ({ k }: { k: keyof typeof KIND_META }) => <span className={`text-[10px] ${KIND_META[k].color}`}>[{KIND_META[k].label}]</span>;
 export const fmtT = (ms: number, tz: number) => new Date(ms + tz * 3600000).toISOString().slice(11, 16);
 const isoOf = (ms: number, tz: number) => new Date(ms + tz * 3600000).toISOString().slice(0, 10);
@@ -139,8 +140,14 @@ function FullAnalysis({ u, question, analysisId, at, onLog, onPlan, onRaml }: { 
   const self = s.myTimes.profileName ? { name: s.myTimes.profileName, mother: s.myTimes.profileMother } : undefined;
   const other = saved ? { name: saved.name, mother: saved.mother, label: saved.name.split(/\s+/)[0] } : undefined;
   const horizon = u.period.key === 'week' ? 24 * 7 : 36;
-  const t = useMemo(() => tripleAnalysis(cat, { place, settings: s, now, personalTotal: pp.reading?.total ?? null, personalPlanets: pp.list, mothers, self, other, horizonH: horizon }),
-    [cat, place, s, now, pp.reading?.total, pp.list.join(), cast?.id, saved?.id, saved?.mother, horizon]); // eslint-disable-line react-hooks/exhaustive-deps
+  const excerpts = useMemo(() => {
+    const terms = [c.title.split(' ')[0], ...c.planets.map((p) => PLANETS[p].name), ...c.names.slice(0, 2)];
+    const seen = new Set<string>();
+    return terms.flatMap((q) => searchLibrary(q, data.excerpts).excerpts).filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true))).slice(0, 5);
+  }, [c, data.excerpts]);
+
+  const t = useMemo(() => tripleAnalysis(cat, { place, settings: s, now, personalTotal: pp.reading?.total ?? null, personalPlanets: pp.list, mothers, self, other, horizonH: horizon, purposeWord: u.purposeWord, sourced: excerpts.length > 0 }),
+    [cat, place, s, now, pp.reading?.total, pp.list.join(), cast?.id, saved?.id, saved?.mother, horizon, u.purposeWord, excerpts.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const from = Math.max(now, u.period.from);
   const windows = useMemo(() => upcomingWindows(cats, place, s, from, pp.list, horizon, u.period.key === 'week'), [cats.join(), place, s, from, pp.list.join(), horizon]); // eslint-disable-line react-hooks/exhaustive-deps
   const sacred = useMemo(() => upcomingSacred(place, s, from, 30), [place, s, from]);
@@ -169,12 +176,10 @@ function FullAnalysis({ u, question, analysisId, at, onLog, onPlan, onRaml }: { 
   const addGoals = () => { const g = Array.from(new Set([...s.requests.goals, ...cats])); setSettings({ requests: { ...s.requests, goals: g } }); toast({ kind: 'success', title: 'أُضيف إلى جدولك اليومي' }); onPlan(); };
   const secTo = chosen ? Math.max(0, Math.round(((chosen.start > tick ? chosen.start : chosen.end) - tick) / 1000)) : 0;
 
-  const excerpts = useMemo(() => {
-    const terms = [c.title.split(' ')[0], ...c.planets.map((p) => PLANETS[p].name), ...c.names.slice(0, 2)];
-    const seen = new Set<string>();
-    return terms.flatMap((q) => searchLibrary(q, data.excerpts).excerpts).filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true))).slice(0, 5);
-  }, [c, data.excerpts]);
-
+  const addActiveGoal = () => {
+    update('activeGoals', (l) => [...l, { id: uid(), title: qn, category: cat, personId: saved?.id, priority: 2, alert: false, alertBefore: 10, done: false, createdAt: Date.now() }]);
+    toast({ kind: 'success', title: 'أُضيف إلى الأهداف النشطة', body: 'يظهر في الرئيسية بأقرب توقيت وتنبيه.' });
+  };
   const saveExperiment = () => {
     const sky = currentSky(new Date(tick), place);
     onLog({
@@ -182,14 +187,29 @@ function FullAnalysis({ u, question, analysisId, at, onLog, onPlan, onRaml }: { 
       chosenTime: chosen ? fmtT(chosen.start, place.tz) : '', place: place.name,
       calc: [chosen && `ساعة ${PLANETS[chosen.planet].name} ${dayLabel(chosen.start, place.tz, tick)}`, t.jafr.joint ? `المجموع المشترك ${t.jafr.joint.total} ← ${t.jafr.joint.reduce.join(' ← ')} · الفرق ${t.jafr.joint.diff}` : pp.reading && `الاسم + الأم = ${pp.reading.total}`].filter(Boolean).join(' · '),
       astro: `الطالع ${ZODIAC[sky.ascSign]} · القمر في ${MANSIONS[sky.moonMansion]} · ${t.astro.checks.map((x) => `${x.ok ? '✓' : '✗'} ${x.id}`).join(' ')}`,
-      raml: cast?.mothers, ramlMethod: cast?.method,
+      raml: cast?.mothers, ramlMethod: cast?.method, sources: u.sourceIds.map((id) => SOURCE[id]?.title.split(':')[0]).filter(Boolean).join('، '),
       prediction: `قراءة مسجلة قبل النتيجة: ${VERDICT_LABEL[t.verdict]} — الفلك ${SIGNAL_LABEL[t.astro.signal]}${t.raml ? `، الرمل ${SIGNAL_LABEL[t.raml.signal]}` : ''}. (استنتاج رمزي لا احتمال)`
     });
   };
 
+  const otherPerson = saved;
+  const birthBits = otherPerson ? [
+    otherPerson.birthDate ? `برج الشمس عند الميلاد: ${ZODIAC[sunSign(otherPerson.birthDate)]}` : null,
+    otherPerson.birthDate && otherPerson.birthTime && otherPerson.birthPlace ? (() => { const bp = PLACES.find((p) => p.id === otherPerson.birthPlace); if (!bp) return null; const d = new Date(Date.parse(`${otherPerson.birthDate}T${otherPerson.birthTime}:00Z`) - bp.tz * 3600000); return `الطالع عند الميلاد (${bp.name}): ${ZODIAC[signOf(ascendant(d, bp.lat, bp.lon))]}`; })() : null
+  ].filter(Boolean) as string[] : [];
+  const impossible: string[] = [];
+  if (!s.myTimes.profileName) impossible.push('عددك الشخصي (اسمك غير مدخل)');
+  if (s.myTimes.profileName && !s.myTimes.profileMother) impossible.push('اسمك مع اسم أمك (اسم الأم غير مدخل)');
+  if (u.person && !saved) impossible.push(`حساب ${u.person.name} (غير محفوظ — احفظه أدناه)`);
+  if (saved && !saved.mother) impossible.push(`اسم أم ${saved.name}: حُسب الاسم وحده`);
+  if (saved && !saved.birthDate) impossible.push(`برج ${saved.name} (تاريخ الميلاد غير معروف)`);
+  if (saved && saved.birthDate && !(saved.birthTime && saved.birthPlace)) impossible.push(`طالع ${saved.name} (يلزم وقت ومكان الميلاد؛ لا تُفترض الدقائق)`);
+  const sky = currentSky(new Date(now), place);
+  const jm = t.jafr;
+
   return (
     <div className="space-y-3">
-      {/* ٢ · الخلاصة */}
+      {/* الخلاصة: التصنيف أولاً ثم التفاصيل بالترتيب */}
       <Card title={<span data-testid="triple-title">الخلاصة · {c.icon} {c.title}</span>} icon={<Layers className="h-5 w-5" />}>
         <div className={`rounded-xl border p-3 ${VERDICT_COLOR[t.verdict]}`} data-testid="triple-verdict">
           <div className="text-lg font-bold">{VERDICT_LABEL[t.verdict]}</div>
@@ -204,59 +224,73 @@ function FullAnalysis({ u, question, analysisId, at, onLog, onPlan, onRaml }: { 
         <div className="mt-2 space-y-1.5 text-[12px]" data-testid="analysis-notes">
           {u.urgent && <div className="rounded-xl border border-gold/30 bg-gold/5 p-2" data-testid="answer-urgent">طلب عاجل: قُدّم ما يمكن فعله الآن — الساعة الجارية، وأقرب ساعة للباب، والخطوات العملية. لا يعد التطبيق بمبلغ ولا بموعد تحقق.</div>}
           {u.qtype === 'event' && <div className="rounded-xl border border-line/20 p-2">سؤال عن وقوع حدث: التطبيق لا يتنبأ بوقوعه ولا بموعده؛ يعرض الدلالات الرمزية وتوقيتاً تختاره أنت للمبادرة، وتحكم أنت بالنتيجة في سجل التجارب.</div>}
-          {intimacyWithPerson && <div className="rounded-xl border border-danger/30 bg-danger/5 p-2" data-testid="consent-note"><ShieldAlert className="ml-1 inline h-4 w-4 text-danger" />في علاقة مشروعة وبرضا الطرفين فقط. لا يحكم التطبيق على رغبة أحد، والتوافق العددي ليس دليلاً على رغبة الطرف الآخر، ولا يُستدل بالرمل على ذلك.</div>}
+          {intimacyWithPerson && <div className="rounded-xl border border-danger/30 bg-danger/5 p-2" data-testid="consent-note"><ShieldAlert className="ml-1 inline h-4 w-4 text-danger" />في علاقة مشروعة وبرضا الطرفين فقط. لا يحكم التطبيق على رغبة أحد أو موافقته، والتوافق العددي ليس دليلاً على رغبة الطرف الآخر، ولا يُستدل بالرمل على ذلك، ولا يقدّم وسيلة للتأثير في إرادته.</div>}
+          {u.person && !intimacyWithPerson && <div className="rounded-xl border border-line/20 p-2" data-testid="person-note">الحساب لا يكشف قرار {u.person.name} ولا نيته، ولا يؤثر فيه؛ المعروض توقيت لمبادرتك أنت واستعدادك.</div>}
           {cats.includes('eye') && <div className="rounded-xl border border-emerald/30 bg-emerald/5 p-2" data-testid="eye-note"><ShieldCheck className="ml-1 inline h-4 w-4 text-emerald" />لا يشخّص التطبيق إصابة بالعين أو الحسد، ولا يتهم أحداً. المشروع: الأذكار والرقية الشرعية بنصوصها، ومراجعة الطبيب إن وُجدت أعراض.</div>}
         </div>
       </Card>
 
-      {/* ٣ · التوقيت المختار */}
-      <Card title="التوقيت المختار" icon={<CalendarClock className="h-5 w-5" />}>
-        {chosen ? (
-          <div data-testid="analysis-timing">
-            <div className="flex flex-wrap items-center gap-3">
-              <PlanetChip p={chosen.planet} />
-              <b dir="ltr" className="text-lg">{fmtT(chosen.start, place.tz)}–{fmtT(chosen.end, place.tz)}</b>
-              <span className="text-muted">{dayLabel(chosen.start, place.tz, tick)}</span>
-              {chosen.personal && <span className="chip border-gold/40 text-gold">ساعتك</span>}
-            </div>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div className="text-[11px] text-muted">{chosen.start > tick ? 'تبدأ بعد' : 'جارية الآن، تنتهي بعد'}</div>
-                <div className="font-display text-2xl text-gold" dir="ltr" data-testid="analysis-countdown">{fmtLeft(secTo)}</div>
-              </div>
-              <button className="btn-gold min-h-[44px]" data-testid="analysis-alert" onClick={() => void addAlert(chosen.start > tick ? chosen.start : tick + 60000, `${c.title}: ساعة ${PLANETS[chosen.planet].name}`, qn, place.tz, analysisId)}><Bell className="ml-1 inline h-4 w-4" />أضف تنبيهاً</button>
-            </div>
-            {chosenOutside && <p className="mt-1 text-[12px] text-gold">لا ساعة لكواكب الباب داخل «{u.period.label}»؛ هذه أقرب ساعة بعدها.</p>}
-            <p className="mt-1 text-[11px] text-muted">اختير بقاعدة معروضة: أقرب ساعة لكواكب الباب داخل الفترة، مع تقديم ساعة كوكبك إن وُجدت. <Tag k="heritage" /> الساعة نفسها حساب فلكي <Tag k="astro" />.</p>
-          </div>
-        ) : <p className="text-muted">لا ساعة مطابقة في المدة القريبة.</p>}
-      </Card>
+      <div className="space-y-3" data-testid="triple-jafr">
+        {/* ٢ · الحسابات الشخصية */}
+        <Section n={2} title={<>حساباتك الشخصية <Tag k="math" /></>} testid="analysis-self">
+          <div className="text-[11px] text-muted">المدرسة: الجُمَّل {jm.school} · التاء المربوطة هاء (5) · الهمزة بحسب الإعدادات — تُغيَّر في تبويب «الجفر».</div>
+          {jm.self ? (
+            <>
+              <div className="mt-1">{jm.self.steps} = <b>{jm.self.total}</b></div>
+              <div className="text-[11px] text-muted" dir="rtl">الحروف: {jm.self.letters}</div>
+            </>
+          ) : jm.personal ? <div>عددك (الاسم + الأم) = <b>{jm.personal}</b></div> : <div className="text-muted">أدخل اسمك واسم أمك في «حسابي».</div>}
+          {jm.personalReduce && <div>الاختزال بجمع الأرقام: {jm.personalReduce.join(' ← ')}</div>}
+          {jm.personal && <div className="text-[11px] text-muted">الجُمَّل الصغير: {(Object.keys(SMALL_JUMMAL_DEFS) as (keyof typeof SMALL_JUMMAL_DEFS)[]).map((k) => `${SMALL_JUMMAL_DEFS[k].label} = ${smallJummal(jm.personal!, k)}`).join('؛ ')}</div>}
+          {jm.purpose && <div className="mt-1" data-testid="jafr-purpose">كلمة الغرض «{jm.purpose.word}» = <b>{jm.purpose.value}</b> <span className="text-[11px] text-muted">({jm.purpose.letters})</span></div>}
+          {pp.list.length > 0 && <div className="mt-1 flex flex-wrap items-center gap-1">كواكبك: {pp.list.map((p) => <PlanetChip key={p} p={p} />)}</div>}
+        </Section>
 
-      {/* ٤ · الجفر */}
-      <Section n={4} title={<>الجفر <Tag k="math" /></>} testid="triple-jafr">
-        {t.jafr.self && <div>{t.jafr.self.label}: {t.jafr.self.steps} = <b>{t.jafr.self.total}</b></div>}
-        {!t.jafr.self && (t.jafr.personal ? <div>عددك (الاسم + الأم) = <b>{t.jafr.personal}</b></div> : <div className="text-muted">أدخل اسمك واسم أمك في «حسابي» ليظهر عددك.</div>)}
-        {t.jafr.other && <div data-testid="jafr-other">{t.jafr.other.label}: {t.jafr.other.steps} = <b>{t.jafr.other.total}</b></div>}
-        {u.person && !saved && <QuickPerson name={u.person.name} />}
-        {t.jafr.joint && (
-          <div className="mt-1 rounded-xl border border-line/15 p-2" data-testid="jafr-joint">
-            <div>المجموع المشترك = <b>{t.jafr.joint.total}</b> · الاختزال بجمع الأرقام: {t.jafr.joint.reduce.join(' ← ')} · الفرق = <b>{t.jafr.joint.diff}</b></div>
-            <div className="text-[11px] text-muted">الجُمَّل الصغير (منفصل عن الاختزال): {(Object.keys(SMALL_JUMMAL_DEFS) as (keyof typeof SMALL_JUMMAL_DEFS)[]).map((k) => `${SMALL_JUMMAL_DEFS[k].label} = ${smallJummal(t.jafr.joint!.total, k)}`).join('؛ ')}</div>
-            <div className="mt-1 text-[11px] text-gold">لا يوجد في مكتبتك نص موثق يعطي معنى للعدد {t.jafr.joint.reduce.at(-1)} أو للفرق {t.jafr.joint.diff} في هذا الباب؛ فلا يُبنى عليهما حكم. <Tag k="unverified" /></div>
+        {/* ٣ · الشخص الآخر */}
+        <Section n={3} title={<>حسابات الشخص الآخر <Tag k="math" /></>} testid="analysis-other" open={!!u.person && !saved}>
+          {!u.person && <div className="text-muted">لا يوجد شخص في الطلب.</div>}
+          {u.person && !saved && <QuickPerson name={u.person.name} />}
+          {jm.other && (
+            <>
+              <div data-testid="jafr-other">{jm.other.label}: {jm.other.steps} = <b>{jm.other.total}</b>{u.relation ? <span className="text-muted"> · {u.relation}</span> : null}</div>
+              <div className="text-[11px] text-muted">الحروف: {jm.other.letters}</div>
+              <div className="text-[11px] text-muted">كوكبه بطريقة الاختزال إلى 7 (عند من يستعملها، اجتهاد): {PLANETS[jm.other.planet].name} <Tag k="symbolic" /></div>
+            </>
+          )}
+          {birthBits.map((b) => <div key={b}>{b} <Tag k="astro" /></div>)}
+          {jm.joint && (
+            <div className="mt-1 rounded-xl border border-line/15 p-2" data-testid="jafr-joint">
+              <div>المجموع المشترك = <b>{jm.joint.total}</b> · الاختزال: {jm.joint.reduce.join(' ← ')} · الفرق = <b>{jm.joint.diff}</b></div>
+              <div className="text-[11px] text-muted">الجُمَّل الصغير (منفصل عن الاختزال): {(Object.keys(SMALL_JUMMAL_DEFS) as (keyof typeof SMALL_JUMMAL_DEFS)[]).map((k) => `${SMALL_JUMMAL_DEFS[k].label} = ${smallJummal(jm.joint!.total, k)}`).join('؛ ')}</div>
+              <div className="mt-1 text-[11px] text-gold">لا يوجد في مكتبتك نص موثق يعطي معنى للعدد {jm.joint.reduce.at(-1)} أو للفرق {jm.joint.diff} في هذا الباب؛ فلا يُبنى عليهما حكم. <Tag k="unverified" /></div>
+            </div>
+          )}
+          {impossible.length > 0 && <div className="mt-1 text-[12px]" data-testid="analysis-impossible"><span className="text-muted">حسابات متعذرة:</span> {impossible.join('؛ ')}</div>}
+        </Section>
+
+        {/* ٤ · قواعد الغرض */}
+        <Section n={4} title="القواعد المرتبطة بالغرض" icon={<BookOpenText className="h-4 w-4 text-gold" />} testid="analysis-rules">
+          <div>الكواكب المنسوبة: {c.planets.map((p) => <PlanetChip key={p} p={p} />)}</div>
+          <p className="text-[12px] text-muted">{c.planetWhy} <Tag k="heritage" /> — لم تُراجَع الصفحة.</p>
+          <div className="mt-1">بيوت الرمل للغرض: {c.houses.map((h) => `البيت ${h} (${HOUSE_TOPICS[h - 1]})`).join('، ')}</div>
+          <div className="mt-1">أسماء الباب: {jm.names.map((n) => <span key={n.name} className="ml-1 inline-block">{n.name} <b className="text-gold">{n.value}</b></span>)}</div>
+          {jm.matches.length > 0 && <div className="mt-1">موافقات تامة لعددك: {jm.matches.map((m) => m.names.join(' + ')).join('، ')}</div>}
+          <div className="mt-1 text-[11px] text-muted">{jm.note} {VERDICT_LABEL['no-text']} لقاعدة جفرية خاصة بهذا الغرض ما لم تضف نصها في المكتبة.</div>
+          <div className="mt-2" data-testid="analysis-excerpts">
+            <div className="font-bold">نصوص من مكتبتك</div>
+            {excerpts.length ? excerpts.map((e) => <blockquote key={e.id} className="mt-1 border-r-2 border-gold/40 pr-2 text-[12px]">{e.text}<div className="text-[11px] text-muted">— {e.book}{e.part && `، ج${e.part}`}{e.page && `، ص${e.page}`}{e.school ? ` · ${e.school}` : ''}{e.limits ? ` · حدود: ${e.limits}` : ''}</div></blockquote>)
+              : <p className="text-[12px] text-muted">لا نص في مكتبتك لهذا الباب. أضف النص من نسختك في «المكتبة»؛ لا يختلق التطبيق نصاً ولا صفحة.</p>}
           </div>
-        )}
-        {!t.jafr.joint && t.jafr.personalReduce && <div>الاختزال: {t.jafr.personalReduce.join(' ← ')}</div>}
-        <div className="mt-1">أسماء الباب: {t.jafr.names.map((n) => <span key={n.name} className="ml-1 inline-block">{n.name} <b className="text-gold">{n.value}</b></span>)}</div>
-        {t.jafr.matches.length > 0 && <div className="mt-1">موافقات تامة لعددك: {t.jafr.matches.map((m) => m.names.join(' + ')).join('، ')}</div>}
-        <div className="mt-1 text-[11px] text-muted">القواعد: التاء المربوطة هاء (5)، والهمزة بحسب الإعدادات — تُغيَّر في تبويب «الجفر». {t.jafr.note} <Tag k="heritage" /> {VERDICT_LABEL['no-text']}</div>
-      </Section>
+        </Section>
+      </div>
 
       {/* ٥ · الفلك */}
-      <Section n={5} title={<>الفلك <Tag k="astro" /></>} testid="triple-astro">
+      <Section n={5} title={<>الدلالات الفلكية <Tag k="astro" /></>} testid="triple-astro">
         <div>كوكب الباب: <b style={{ color: PLANETS[t.astro.planet].color }}>{PLANETS[t.astro.planet].name}</b> — {t.astro.planetState.retro ? 'راجع' : 'مستقيم'}، {t.astro.planetState.sun}</div>
         <div>الساعة الآن: {PLANETS[t.astro.hourPlanet].name}{t.astro.hourIsPlanet && <b className="text-emerald"> (ساعة الباب جارية)</b>} · متبقٍ {Math.round(t.astro.minutesLeft)} د</div>
         {t.astro.next && <div>أقرب ساعة {PLANETS[t.astro.planet].name}: <span dir="ltr">{fmtT(t.astro.next.start, place.tz)}–{fmtT(t.astro.next.end, place.tz)}</span> ({dayLabel(t.astro.next.start, place.tz, tick)})</div>}
         <div>المنزلة: {t.astro.moonMansion} · إضاءة القمر {t.astro.moonIllum.toFixed(0)}٪</div>
+        <div data-testid="astro-asc">الطالع الآن في {place.name}: {ZODIAC[sky.ascSign]} (البيوت بالبرج الكامل تبدأ منه)</div>
         <div className="mt-1 flex flex-wrap gap-1">{t.astro.positions.map((p) => <span key={p.id} className="chip text-[11px]">{PLANETS[p.id].name} {p.text}{p.retro ? ' ℞' : ''}</span>)}</div>
         <div className="mt-2 font-bold">شروط الاختيار <Tag k="heritage" /></div>
         <ul className="mt-1 space-y-1" data-testid="astro-checks">
@@ -266,11 +300,11 @@ function FullAnalysis({ u, question, analysisId, at, onLog, onPlan, onRaml }: { 
         </ul>
         {t.astro.relevantAspects.length > 0 && <div className="mt-1 text-[12px]">الاتصالات: {t.astro.relevantAspects.map((a) => `${PLANETS[a.a].name} ${a.ar} ${PLANETS[a.b].name} (${a.orb.toFixed(1)}°)`).join('، ')}</div>}
         <div className="mt-1 text-[12px]">الدلالة: <b>{SIGNAL_LABEL[t.astro.signal]}</b></div>
-        <div className="text-[11px] text-muted">المواقع محسوبة الآن لموقعك ({place.name})، والساعات بعد الغروب تتبع ليل اليوم. الشروط من كتب الاختيارات المشهورة — لم تُراجَع الصفحة.</div>
+        <div className="text-[11px] text-muted">محسوبة الآن لموقعك الحالي ({place.name}) لا لمكان الميلاد، والساعات بعد الغروب تتبع ليل اليوم. الشروط من كتب الاختيارات — لم تُراجَع الصفحة.</div>
       </Section>
 
       {/* ٦ · الرمل */}
-      <Section n={6} title={<>الرمل <Tag k="math" /></>} testid="triple-raml">
+      <Section n={6} title={<>نتيجة الرمل <Tag k="math" /></>} testid="triple-raml">
         {t.raml && cast ? (
           <>
             <div className="text-[11px] text-muted">ضربة {new Date(cast.at).toLocaleString('ar')} · {cast.method === 'random' ? 'توليد رقمي (محاكاة حاسوبية)' : cast.method === 'mothers' ? 'أمهات مباشرة' : 'ضرب يدوي'} · الأمهات الأصلية: <span dir="ltr">{cast.mothers.join(' ')}</span></div>
@@ -287,54 +321,69 @@ function FullAnalysis({ u, question, analysisId, at, onLog, onPlan, onRaml }: { 
             <div className="mt-2 text-[12px]">الحاكم: <b>{metaOf(t.raml.judge).ar}</b> · الشاهدان: {metaOf(t.raml.rightWitness).ar} / {metaOf(t.raml.leftWitness).ar}</div>
             <div className="text-[12px]">الدلالة: <b>{SIGNAL_LABEL[t.raml.signal]}</b> <Tag k="heritage" /></div>
           </>
-        ) : <div className="text-muted">لم يُضرب الرمل لهذا الطلب بعد. لا يُعاد الضرب تلقائياً؛ كل ضربة تجربة جديدة تُحفظ أمهاتها.</div>}
+        ) : <div className="text-muted">لم تُجرَ ضربة لهذا الطلب. لا يُعاد الضرب تلقائياً؛ كل ضربة تجربة جديدة تُحفظ أمهاتها.</div>}
         <div className="mt-2 flex flex-wrap gap-1.5">
           <button className="btn-ghost min-h-[44px] px-3 text-xs" onClick={digital}><Dice5 className="ml-1 inline h-3.5 w-3.5" />ضربة رقمية جديدة</button>
           <button className="btn-ghost min-h-[44px] px-3 text-xs" onClick={() => onRaml(qn)}>ضرب يدوي في لوحة الرمل</button>
         </div>
-        <p className="mt-2 text-[11px] text-muted">ترتيب اللوحة (أمهات، بنات، متولدات) منفصل عن ترتيب البيوت المعروض. {u.person ? 'لا يُستدل بالرمل على رغبة الطرف الآخر أو نيته. ' : ''}حكم الفقهاء في الخط معروض في «لوحة الرمل» (حديث مسلم «كان نبي من الأنبياء يخط»).</p>
+        <p className="mt-2 text-[11px] text-muted">ترتيب اللوحة (أمهات، بنات، متولدات) منفصل عن ترتيب البيوت. لا يُستعمل الرمل لتشخيص مرض أو إثبات عين أو معرفة نية أحد{u.person ? '، ولا يُستدل بالرمل على رغبة الطرف الآخر' : ''}. حكم الفقهاء في الخط معروض في «لوحة الرمل» (حديث مسلم «كان نبي من الأنبياء يخط»).</p>
       </Section>
 
-      {/* ٧ · المقارنة */}
-      <Section n={7} title="المقارنة بين المحركات" icon={<GitCompareArrows className="h-4 w-4 text-gold" />} testid="analysis-compare">
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <div><div className="mb-1 font-bold text-emerald">نقاط التوافق</div><ul className="list-disc space-y-0.5 pr-4 text-[12px]">{t.agreements.map((x) => <li key={x}>{x}</li>)}{!t.agreements.length && <li className="text-muted">لا شيء</li>}</ul></div>
-          <div><div className="mb-1 font-bold text-danger">نقاط التعارض</div><ul className="list-disc space-y-0.5 pr-4 text-[12px]">{t.conflicts.map((x) => <li key={x}>{x}</li>)}{!t.conflicts.length && <li className="text-muted">لا شيء</li>}</ul></div>
-        </div>
-        <p className="mt-2 text-[11px] text-muted">قاعدة الدمج: يُقارَن اتجاه الفلك باتجاه الرمل؛ اتفاقهما «توافق رمزي»، وامتزاج أحدهما «جزئي»، وامتزاجهما معاً «غير حاسمة»، وتعاكسهما «دلالات متعارضة»، وبلا ضربة «بيانات غير كافية». الجفر حساب فقط. لا نسب ولا ضمان.</p>
-      </Section>
+      <div className="space-y-3" data-testid="analysis-compare">
+        {/* ٧ · التوافق */}
+        <Section n={7} title={<span className="text-emerald">نقاط التوافق الرمزي ({t.agreements.length})</span>} testid="analysis-agree">
+          <ul className="list-disc space-y-0.5 pr-4 text-[12px]">{t.agreements.map((x) => <li key={x}>{x}</li>)}{!t.agreements.length && <li className="text-muted">لا شيء</li>}</ul>
+        </Section>
+        {/* ٨ · التعارض */}
+        <Section n={8} title={<span className="text-danger">نقاط التعارض ({t.conflicts.length})</span>} testid="analysis-conflict">
+          <ul className="list-disc space-y-0.5 pr-4 text-[12px]">{t.conflicts.map((x) => <li key={x}>{x}</li>)}{!t.conflicts.length && <li className="text-muted">لا شيء</li>}</ul>
+          <p className="mt-2 text-[11px] text-muted">قاعدة الدمج: اتفاق الفلك والرمل «توافق رمزي» (و«مباشر مع مصدر» إن وُجد نص للباب في مكتبتك)، وامتزاج أحدهما «جزئي»، وامتزاجهما «غير حاسمة»، وتعاكسهما «متعارضة»، وبلا ضربة «بيانات غير كافية». الجفر حساب فقط. لا نسب ولا ضمان.</p>
+        </Section>
+      </div>
 
-      {/* ٨ · النصوص والمصادر */}
-      <Section n={8} title="النصوص والمصادر والدعاء" icon={<BookOpenText className="h-4 w-4 text-gold" />} open testid="analysis-texts">
-        <div className="mb-2" data-testid="analysis-excerpts">
-          <div className="font-bold">من مكتبتك</div>
-          {excerpts.length ? excerpts.map((e) => <blockquote key={e.id} className="mt-1 border-r-2 border-gold/40 pr-2 text-[12px]">{e.text}<div className="text-[11px] text-muted">— {e.book}{e.part && `، ج${e.part}`}{e.page && `، ص${e.page}`}</div></blockquote>)
-            : <p className="text-[12px] text-muted">لا نص في مكتبتك لهذا الباب. أضف النص من نسختك (كتاب، طبعة، جزء، صفحة) في «المكتبة»؛ لا يختلق التطبيق نصاً ولا صفحة.</p>}
-        </div>
+      {/* ٩ · أقرب توقيت رمزي */}
+      <Card title={<><span className="ml-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-gold/15 text-[12px] text-gold">9</span>أقرب توقيت رمزي</>} icon={<CalendarClock className="h-5 w-5" />}>
+        {chosen ? (
+          <div data-testid="analysis-timing">
+            <div className="flex flex-wrap items-center gap-3">
+              <PlanetChip p={chosen.planet} />
+              <b dir="ltr" className="text-lg">{fmtT(chosen.start, place.tz)}–{fmtT(chosen.end, place.tz)}</b>
+              <span className="text-muted">{dayLabel(chosen.start, place.tz, tick)}</span>
+              {chosen.personal && <span className="chip border-gold/40 text-gold">ساعتك</span>}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-[11px] text-muted">{chosen.start > tick ? 'تبدأ بعد' : 'جارية الآن، تنتهي بعد'}</div>
+                <div className="font-display text-2xl text-gold" dir="ltr" data-testid="analysis-countdown">{fmtLeft(secTo)}</div>
+              </div>
+              <button className="btn-gold min-h-[44px]" data-testid="analysis-alert" onClick={() => void addAlert(chosen.start > tick ? chosen.start : tick + 60000, `${c.title}: ساعة ${PLANETS[chosen.planet].name}`, qn, place.tz, analysisId)}><Bell className="ml-1 inline h-4 w-4" />أضف تنبيهاً</button>
+            </div>
+            {chosenOutside && <p className="mt-1 text-[12px] text-gold">لا ساعة لكواكب الباب داخل «{u.period.label}»؛ هذه أقرب ساعة بعدها.</p>}
+            <p className="mt-1 text-[11px] text-muted">القاعدة: أقرب ساعة لكواكب الباب داخل الفترة، مع تقديم ساعة كوكبك. <Tag k="heritage" /> الساعة نفسها حساب فلكي <Tag k="astro" />. ليس بديلاً عن القرار العملي أو الطبي أو المالي أو القانوني.</p>
+          </div>
+        ) : <p className="text-muted">لا ساعة مطابقة في المدة القريبة.</p>}
+      </Card>
+
+      {/* ١٠ · الإجراء العملي */}
+      <Section n={10} title="الإجراء العملي المقترح" testid="analysis-action" open>
         {cats.map((id) => {
           const cc = CATEGORY[id];
           const ws = windows.filter((w) => w.categories.includes(id)).slice(0, u.period.key === 'week' ? 8 : 4);
           return (
             <div key={id} className="mt-2 rounded-xl border border-line/15 p-3">
               <div className="font-bold" data-testid="answer-category">{cc.icon} {cc.title}</div>
-              <div className="my-1 flex flex-wrap items-center gap-1.5"><span className="text-muted">الكواكب المنسوبة:</span>{cc.planets.map((p) => <PlanetChip key={p} p={p} />)}</div>
-              <p className="text-[12px] text-muted">{cc.planetWhy} <Tag k="heritage" /></p>
-              <ul className="mt-1 space-y-1" data-testid="answer-windows">
-                {ws.map((w) => (
-                  <li key={w.start} className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-1.5 ${w.personal ? 'border-gold/40 bg-gold/5' : 'border-line/15'}`}>
-                    <PlanetChip p={w.planet} />
-                    <span dir="ltr">{fmtT(w.start, place.tz)}–{fmtT(w.end, place.tz)}</span>
-                    <span className="text-[11px] text-muted">{dayLabel(w.start, place.tz, tick)}{w.start <= tick ? ' · الآن' : ''}</span>
-                  </li>
-                ))}
-              </ul>
-              {id === cat && sacred.length > 0 && <div className="mt-1 text-[12px]"><span className="font-bold text-emerald">الثابت في السنة: </span>{sacred.slice(0, 3).map((x) => <span key={x.id} className="ml-2">{x.title} ({dayLabel(x.start, place.tz, tick)})</span>)}</div>}
-              <div className="mt-2 font-bold">الدعاء</div>
-              {cc.duas.map((d) => <p key={d.text} className="mb-1 font-display leading-loose">{d.text} <span className="text-[11px] text-gold">— {d.source}</span></p>)}
-              <p className="text-[12px]"><span className="text-muted">أسماء حسنى مناسبة للمعنى:</span> {cc.names.join('، ')} <span className="text-muted">— بلا عدد مستخرج من الجُمَّل.</span></p>
-              <details className="mt-1"><summary className="cursor-pointer text-[12px] text-gold">إرشادات عملية ومصادر</summary>
-                <ul className="mt-1 list-disc space-y-0.5 pr-5">{cc.practice.map((p) => <li key={p}>{p}</li>)}</ul>
-                <div className="mt-1 flex flex-wrap gap-1 text-[11px]">{cc.sourceIds.map((sid) => SOURCE[sid] && <span key={sid} className={`chip ${KIND_META[SOURCE[sid].kind].color}`} title={SOURCE[sid].verified}>{SOURCE[sid].title.split(':')[0]}</span>)}</div>
+              <ul className="mt-1 list-disc space-y-0.5 pr-5">{cc.practice.map((p) => <li key={p}>{p}</li>)}</ul>
+              <details className="mt-1"><summary className="cursor-pointer text-[12px] text-gold">ساعات الباب القادمة</summary>
+                <ul className="mt-1 space-y-1" data-testid="answer-windows">
+                  {ws.map((w) => (
+                    <li key={w.start} className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-1.5 ${w.personal ? 'border-gold/40 bg-gold/5' : 'border-line/15'}`}>
+                      <PlanetChip p={w.planet} />
+                      <span dir="ltr">{fmtT(w.start, place.tz)}–{fmtT(w.end, place.tz)}</span>
+                      <span className="text-[11px] text-muted">{dayLabel(w.start, place.tz, tick)}{w.start <= tick ? ' · الآن' : ''}</span>
+                    </li>
+                  ))}
+                </ul>
+                {id === cat && sacred.length > 0 && <div className="mt-1 text-[12px]"><span className="font-bold text-emerald">الثابت في السنة: </span>{sacred.slice(0, 3).map((x) => <span key={x.id} className="ml-2">{x.title} ({dayLabel(x.start, place.tz, tick)})</span>)}</div>}
               </details>
               {cc.caution && <div className="mt-2 rounded-xl border border-danger/30 bg-danger/5 p-2 text-[12px]"><ShieldAlert className="ml-1 inline h-4 w-4 text-danger" />{cc.caution}</div>}
             </div>
@@ -342,10 +391,28 @@ function FullAnalysis({ u, question, analysisId, at, onLog, onPlan, onRaml }: { 
         })}
       </Section>
 
-      {/* ٩ · حفظ التجربة */}
+      {/* ١١ · الدعاء */}
+      <Section n={11} title="الدعاء المناسب" testid="analysis-dua" open>
+        {cats.map((id) => CATEGORY[id].duas.map((d) => { const n = statedCount(d.text, d.source); return <p key={id + d.text} className="mb-1 font-display leading-loose">{d.text} <span className="text-[11px] text-gold">— {d.source}</span><span className="text-[11px] text-muted"> · {n ? `العدد الوارد: ${n}` : 'لم يرد عدد'}</span></p>; }))}
+        <p className="text-[12px]"><span className="text-muted">أسماء حسنى مناسبة للمعنى:</span> {c.names.join('، ')} <span className="text-muted">— بلا عدد مستخرج من الجُمَّل.</span></p>
+      </Section>
+
+      {/* ١٢ · المصادر وحدود التحليل */}
+      <Section n={12} title="المصادر وحدود التحليل" testid="analysis-texts">
+        <div className="flex flex-wrap gap-1 text-[11px]">{Array.from(new Set(cats.flatMap((id) => CATEGORY[id].sourceIds))).map((sid) => SOURCE[sid] && <span key={sid} className={`chip ${KIND_META[SOURCE[sid].kind].color}`} title={SOURCE[sid].verified}>{SOURCE[sid].title.split(':')[0]} · {SOURCE[sid].page}</span>)}</div>
+        <ul className="mt-2 list-disc space-y-0.5 pr-4 text-[12px] text-muted">
+          <li>الأعداد والأوقات قابلة لإعادة الحساب؛ صحة الحساب ليست صحة التنبؤ.</li>
+          <li>لا نسب نجاح، ولا ادعاء بمعرفة الغيب، ولا ضمان لتحقق الغرض.</li>
+          <li>لا يُعرف بالحساب قرار شخص آخر ولا رغبته ولا نيته.</li>
+          <li>ما لم يُراجَع من الصفحات موسوم «لم تُراجَع الصفحة»، ولا يُبنى تفسير بلا نص.</li>
+        </ul>
+      </Section>
+
+      {/* حفظ التجربة */}
       <div className="flex flex-wrap gap-2" data-testid="analysis-save">
         <button className="btn-gold min-h-[44px]" onClick={saveExperiment}><FlaskConical className="ml-1 inline h-4 w-4" />سجّل تجربة</button>
         <button className="btn-ghost min-h-[44px]" onClick={addGoals}><Plus className="ml-1 inline h-4 w-4" />أضف إلى جدولي اليومي</button>
+        <button className="btn-ghost min-h-[44px]" onClick={addActiveGoal}><Target className="ml-1 inline h-4 w-4" />أضفه هدفاً نشطاً</button>
       </div>
     </div>
   );
@@ -474,11 +541,11 @@ function CompareDaysCard() {
 }
 
 // ———————————— المدخل ————————————
-export default function AnalysisView({ id, question, at, onLog, onPlan, onRaml, onCompat }: { id: string; question: string; at: number; onLog: (p: Partial<Experiment>) => void; onPlan: () => void; onRaml: (q: string) => void; onCompat: (n: string[]) => void }) {
+export default function AnalysisView({ id, question, at, override, onLog, onPlan, onRaml, onCompat }: { id: string; question: string; at: number; override?: UnderstandOverride; onLog: (p: Partial<Experiment>) => void; onPlan: () => void; onRaml: (q: string) => void; onCompat: (n: string[]) => void }) {
   const { data } = useStore();
   const s = data.settings;
   const place = placeOf(s);
-  const u = useMemo(() => understand(question, { people: data.people, now: at, place, settings: s }), [question, data.people, at, place, s]);
+  const u = useMemo(() => understand(question, { people: data.people, now: at, place, settings: s, override }), [question, data.people, at, place, s, override?.personId, override?.categories?.join(), override?.periodKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const body = (() => {
     switch (u.qtype) {
       case 'suitability': return <>{u.intent.kinds.includes('currentHour') && <CurrentHourCard />}<NowAction /></>;

@@ -120,7 +120,7 @@ describe('المواعيد', () => {
   });
   test('تنبيهات الجدول قبل الموعد بالدقائق المحددة', () => {
     const st = defaultSettings();
-    st.requests = { goals: ['status', 'love'], remind: true, before: 15 };
+    st.requests = { ...st.requests, goals: ['status', 'love'], remind: true, before: 15 };
     const plan = planForDate('2026-12-21', ['status', 'love'], place, st);
     expect(plan.map((p) => p.planet).sort()).toEqual(['sun', 'venus']);
     const ev = notifyEvents('2026-12-21', st).filter((e) => e.key.includes('-req-'));
@@ -133,7 +133,7 @@ describe('المواعيد', () => {
 
 describe('السلامة والمصادر والبيانات', () => {
   test('كل باب له كوكب ودعاء مخرّج وإرشاد ومصدر موجود', () => {
-    expect(CATEGORIES).toHaveLength(10);
+    expect(CATEGORIES).toHaveLength(15);
     for (const c of CATEGORIES) {
       expect(c.planets.length).toBeGreaterThan(0);
       expect(c.duas.every((d) => d.source.length > 2)).toBe(true);
@@ -149,7 +149,9 @@ describe('السلامة والمصادر والبيانات', () => {
   test('ترقية البيانات القديمة', () => {
     const d = normalizeData({ settings: { ...defaultSettings(), requests: undefined } as never });
     expect(d.experiments).toEqual([]);
-    expect(d.settings.requests).toEqual({ goals: [], remind: false, before: 10 });
+    expect(d.settings.requests).toEqual({ goals: [], remind: false, before: 10, privateNotify: true, hourEndAlert: false, hourEndBefore: 5 });
+    expect(d.activeGoals).toEqual([]);
+    expect(d.people).toEqual([]);
     expect(d.settings.myTimes.profileFather).toBe('');
   });
 });

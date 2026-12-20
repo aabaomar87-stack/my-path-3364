@@ -17,5 +17,5 @@ export function revisePrediction<T extends P>(e: T, text: string, reason: string
 }
 
 export const OUTCOME_LABEL: Record<Experiment['outcome'], string> = {
-  pending: 'قيد الملاحظة', yes: 'تحقق', partial: 'تحقق جزئياً', no: 'لم يتحقق', unknown: 'لا يمكن التحقق'
+  pending: 'قيد الانتظار', yes: 'تحقق الغرض', partial: 'تحقق جزئياً', no: 'لم يتحقق', unknown: 'تعذر التحقق'
 };

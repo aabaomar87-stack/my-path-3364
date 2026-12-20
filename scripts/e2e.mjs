@@ -13,7 +13,7 @@ let passed = 0;
 const failures = [];
 async function step(name, fn) {
   try { await fn(); passed++; console.log('  ✓', name); }
-  catch (e) { failures.push(name); console.log('  ✗', name, '\n     ', String(e?.message ?? e).split('\n')[0]); }
+  catch (e) { failures.push(name); console.log('  ✗', name, '\n     ', String(e?.message ?? e).split('\n').slice(0, 3).join(' | ')); }
 }
 function assert(c, msg) { if (!c) throw new Error(msg); }
 
@@ -478,7 +478,7 @@ await step('منظومة: سجل التجارب — التوقع يُقفل ول
   await page.getByLabel('سبب التعديل').fill('خطأ كتابي');
   await page.getByTestId('save-experiment').click();
   await li.getByText('مراجعات التوقع').waitFor();
-  assert((await li.textContent()).includes('توقع أول') && (await li.textContent()).includes('لا يمكن التحقق'), await li.textContent());
+  assert((await li.textContent()).includes('توقع أول') && (await li.textContent()).includes('تعذر التحقق'), await li.textContent());
 });
 await step('لوحة التحكم: خانة الطلب وزر التحليل الثلاثي', async () => {
   await go('dashboard');
@@ -505,7 +505,7 @@ await step('بصمتي: الساعة الآن والفعل المناسب حسب
   assert(await page.locator('[data-testid="basma-week"] li').count() === 7, 'week');
   await page.screenshot({ path: join(OUT, 'desktop-basma.png'), fullPage: true });
   await go('dashboard');
-  await page.getByTestId('now-action').waitFor();
+  await page.getByTestId('now-guidance').waitFor();
 });
 await step('لوحة التحكم: «طلباتي اليوم» والعدّ التنازلي', async () => {
   await go('dashboard');
@@ -518,6 +518,74 @@ await step('لوحة التحكم: شريط «أوقاتي»', async () => {
   await page.getByTestId('current-hour').waitFor();
 });
 
+await step('الاختبار الأول: التوجيه اللحظي — المرصد عند فتح التطبيق دون سؤال', async () => {
+  await go('dashboard');
+  const o = page.getByTestId('observatory');
+  await o.waitFor();
+  for (const id of ['obs-clock', 'obs-place', 'obs-sun', 'obs-hour', 'obs-countdown', 'obs-mansion', 'obs-personal', 'obs-daynum']) await o.getByTestId(id).waitFor();
+  const c = o.getByTestId('obs-clock'); const t1 = await c.textContent(); await page.waitForTimeout(1200);
+  assert(t1 !== await c.textContent(), 'clock ticks every second');
+  const g = page.getByTestId('now-guidance');
+  await g.waitFor();
+  assert(await g.getByTestId('guidance-item').count() > 0, 'guidance items');
+  const txt = await g.textContent();
+  assert(!/\d%|٪/.test(txt), 'no percentages');
+  await g.getByTestId('guidance-item').first().locator('summary, button').first().click();
+  await page.screenshot({ path: join(OUT, 'desktop-observatory.png'), fullPage: true });
+});
+await step('الاختبار الثاني: «أريد شيئاً من شخص» — مال من علي بالاسم والغرض فقط', async () => {
+  await go('experiments');
+  const f = page.getByTestId('person-request');
+  await f.waitFor();
+  await f.getByLabel('اسم الشخص المطلوب').fill('علي');
+  await f.getByLabel('الغرض المطلوب').selectOption({ index: 0 });
+  await f.getByTestId('person-request-go').click();
+  await page.getByTestId('triple-verdict').last().waitFor();
+  const a = page.locator('[data-testid="analysis-understanding"]').last();
+  assert((await page.getByTestId('triple-title').last().textContent()).includes('الرزق'), await page.getByTestId('triple-title').last().textContent());
+  await page.getByTestId('jafr-other').last().waitFor({ state: 'attached' });
+  assert((await a.getByTestId('u-person').textContent()).includes('علي'), await a.getByTestId('u-person').textContent());
+  const other = await page.getByTestId('analysis-other').last().textContent();
+  assert(other.includes('علي') && !/\d%|٪/.test(other), other);
+});
+await step('الأهداف النشطة: إضافة هدف وتشغيل التنبيه', async () => {
+  await go('dashboard');
+  await page.getByTestId('goal-add').click();
+  const f = page.getByTestId('goal-form');
+  await f.getByLabel('غرض الهدف').fill('هدف تجريبي للرزق');
+  await f.getByLabel('التنبيه قبل').selectOption('15');
+  await page.getByTestId('goal-save').click();
+  const card = page.getByTestId('goal-card').filter({ hasText: 'هدف تجريبي للرزق' });
+  await card.waitFor();
+  await card.getByTestId('goal-now').waitFor();
+  const sw = card.getByRole('switch', { name: 'تنبيه هدف تجريبي للرزق' });
+  const before = await sw.getAttribute('aria-checked');
+  await sw.click();
+  await page.waitForFunction(([n, b]) => document.querySelector(`[aria-label="${n}"]`)?.getAttribute('aria-checked') !== b, ['تنبيه هدف تجريبي للرزق', before], { timeout: 5000 });
+});
+await step('تقويم الساعات: يوم/أسبوع/شهر والتصفية بالكوكب', async () => {
+  await go('calendar');
+  const cal = page.getByTestId('hours-cal');
+  await cal.waitFor();
+  assert(await cal.getByTestId('hours-cal-row').count() === 24, 'day = 24 hours');
+  await page.getByRole('tab', { name: 'أسبوع', exact: true }).click();
+  assert(await cal.getByTestId('hours-cal-group').count() === 7, 'week = 7 days');
+  await page.getByRole('tab', { name: 'شهر', exact: true }).click();
+  assert(await cal.getByTestId('hours-cal-group').count() >= 28, 'month');
+  await page.getByRole('tab', { name: 'يوم', exact: true }).click();
+  await page.getByLabel('تصفية بالكوكب').selectOption({ index: 1 });
+  const n = await cal.getByTestId('hours-cal-row').count();
+  assert(n > 0 && n < 24, `filtered ${n}`);
+  await page.getByLabel('تصفية بالكوكب').selectOption({ index: 0 });
+});
+await step('الإعدادات: الإشعارات الخاصة وتنبيه نهاية الساعة', async () => {
+  await go('settings');
+  const b = page.getByTestId('notify-privacy');
+  await b.waitFor();
+  await b.getByLabel('إشعارات خاصة').waitFor();
+  await b.getByLabel('تنبيه نهاية الساعة').waitFor();
+  await b.getByLabel('قبل نهاية الساعة').selectOption('10');
+});
 await step('حسابي: إضافة شخص إلى الذاكرة المحلية وتعديله', async () => {
   await go('basma');
   await page.getByLabel('اسم الشخص').fill('خديجة');
@@ -552,7 +620,7 @@ await step('إلزامي 1: «أريد الجماع مع خديجة اليوم»
   assert(raml.includes('لا يُستدل بالرمل على رغبة الطرف الآخر'), 'no desire inference');
   const v = await a.getByTestId('triple-verdict').textContent();
   assert(/توافق رمزي|متعارضة|غير حاسمة/.test(v) && !/\d%|٪/.test(v), v);
-  const order = await a.evaluate((el) => ['analysis-understanding', 'triple-verdict', 'analysis-timing', 'triple-jafr', 'triple-astro', 'triple-raml', 'analysis-compare', 'analysis-texts', 'analysis-save'].map((id) => { const n = el.querySelector(`[data-testid="${id}"]`); return n ? n.getBoundingClientRect().top + window.scrollY : -1; }));
+  const order = await a.evaluate((el) => ['analysis-understanding', 'triple-verdict', 'analysis-self', 'analysis-other', 'analysis-rules', 'triple-astro', 'triple-raml', 'analysis-agree', 'analysis-conflict', 'analysis-timing', 'analysis-action', 'analysis-dua', 'analysis-texts', 'analysis-save'].map((id) => { const n = el.querySelector(`[data-testid="${id}"]`); return n ? n.getBoundingClientRect().top + window.scrollY : -1; }));
   assert(order.every((y, i) => y >= 0 && (i === 0 || y > order[i - 1])), `order ${order.join(',')}`);
   await a.getByTestId('analysis-alert').click();
   await page.getByText('أُضيف التنبيه').first().waitFor();
@@ -758,10 +826,10 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
     await m.getByRole('button', { name: 'التقارير' }).last().click();
     await m.getByText('تقدّمك بالأرقام').waitFor();
     const nav = m.getByRole('navigation', { name: 'التنقل السفلي' });
-    assert((await nav.getByRole('button').allTextContents()).join('|') === 'الرئيسية|التحليل|التقويم|التجارب|حسابي', await nav.getByRole('button').allTextContents());
-    await nav.getByRole('button', { name: 'التجارب' }).click();
+    assert((await nav.getByRole('button').allTextContents()).join('|') === 'الرئيسية|التحليل|الساعات والتقويم|الأشخاص والتجارب|الملف الشخصي', await nav.getByRole('button').allTextContents());
+    await nav.getByRole('button', { name: 'الأشخاص والتجارب' }).click();
     await m.getByText('سجل التجارب والتحليلات').first().waitFor();
-    await nav.getByRole('button', { name: 'حسابي' }).click();
+    await nav.getByRole('button', { name: 'الملف الشخصي' }).click();
     await m.getByTestId('people-list').waitFor();
   });
   if (label === 'iPhone 13') {

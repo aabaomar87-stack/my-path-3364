@@ -48,7 +48,7 @@ export const CSV_DATASETS: { id: CsvDataset; label: string }[] = [
 export function datasetCSV(data: AppData, id: CsvDataset): string {
   switch (id) {
     case 'experiments': {
-      const O = { pending: 'لم يُقيَّم', yes: 'تحقق', partial: 'تحقق جزئياً', no: 'لم يتحقق', unknown: 'لا يمكن التحقق' } as const;
+      const O = { pending: 'لم يُقيَّم', yes: 'تحقق', partial: 'تحقق جزئياً', no: 'لم يتحقق', unknown: 'تعذر التحقق' } as const;
       return toCSV(data.experiments.map((x) => ({ ...x, outcome: O[x.outcome], categories: x.categories.join(' / '), moodAfter: x.moodAfter ?? '', seq: x.seq ?? '', prediction: x.prediction ?? '', revisions: (x.predictionHistory ?? []).map((h) => `${h.text} (${h.reason})`).join(' / '), raml: (x.raml ?? []).join(' '), astro: x.astro ?? '', place: x.place ?? '', actions: x.actions ?? '', observeDays: x.observeDays ?? '' })), [
         { key: 'seq', label: 'الرقم' }, { key: 'date', label: 'التاريخ' }, { key: 'chosenTime', label: 'الموعد' }, { key: 'request', label: 'الطلب' }, { key: 'categories', label: 'الأبواب' },
         { key: 'calc', label: 'الحسابات' }, { key: 'moodBefore', label: 'الحالة قبل' }, { key: 'moodAfter', label: 'الحالة بعد' },

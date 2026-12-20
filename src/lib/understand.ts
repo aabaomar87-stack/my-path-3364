@@ -28,7 +28,17 @@ export interface Understanding {
   available: string[];
   missing: string[];
   intent: Intent;
+  /** طبيعة العلاقة: من ملف الشخص المحفوظ أو من نص الطلب */
+  relation: string | null;
+  /** كلمة الغرض كما كُتبت (تُحسب بالجُمَّل منفصلة) */
+  purposeWord: string;
 }
+
+/** تحديد مباشر من نموذج «أريد شيئاً من شخص» بدل الاستنتاج من النص */
+export interface UnderstandOverride { categories?: CategoryId[]; personId?: string; periodKey?: PeriodKey; relation?: string }
+
+const RELATIONS: [RegExp, string][] = [[/زوجتي|زوجي/, 'زوج/زوجة'], [/مديري|رئيسي|المدير/, 'مدير في العمل'], [/صديقي|صديقتي|ربيعي/, 'صديق'], [/زميلي|زميلتي/, 'زميل'],
+  [/اخي|اختي/, 'أخ/أخت'], [/ابي|والدي|امي|والدتي/, 'أحد الوالدين'], [/عميل|زبون/, 'عميل'], [/مسوول|وزير/, 'مسؤول']];
 
 /** اللهجة العمانية والخليجية ← صيغة موحدة قبل التصنيف */
 const DIALECT: [RegExp, string][] = [
@@ -48,20 +58,24 @@ export function normalizeDialect(text: string) {
   return t.trim();
 }
 
-const STOP = new Set(['الناس', 'الجميع', 'المسؤولين', 'المسوولين', 'المسؤول', 'المدير', 'شخص', 'احد', 'اليوم', 'الان', 'غدا', 'الله', 'نفسي', 'زوجتي', 'زوجي', 'اهلي', 'الاسبوع', 'الحسد', 'العين', 'المال', 'الرزق',
+const STOP = new Set(['الناس', 'الجميع', 'المسؤولين', 'المسوولين', 'المسؤول', 'مسوول', 'مسوولا', 'المسوول', 'وزير', 'مدير', 'مديري', 'شخصا', 'احدهم', 'المدير', 'شخص', 'احد', 'اليوم', 'الان', 'غدا', 'الله', 'نفسي', 'زوجتي', 'زوجي', 'اهلي', 'الاسبوع', 'الحسد', 'العين', 'المال', 'الرزق',
   'سرعه', 'قوه', 'زياده', 'ذكائي', 'الذكاء', 'القبول', 'الوجاهه', 'الجماع', 'اللقاء', 'هذه', 'هذا', 'الساعه', 'مبلغ', 'فلوس', 'معين', 'معينه', 'شخصين', 'اسم', 'اسمين', 'حبيبتي', 'حبيبي', 'حسابي', 'حسابك', 'امس', 'البارحه', 'اليومين']);
 const PLANET_WORDS: [RegExp, Planet][] = [[/مشتري/, 'jupiter'], [/زهره/, 'venus'], [/مريخ/, 'mars'], [/عطارد/, 'mercury'], [/زحل/, 'saturn'], [/شمس/, 'sun'], [/قمر/, 'moon']];
 
 function findPerson(original: string, norm: string, people: Person[]): { name: string; saved: Person | null } | null {
-  const tokens = norm.split(' ');
+  // مقارنة بلا تحويل الألف المقصورة إلى ياء حتى لا يُخلط حرف الجر «على» باسم «علي»
+  const soft = (x: string) => x.replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/[،,.؟?!]/g, ' ');
+  const tokens = soft(original).split(/\s+/).filter(Boolean);
+  void norm;
   for (const p of people) {
-    const pn = normalizeAr(p.name.trim().split(/\s+/)[0] ?? '');
+    const pn = soft(p.name.trim().split(/\s+/)[0] ?? '');
     if (pn.length < 2) continue;
     if (tokens.some((w) => w === pn || w === `ب${pn}` || w === `و${pn}` || w === `ل${pn}` || w === `مع${pn}`)) return { name: p.name.trim(), saved: p };
   }
   const raw = original.replace(/[\u064B-\u065F\u0670\u0640]/g, '');
   const pats = [
     /(?:مع|بين)\s+([\u0621-\u064A]{3,})/,
+    /(?:مبلغ|مبلغا|مبلغاً|مال|مالا|مالاً|فلوس|مساعدة|مساعده|موافقة|موافقه|قرض|قرضا|سلفة|سلفه|حقي)\s+(?:[\u0621-\u064A]+\s+)?(?:من|عند)\s+([\u0621-\u064A]{3,})/,
     /(?:لقاء|لقائي|مقابلة|مقابله|زيارة|زياره|الزواج من|خطبة|خطبه)\s+([\u0621-\u064A]{3,})/,
     /(?:التقي|ألتقي|اقابل|أقابل|القى|ألقى|اشوف|أشوف|نلتقي)\s+(?:ب)?([\u0621-\u064A]{3,})/,
     /(?:أريد|اريد|ابغى|أبغى|ودي)\s+([\u0621-\u064A]{3,})\s+(?:تتصل|يتصل|تكلمني|يكلمني|ترجع|يرجع|تحبني|يحبني|تفكر|يفكر|ترد|يرد)/
@@ -70,7 +84,7 @@ function findPerson(original: string, norm: string, people: Person[]): { name: s
     const m = raw.match(re);
     if (!m) continue;
     let w = m[1];
-    if (/^ب/.test(w) && !/(التقي|ألتقي|اقابل|أقابل|القى|ألقى|اشوف|أشوف|نلتقي)\s+ب/.test(raw) && w.length > 3 && re === pats[2]) w = w.slice(1);
+    if (/^ب/.test(w) && !/(التقي|ألتقي|اقابل|أقابل|القى|ألقى|اشوف|أشوف|نلتقي)\s+ب/.test(raw) && w.length > 3 && re === pats[3]) w = w.slice(1);
     if (STOP.has(normalizeAr(w)) || STOP.has(normalizeAr(w).replace(/^ال/, ''))) continue;
     return { name: w, saved: null };
   }
@@ -86,14 +100,16 @@ function periodOf(key: PeriodKey, now: number, tz: number) {
   return { key, label: 'اليوم حتى منتصف الليل', from: now, to: midnight };
 }
 
-export function understand(text: string, opts: { people?: Person[]; now?: number; place?: Pick<Place, 'tz' | 'name'>; settings?: Settings } = {}): Understanding {
+export function understand(text: string, opts: { people?: Person[]; now?: number; place?: Pick<Place, 'tz' | 'name'>; settings?: Settings; override?: UnderstandOverride } = {}): Understanding {
   const now = opts.now ?? Date.now();
   const tz = opts.place?.tz ?? 4;
   const norm = normalizeDialect(text);
   const intent = classify(norm);
   const t = ` ${norm} `;
-  const person = findPerson(text, norm, opts.people ?? []);
-  let categories = intent.categories;
+  const ov = opts.override ?? {};
+  const forced = ov.personId ? (opts.people ?? []).find((p) => p.id === ov.personId) ?? null : null;
+  const person = forced ? { name: forced.name, saved: forced } : findPerson(text, norm, opts.people ?? []);
+  let categories = ov.categories?.length ? ov.categories : intent.categories;
   let planet: Planet | null = null;
   for (const [re, p] of PLANET_WORDS) if (new RegExp(`ساعه (لل|ل|ال)?${re.source}`).test(t)) { planet = p; break; }
 
@@ -110,13 +126,14 @@ export function understand(text: string, opts: { people?: Person[]; now?: number
   else if (intent.kinds.includes('compat')) qtype = 'compat';
   else if (intent.kinds.includes('currentHour')) qtype = 'suitability';
   else if (categories.length) qtype = 'experiment';
+  if (ov.categories?.length && ['unknown', 'compat', 'suitability', 'planetHour'].includes(qtype)) qtype = 'experiment';
 
   if (qtype === 'influence' && !categories.length) categories = ['love'];
   if ((qtype === 'event' || qtype === 'experiment') && person && !categories.length) categories = ['love'];
   if (qtype === 'planetHour') categories = [];
   const personOut = ['recast', 'verify', 'compareDays', 'planetHour', 'suitability'].includes(qtype) ? null : person;
 
-  const key: PeriodKey = /غدا|الغد/.test(t) ? 'tomorrow' : /اسبوع|الايام القادمه/.test(t) ? 'week' : intent.urgent ? 'now' : qtype === 'timing' ? 'week' : 'today';
+  const key: PeriodKey = ov.periodKey ?? (/غدا|الغد/.test(t) ? 'tomorrow' : /اسبوع|الايام القادمه/.test(t) ? 'week' : intent.urgent ? 'now' : qtype === 'timing' ? 'week' : 'today');
   const engines: Engine[] =
     qtype === 'suitability' || qtype === 'planetHour' ? ['astro']
       : qtype === 'recast' || qtype === 'interpret' ? ['raml']
@@ -144,7 +161,14 @@ export function understand(text: string, opts: { people?: Person[]; now?: number
       if (!person.saved.birthDate) missing.push(`ميلاد ${person.name} (لن يُفترض)`);
     } else missing.push(`بيانات ${person.name} — أضفه في «حسابي ← الأشخاص»`);
   }
-  return { text, categories, qtype, person: personOut, period: periodOf(key, now, tz), urgent: intent.urgent, planet, engines, sourceIds, available, missing, intent: { ...intent, categories } };
+  const relation = ov.relation || personOut?.saved?.relation || RELATIONS.find(([re]) => new RegExp(` (?:${re.source}) `).test(t))?.[1] || null;
+  let purposeWord = '';
+  if (categories[0]) {
+    const keys = CATEGORY[categories[0]].keywords.map(normalizeAr).filter((k) => !k.includes(' '));
+    const words = text.replace(/[\u064B-\u065F\u0670\u0640،,.؟?!]/g, ' ').split(/\s+/).filter(Boolean);
+    purposeWord = words.find((w) => { const n = normalizeAr(w).replace(/^(وال|بال|لل|ال|و|ب|ل)(?=..)/, ''); return keys.some((k) => n === k || n.startsWith(k)); }) ?? CATEGORY[categories[0]].title.split(' ')[0];
+  }
+  return { relation, purposeWord, text, categories, qtype, person: personOut, period: periodOf(key, now, tz), urgent: intent.urgent, planet, engines, sourceIds, available, missing, intent: { ...intent, categories } };
 }
 
 export const planetLabel = (p: Planet) => `${PLANETS[p].glyph} ${PLANETS[p].name}`;

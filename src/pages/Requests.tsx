@@ -12,6 +12,7 @@ import { CATEGORIES, CATEGORY, dailyPlan, type CategoryId } from '../lib/request
 import {
   analyzeText, bast, DEFAULT_ABJAD, elementRelation, muwafaqat, nameCombos, OPTION_LABELS, RELATION_LABEL, SMALL_JUMMAL_DEFS, type AbjadOptions, type LetterElement
 } from '../lib/abjad';
+import type { PeriodKey } from '../lib/understand';
 import AnalysisView, { dayLabel, fmtT, PlanetChip, useNow } from '../components/AnalysisView';
 import RamlTab from './RamlTab';
 import LibraryTab from './LibraryTab';
@@ -25,7 +26,7 @@ import type { Experiment } from '../lib/types';
 type Tab = 'ask' | 'names' | 'sky' | 'hours' | 'raml' | 'plan' | 'log' | 'sources';
 const EL_NAME: Record<LetterElement, string> = { fire: 'ناري', air: 'هوائي', water: 'مائي', earth: 'ترابي' };
 export const INTIMACY_DETAIL = ['حدث تواصل فقط', 'لقاء دون جماع', 'اللقاء والجماع برغبة الطرفين', 'لم يحدث شيء', 'تعذر التحقق'];
-const OUTCOME = { pending: 'قيد الملاحظة', yes: 'تحقق', partial: 'تحقق جزئياً', no: 'لم يتحقق', unknown: 'لا يمكن التحقق' } as const;
+const OUTCOME = { pending: 'قيد الانتظار', yes: 'تحقق الغرض', partial: 'تحقق جزئياً', no: 'لم يتحقق', unknown: 'تعذر التحقق' } as const;
 
 function usePersonal() {
   const { data } = useStore();
@@ -119,7 +120,7 @@ function ProfileBar() {
 
 const EXAMPLES = ['أريد مالاً الآن', 'ماذا يناسبني في هذه الساعة؟', 'متى أقرب ساعة للمشتري؟', 'هل أنا مصاب بالعين أو الحسد؟', 'أعد حساب ضربة الرمل السابقة', 'تحقق من مصدر هذه النتيجة', 'ما الفرق بين حسابي اليوم وحسابي أمس؟', 'متى الوقت المناسب هذا الأسبوع للتجارة', 'أريد زيادة قوة حضوري اليوم', 'أريد القبول عند المسؤولين', 'أريد سرعة البديهة قبل الاجتماع', 'أريد أن أرتجل الشعر', 'أريد التخلص من الضيق وكثرة التفكير', 'أريد تفادي المشكلات اليوم', 'أريد تحسين صحتي الجنسية', 'ما الساعة الكوكبية الحالية؟', 'أريد دراسة التوافق مع شخص معين'];
 
-interface Msg { id: string; text: string; at: number }
+interface Msg { id: string; text: string; at: number; cats?: CategoryId[]; personId?: string; periodKey?: PeriodKey }
 
 function Assistant({ onLog, onCompat, onPlan, onRaml }: { onLog: (p: Partial<Experiment>) => void; onCompat: (names: string[]) => void; onPlan: () => void; onRaml: (q: string) => void }) {
   const [text, setText] = useState('');
@@ -127,7 +128,13 @@ function Assistant({ onLog, onCompat, onPlan, onRaml }: { onLog: (p: Partial<Exp
     const pending = sessionStorage.getItem('mp-ask-pending');
     let m: Msg[] = [];
     try { m = JSON.parse(sessionStorage.getItem('mp-ask') ?? '[]'); } catch { /* */ }
-    if (pending) { sessionStorage.removeItem('mp-ask-pending'); m = [...m, { id: uid(), text: pending, at: Date.now() }]; }
+    if (pending) {
+      sessionStorage.removeItem('mp-ask-pending');
+      // نص عادي، أو JSON من «أريد شيئاً من شخص» والأهداف النشطة: { text, cats, personId, periodKey }
+      let msg: Msg = { id: uid(), text: pending, at: Date.now() };
+      if (pending.startsWith('{')) { try { const o = JSON.parse(pending); msg = { ...msg, text: String(o.text ?? ''), cats: o.cats, personId: o.personId, periodKey: o.periodKey }; } catch { /* */ } }
+      m = [...m, msg];
+    }
     return m;
   });
   const endRef = useRef<HTMLDivElement>(null);
@@ -155,7 +162,7 @@ function Assistant({ onLog, onCompat, onPlan, onRaml }: { onLog: (p: Partial<Exp
       {msgs.map((m) => (
         <div key={m.id} className="space-y-2" data-testid="answer">
           <div className="mr-auto w-fit max-w-[90%] rounded-2xl rounded-tl-sm bg-gold/15 px-4 py-2 text-sm">{m.text}</div>
-          <AnalysisView id={m.id} question={m.text} at={m.at ?? Date.now()} onLog={onLog} onCompat={onCompat} onPlan={onPlan} onRaml={onRaml} />
+          <AnalysisView id={m.id} question={m.text} at={m.at ?? Date.now()} override={m.cats || m.personId || m.periodKey ? { categories: m.cats, personId: m.personId, periodKey: m.periodKey } : undefined} onLog={onLog} onCompat={onCompat} onPlan={onPlan} onRaml={onRaml} />
         </div>
       ))}
       {msgs.length > 0 && <button className="btn-ghost text-xs" onClick={() => setMsgs([])}>مسح المحادثة</button>}
@@ -408,6 +415,7 @@ export function LogTab({ prefill, onUsed }: { prefill: Partial<Experiment> | nul
             <Field label="المكان"><input aria-label="المكان" className="input" value={f.place ?? ''} onChange={(e) => setF({ ...f, place: e.target.value })} /></Field>
             <Field label="مدة الملاحظة (أيام)"><input aria-label="مدة الملاحظة" type="number" min={1} className="input" value={f.observeDays ?? ''} onChange={(e) => setF({ ...f, observeDays: e.target.value ? +e.target.value : undefined })} /></Field>
             {f.astro && <div className="col-span-2 text-[12px] text-muted">الهيئة عند التسجيل: {f.astro}</div>}
+            {f.sources && <div className="col-span-2 text-[12px] text-muted">المصادر: {f.sources}</div>}
             {f.raml?.length ? <div className="col-span-2 text-[12px] text-muted">أمهات الرمل: {f.raml.join(' · ')} ({f.ramlMethod === 'random' ? 'توليد رقمي' : f.ramlMethod})</div> : null}
             <Field label={locked ? 'التوقع (مقفل)' : 'التوقع قبل النتيجة'} className="col-span-2">
               <textarea aria-label="التوقع" className="input min-h-[50px]" value={f.prediction ?? ''} onChange={(e) => setF({ ...f, prediction: e.target.value })} placeholder="ماذا تتوقع أن يحدث؟ ومتى؟ اكتبه الآن قبل أن تعرف النتيجة" />

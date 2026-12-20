@@ -7,6 +7,7 @@ import { AR_MONTHS, AR_WEEKDAYS, daysInMonth, formatGregorian, formatHijri, form
 import { DAYS_OF_4, DAYS_OF_6, reduce, reduceDate, reduceDateBySection, symbolicKind, symbolicReasons } from '../lib/numerology';
 import { uid } from '../lib/crypto';
 import HijriCard from '../components/HijriCard';
+import HoursCalendar from '../components/HoursCalendar';
 import type { CalendarEvent, EventKind } from '../lib/types';
 
 // ترتيب الأسبوع يبدأ بالسبت
@@ -44,6 +45,8 @@ export default function CalendarPage() {
             <Toggle checked={hl} onChange={(v) => setSettings({ highlightSymbolic: v })} label="إبراز التواريخ الرمزية" />
           </label>
         } />
+
+      <HoursCalendar />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2" title={view === 'month' ? `${AR_MONTHS[ym.m - 1]} ${ym.y}` : `سنة ${ym.y}`} icon={<CalendarDays className="h-5 w-5" />}

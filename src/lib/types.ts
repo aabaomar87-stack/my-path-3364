@@ -37,6 +37,24 @@ export interface RequestSettings {
   goals: string[]; // أبواب الجدول اليومي (CategoryId)
   remind: boolean;
   before: number; // دقائق قبل الموعد
+  /** إخفاء الأسماء والأغراض من إشعارات النظام (شاشة القفل) — مفعّل افتراضياً */
+  privateNotify: boolean;
+  /** تنبيه قبل نهاية الساعة الكوكبية الجارية */
+  hourEndAlert: boolean;
+  hourEndBefore: number;
+}
+
+/** هدف نشط يُتابَع في الرئيسية ويُنبَّه لأقرب ساعاته */
+export interface ActiveGoal {
+  id: ID;
+  title: string; // الغرض كما كتبه المستخدم
+  category: string; // CategoryId
+  personId?: string;
+  priority: 1 | 2 | 3; // 1 الأعلى
+  alert: boolean;
+  alertBefore: 5 | 10 | 15 | 30;
+  done: boolean;
+  createdAt: number;
 }
 
 export interface MyTimesSettings {
@@ -220,6 +238,7 @@ export interface AppData {
   people: Person[];
   analyses: AnalysisRecord[];
   alerts: TimingAlert[];
+  activeGoals: ActiveGoal[];
 }
 
 /** شخص يضيفه المستخدم (يُحفظ على جهازه فقط) */
@@ -231,6 +250,8 @@ export interface Person {
   relation: string;
   birthDate: string;
   birthTime: string;
+  /** معرّف مدينة الميلاد من قائمة المدن (لا يُخلط بالموقع الحالي) */
+  birthPlace?: string;
   notes: string;
   createdAt: number;
 }
@@ -287,6 +308,7 @@ export interface Experiment {
   actions?: string; // الأفعال العملية المتخذة
   personId?: string;
   analysisId?: string;
+  sources?: string; // المصادر المذكورة وقت التسجيل
   outcomeDetail?: string; // نتيجة تفصيلية خاصة بالباب
   resultAt?: string; // وقت تحقق النتيجة
 }
@@ -305,6 +327,12 @@ export interface Excerpt {
   topic: string;
   confidence: 'verified' | 'secondary' | 'unverified';
   addedAt: number;
+  /** المدرسة التراثية (مشرقي، مغربي، أحكام النجوم…) */
+  school?: string;
+  /** نص أصلي / تفسير حديث / قاعدة حسابية */
+  textKind?: 'original' | 'modern' | 'rule';
+  /** حدود الاستدلال بهذا النص */
+  limits?: string;
 }
 
 /** ضربة رمل محفوظة */

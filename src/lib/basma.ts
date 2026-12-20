@@ -37,7 +37,8 @@ export const SCIENCE_ROLES = [
 
 export const GOAL_SCIENCE: Record<CategoryId, string> = {
   wealth: 'الاختيارات الفلكية + الجفر', mind: 'الجفر + الفلك', status: 'الاختيارات الفلكية', presence: 'الاختيارات الفلكية',
-  poetry: 'الجفر + الفلك', love: 'الجفر', wellbeing: 'الفلك (مع الطب)', protection: 'الفلك', intimacy: 'الطب أولاً، والفلك للتوقيت', eye: 'الأذكار والطب؛ الحساب للدراسة فقط'
+  poetry: 'الجفر + الفلك', love: 'الجفر', wellbeing: 'الفلك (مع الطب)', protection: 'الفلك', intimacy: 'الطب أولاً، والفلك للتوقيت', eye: 'الأذكار والطب؛ الحساب للدراسة فقط',
+  negotiate: 'الفلك للتوقيت والجفر للاسمين حساباً', reconcile: 'الفلك للتوقيت؛ والمبادرة عملك أنت', rights: 'الإجراء القانوني أولاً؛ الفلك للتوقيت فقط', career: 'الفلك للتوقيت والتخطيط بزحل', travel: 'القمر للتوقيت والأذكار للحفظ'
 };
 
 export interface PlanetReason { label: string; method: string; certain: boolean }

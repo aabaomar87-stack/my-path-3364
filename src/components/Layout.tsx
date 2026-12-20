@@ -11,11 +11,11 @@ export const NAV: { id: RouteId; label: string; short: string; icon: typeof Gem 
   { id: 'life', label: 'الحياة 6 · التوازن', short: 'الحياة 6', icon: Scale },
   { id: 'luck', label: 'الحظ 4 · الأهداف', short: 'الحظ 4', icon: Target },
   { id: 'requests', label: 'التحليل · طلباتي', short: 'التحليل', icon: Sparkles },
-  { id: 'experiments', label: 'التجارب', short: 'التجارب', icon: FlaskConical },
-  { id: 'basma', label: 'حسابي · بصمتي والأشخاص', short: 'حسابي', icon: Fingerprint },
+  { id: 'experiments', label: 'الأشخاص والتجارب', short: 'الأشخاص والتجارب', icon: FlaskConical },
+  { id: 'basma', label: 'الملف الشخصي · بصمتي', short: 'الملف الشخصي', icon: Fingerprint },
   { id: 'times', label: 'أوقاتي', short: 'أوقاتي', icon: Sunrise },
   { id: 'adhkar', label: 'أذكاري', short: 'أذكاري', icon: HandHeart },
-  { id: 'calendar', label: 'التقويم الذكي', short: 'التقويم', icon: CalendarDays },
+  { id: 'calendar', label: 'الساعات والتقويم', short: 'الساعات والتقويم', icon: CalendarDays },
   { id: 'challenge', label: 'برنامج 33 يوماً', short: 'تحدي 33', icon: Flame },
   { id: 'records', label: 'السجل الشخصي والمالي', short: 'السجل', icon: Wallet },
   { id: 'reports', label: 'التقارير والتحليلات', short: 'التقارير', icon: BarChart3 },
@@ -104,7 +104,7 @@ export function Layout({ route, go, children, onLock }: { route: RouteId; go: (r
           const Icon = n.icon;
           const active = route === id;
           return (
-            <button key={id} onClick={() => go(id)} aria-current={active ? 'page' : undefined} className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-bold transition ${active ? 'text-gold' : 'text-muted'}`}>
+            <button key={id} onClick={() => go(id)} aria-current={active ? 'page' : undefined} className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-center text-[10.5px] font-bold leading-tight transition ${active ? 'text-gold' : 'text-muted'}`}>
               <Icon className="h-5 w-5" />{n.short}
             </button>
           );

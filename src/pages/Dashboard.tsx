@@ -10,14 +10,14 @@ import { diffDays, formatGregorian, formatHijri, formatHM12, formatTime, nowPart
 import { nextSymbolicDates } from '../lib/numerology';
 import { activeCycle, cycleDayIndex, cycleEndDate, dailyCompletion, goalProgress, growthSeconds, monthlyCommitment, programStatus, weeklyCommitment } from '../lib/stats';
 import type { GoalCategory } from '../lib/types';
-import { calcOpts, dayMoments, placeOf } from '../lib/mytimes';
-import { currentHour, personalPlanets, PLANETS } from '../lib/jafr';
-import { hm, placeNow } from '../lib/solar';
+import { placeOf } from '../lib/mytimes';
+import { personalPlanets, PLANETS } from '../lib/jafr';
 import { CATEGORY, dailyPlan, type CategoryId } from '../lib/requests';
 import { MANSIONS, moonMansionNow } from '../lib/sky';
 import { History, Layers } from 'lucide-react';
 import { VERDICT_LABEL, type Verdict } from '../lib/triple';
-import { NowAction } from './Basma';
+import { NowGuidance, Observatory } from '../components/Observatory';
+import ActiveGoals from '../components/ActiveGoals';
 
 function ProfileCard() {
   const { data, setSettings } = useStore();
@@ -32,31 +32,6 @@ function ProfileCard() {
       <input aria-label="تاريخ الميلاد" type="date" className="input w-auto" value={d} onChange={(e) => setD(e.target.value)} />
       <button className="btn-gold" type="submit" disabled={!d}>حفظ</button>
     </form>
-  );
-}
-
-function NowStrip({ go }: { go: (r: RouteId) => void }) {
-  const { data } = useStore();
-  const s = data.settings;
-  const [, tick] = useState(0);
-  useEffect(() => { const id = window.setInterval(() => tick((x) => x + 1), 30000); return () => window.clearInterval(id); }, []);
-  const place = placeOf(s);
-  const pn = placeNow(place);
-  const cur = currentHour(pn.iso, pn.minutes, place, calcOpts(s));
-  const mine = personalPlanets(s.myTimes.profileName, s.myTimes.profileMother, s.birthDate, s.myTimes.abjad).list.includes(cur.hour.planet);
-  const next = dayMoments(pn.iso, place, s).find((m) => m.start > pn.minutes);
-  const P = PLANETS[cur.hour.planet];
-  return (
-    <button onClick={() => go('times')} data-testid="now-strip" className="card flex w-full flex-wrap items-center gap-3 text-right transition hover:border-gold/40">
-      <span className="flex h-12 w-12 items-center justify-center rounded-2xl border font-display text-3xl" style={{ color: P.color, borderColor: `${P.color}55`, background: `${P.color}18` }}>{P.glyph}</span>
-      <div className="min-w-0 flex-1">
-        <div className="text-[11px] text-muted" data-testid="now-place">{place.name} · يوم {PLANETS[cur.pd.ruler].name} · حتى {hm(cur.hour.end - cur.offset)}</div>
-        <div className="font-bold">ساعة {P.name}{mine && <span className="chip mr-2 border-gold/40 text-gold">ساعتك</span>}</div>
-        <div className="truncate text-xs text-emerald">{P.practical}</div>
-        <div className="text-[11px] text-muted" data-testid="hour-left">تتبقى {Math.max(1, Math.round(cur.minutesLeft))} دقيقة{cur.next ? ` ثم ساعة ${PLANETS[cur.next.planet].name}` : ''}</div>
-      </div>
-      {next && <div className="text-left"><div className="text-[11px] text-muted">القادم</div><div className="font-bold">{next.title}</div><div className="font-display text-gold" dir="ltr">{hm(next.start)}</div></div>}
-    </button>
   );
 }
 
@@ -173,6 +148,7 @@ export default function Dashboard({ go }: { go: (r: RouteId) => void }) {
 
   return (
     <div className="stagger space-y-4">
+      <Observatory go={go} />
       {/* البطاقة الترحيبية */}
       <section className="card relative overflow-hidden">
         <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-gold/20 blur-3xl" />
@@ -196,11 +172,11 @@ export default function Dashboard({ go }: { go: (r: RouteId) => void }) {
         </div>
       </section>
 
-      <NowStrip go={go} />
       <AskBox go={go} />
+      <NowGuidance go={go} />
+      <ActiveGoals go={go} />
       <RecentAnalyses go={go} />
       <TodayRequests go={go} />
-      <NowAction compact go={go} />
 
       <ProfileCard />
 

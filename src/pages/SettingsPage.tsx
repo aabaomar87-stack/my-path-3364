@@ -115,6 +115,12 @@ export default function SettingsPage() {
             </div>
           ))}
         </div>
+        <div className="mt-3 grid gap-2 md:grid-cols-2" data-testid="notify-privacy">
+          <label className="flex items-center justify-between gap-2 rounded-2xl border border-line/15 p-3 text-sm"><span>إخفاء الأسماء والأغراض من إشعارات شاشة القفل<span className="block text-[11px] text-muted">يظهر «حان موعد أحد أهدافك» فقط؛ التفاصيل داخل التطبيق.</span></span><Toggle checked={s.requests.privateNotify !== false} onChange={(v) => setSettings({ requests: { ...s.requests, privateNotify: v } })} label="إشعارات خاصة" /></label>
+          <label className="flex items-center justify-between gap-2 rounded-2xl border border-line/15 p-3 text-sm"><span>تنبيه قبل نهاية الساعة الكوكبية
+            <select aria-label="قبل نهاية الساعة" className="input mt-1 w-28 py-1" value={s.requests.hourEndBefore ?? 5} onChange={(e) => setSettings({ requests: { ...s.requests, hourEndBefore: +e.target.value } })}>{[5, 10, 15, 30].map((m) => <option key={m} value={m}>{m} دقيقة</option>)}</select></span>
+            <Toggle checked={!!s.requests.hourEndAlert} onChange={(v) => setSettings({ requests: { ...s.requests, hourEndAlert: v } })} label="تنبيه نهاية الساعة" /></label>
+        </div>
         <details className="mt-3 rounded-2xl border border-gold/20 bg-gold/5 p-3 text-xs leading-relaxed">
           <summary className="cursor-pointer font-bold text-gold">قيود الإشعارات على الأنظمة المختلفة (مهم)</summary>
           <ul className="mt-2 list-disc space-y-1 pr-5 text-muted">

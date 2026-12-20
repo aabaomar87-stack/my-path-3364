@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { setHijriConfig } from './lib/hijri';
 import { Layout, NAV, type RouteId } from './components/Layout';
+import { dueGoalAlerts, privacyText } from './lib/goalAlerts';
 import { LockScreen } from './components/LockScreen';
 import { useStore } from './store/AppStore';
 import { useToast } from './store/Toast';
@@ -94,8 +95,15 @@ export default function App() {
         if (nowMs >= a.at && nowMs <= a.at + 10 * 60000 && !isFired(`mpa-${a.id}`)) {
           try { localStorage.setItem(`mpa-${a.id}`, '1'); } catch { /* ignore */ }
           toast({ kind: 'reminder', title: a.title, body: a.body });
-          void showSystemNotification(a.title, a.body, a.id);
+          const pv = privacyText(dataRef.current.settings.requests.privateNotify !== false, a.title, a.body, 'حان التوقيت الذي اخترته');
+          void showSystemNotification(pv.sysTitle, pv.sysBody, a.id);
         }
+      }
+      // الأهداف النشطة (قبل الموعد بـ5/10/15/30 د) ونهاية الساعة الكوكبية
+      for (const g of dueGoalAlerts(dataRef.current, nowMs, isFired)) {
+        try { localStorage.setItem(g.key, '1'); } catch { /* ignore */ }
+        toast({ kind: 'reminder', title: g.title, body: g.body });
+        void showSystemNotification(g.sysTitle, g.sysBody, g.key);
       }
     };
     tick();

@@ -146,7 +146,7 @@ export function defaultSettings(): Settings {
       birthPlaceId: 'salalah',
       notify: { fajr: false, zawal: true, lastThird: true, fridayLastHour: true, personalHours: true, mansion: true }
     },
-    requests: { goals: [], remind: false, before: 10 },
+    requests: { goals: [], remind: false, before: 10, privateNotify: true, hourEndAlert: false, hourEndBefore: 5 },
     hijri: { system: 'oman', criterion: 'B', adjust: {} }
   };
 }
@@ -155,6 +155,6 @@ export function emptyData(): AppData {
   return {
     settings: defaultSettings(),
     growth: [], sessions: [], ratings: [], goals: [], tasks: [], reviews: [],
-    finance: [], savingGoals: [], logs: [], events: [], cycles: [], adhkar: [], experiments: [], excerpts: [], casts: [], people: [], analyses: [], alerts: []
+    finance: [], savingGoals: [], logs: [], events: [], cycles: [], adhkar: [], experiments: [], excerpts: [], casts: [], people: [], analyses: [], alerts: [], activeGoals: []
   };
 }

@@ -1,7 +1,7 @@
 // التحليل الثلاثي: يجمع الجفر والفلك والرمل بقواعد صريحة معروضة للمستخدم — بلا نسب مئوية ولا وعود.
 // الطبقات الثلاث منفصلة: (1) حساب قابل للتحقق، (2) دلالة تراثية منقولة، (3) استنتاج رمزي من التطبيق.
 import * as A from 'astronomy-engine';
-import { abjadValue, DEFAULT_ABJAD, digitReduce, muwafaqat, type AbjadOptions, type Muwafaqa } from './abjad';
+import { abjadValue, DEFAULT_ABJAD, digitReduce, letterSteps, muwafaqat, planetOfTotal, type AbjadOptions, type Muwafaqa } from './abjad';
 import { CATEGORY, upcomingWindows, type CategoryId, type Window } from './requests';
 import { aspects, currentSky, eclipticLon, MANSIONS, signOf, SUN_STATE_LABEL, ZODIAC, fmtDeg, type Aspect } from './sky';
 import { CLASS_LABEL, deriveShield, houses, HOUSE_TOPICS, metaOf, type Figure, type FigureClass } from './geomancy';
@@ -12,25 +12,34 @@ import type { Settings } from './types';
 
 export type Signal = 'favorable' | 'unfavorable' | 'mixed' | 'none';
 export const SIGNAL_LABEL: Record<Signal, string> = { favorable: 'مُيسِّر في الموروث', unfavorable: 'مُعسِّر في الموروث', mixed: 'ممتزج', none: 'لا دلالة موثقة' };
-export type Verdict = 'agree' | 'partial' | 'conflict' | 'inconclusive' | 'insufficient' | 'no-text';
+export type Verdict = 'agree-sourced' | 'agree' | 'partial' | 'conflict' | 'inconclusive' | 'insufficient' | 'no-text';
 export const VERDICT_LABEL: Record<Verdict, string> = {
-  agree: 'توافق رمزي', partial: 'توافق رمزي جزئي', conflict: 'دلالات متعارضة', inconclusive: 'نتيجة غير حاسمة', insufficient: 'بيانات غير كافية', 'no-text': 'عدم توفر قاعدة موثقة'
+  'agree-sourced': 'توافق رمزي مباشر مع مصدر', agree: 'توافق رمزي عام', partial: 'توافق رمزي جزئي', conflict: 'دلالات متعارضة', inconclusive: 'نتيجة غير حاسمة', insufficient: 'بيانات غير كافية', 'no-text': 'عدم توفر قاعدة موثقة'
 };
 
 // ———————————— الجفر ————————————
-export interface Party { label: string; name: string; mother: string; total: number; steps: string }
+export interface Party { label: string; name: string; mother: string; total: number; steps: string; nameVal: number; motherVal: number | null; letters: string; planet: Planet }
 export interface JafrPart {
   personal: number | null; personalReduce: number[] | null; names: { name: string; value: number }[]; matches: Muwafaqa[]; signal: Signal; note: string;
   self?: Party | null; other?: Party | null; joint?: { total: number; reduce: number[]; diff: number } | null;
+  /** كلمة الغرض بالجُمَّل (حساب فقط) */
+  purpose?: { word: string; value: number; letters: string } | null;
+  school: string;
 }
+const lettersOf = (t: string, o: AbjadOptions) => letterSteps(t, o).map((l) => `${l.char}${l.value}`).join(' ');
 const party = (label: string, name: string, mother: string, o: AbjadOptions): Party | null => {
   if (!name.trim()) return null;
   const a = abjadValue(name, o);
-  const b = mother.trim() ? abjadValue(mother, o) : 0;
-  return { label, name: name.trim(), mother: mother.trim(), total: a + b, steps: mother.trim() ? `${name.trim()} ${a} + ${mother.trim()} ${b}` : `${name.trim()} ${a}` };
+  const b = mother.trim() ? abjadValue(mother, o) : null;
+  const total = a + (b ?? 0);
+  return {
+    label, name: name.trim(), mother: mother.trim(), total, nameVal: a, motherVal: b, planet: planetOfTotal(total),
+    steps: b !== null ? `${name.trim()} ${a} + ${mother.trim()} ${b}` : `${name.trim()} ${a}`,
+    letters: [lettersOf(name, o), mother.trim() ? lettersOf(mother, o) : ''].filter(Boolean).join(' | ')
+  };
 };
 
-export function jafrPart(cat: CategoryId, personal: number | null, two?: { self?: { name: string; mother: string }; other?: { name: string; mother: string; label?: string }; opts?: AbjadOptions }): JafrPart {
+export function jafrPart(cat: CategoryId, personal: number | null, two?: { self?: { name: string; mother: string }; other?: { name: string; mother: string; label?: string }; opts?: AbjadOptions; purposeWord?: string }): JafrPart {
   const o = two?.opts ?? DEFAULT_ABJAD;
   const c = CATEGORY[cat];
   const names = c.names.map((n) => ({ name: n, value: abjadValue(n, o) }));
@@ -41,6 +50,8 @@ export function jafrPart(cat: CategoryId, personal: number | null, two?: { self?
   const matches = mine ? muwafaqat(mine, c.names, o, 6) : [];
   return {
     personal: mine, personalReduce: mine ? digitReduce(mine) : null, names, matches, signal: 'none', self, other, joint,
+    purpose: two?.purposeWord?.trim() ? { word: two.purposeWord.trim(), value: abjadValue(two.purposeWord, o), letters: lettersOf(two.purposeWord, o) } : null,
+    school: o.school === 'maghribi' ? 'المغربي' : 'المشرقي',
     note: 'الأعداد حساب صحيح، لكن لا يوجد نص تراثي موثق يجعل العدد أو موافقته أو مجموع اسمين دليلاً على تحقق الطلب أو على رغبة شخص آخر؛ ولا تُتخذ قيمة الاسم عدداً للذكر.'
   };
 }
@@ -162,12 +173,14 @@ export interface TripleResult {
 
 export function tripleAnalysis(cat: CategoryId, opts: {
   place: Place; settings: Settings; now: number; personalTotal: number | null; personalPlanets: Planet[]; mothers: Figure[] | null;
-  self?: { name: string; mother: string }; other?: { name: string; mother: string; label?: string }; horizonH?: number;
+  self?: { name: string; mother: string }; other?: { name: string; mother: string; label?: string }; horizonH?: number; purposeWord?: string; sourced?: boolean;
 }): TripleResult {
-  const jafr = jafrPart(cat, opts.personalTotal, { self: opts.self, other: opts.other });
+  const jafr = jafrPart(cat, opts.personalTotal, { self: opts.self, other: opts.other, purposeWord: opts.purposeWord, opts: { ...DEFAULT_ABJAD, school: opts.settings.myTimes.abjad } });
   const astro = astroPart(cat, opts.place, opts.settings, opts.now, opts.personalPlanets, opts.horizonH);
   const raml = opts.mothers ? ramlPart(cat, opts.mothers) : null;
-  const { verdict, direction } = combine(astro.signal, raml?.signal ?? null);
+  const c0 = combine(astro.signal, raml?.signal ?? null);
+  const direction = c0.direction;
+  const verdict: Verdict = c0.verdict === 'agree' && opts.sourced ? 'agree-sourced' : c0.verdict;
   const agreements: string[] = [];
   const conflicts: string[] = [];
   const pos = (x: Signal) => x === 'favorable';
@@ -177,7 +190,7 @@ export function tripleAnalysis(cat: CategoryId, opts: {
   if (raml && ((pos(astro.signal) && neg(raml.signal)) || (neg(astro.signal) && pos(raml.signal)))) conflicts.push('اتجاه الفلك يعاكس اتجاه الرمل');
   const explanation = verdict === 'insufficient'
     ? 'لم يُضرب الرمل لهذا الطلب بعد، فلا تتم المقارنة. اضرب الرمل أو ولّد الأمهات ثم أعد التحليل.'
-    : `الفلك: ${SIGNAL_LABEL[astro.signal]}؛ الرمل: ${SIGNAL_LABEL[raml!.signal]}. ${VERDICT_LABEL[verdict]}${verdict === 'agree' ? ` في اتجاه «${SIGNAL_LABEL[direction]}»` : ''}. هذا استنتاج رمزي من التطبيق، لا احتمال تحقق.`;
+    : `الفلك: ${SIGNAL_LABEL[astro.signal]}؛ الرمل: ${SIGNAL_LABEL[raml!.signal]}. ${VERDICT_LABEL[verdict]}${verdict === 'agree' || verdict === 'agree-sourced' ? ` في اتجاه «${SIGNAL_LABEL[direction]}»` : ''}. هذا استنتاج رمزي من التطبيق، لا احتمال تحقق.`;
   return { category: cat, jafr, astro, raml, verdict, direction, explanation, agreements, conflicts };
 }
 
