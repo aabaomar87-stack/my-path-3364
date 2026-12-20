@@ -22,6 +22,9 @@ import { requestNotificationPermission } from '../lib/notifications';
 import { ENGINE_LABEL, QTYPE_LABEL, understand, type Understanding, type UnderstandOverride } from '../lib/understand';
 import { FigureDots } from '../pages/RamlTab';
 import DirectAnswer from './DirectAnswer';
+import WorksCard from './WorksCard';
+import { COERCIVE } from '../lib/works';
+import { normalizeAr } from '../lib/requests';
 import { interpret } from '../lib/interpret';
 import { searchLibrary } from '../pages/LibraryTab';
 import { NowAction } from '../pages/Basma';
@@ -63,7 +66,7 @@ function Section({ n, title, icon, children, open = false, testid }: { n: number
 }
 
 /** تنبيه محلي لتوقيت (يُطلقه App.tsx عند حلوله) + موعد في التقويم */
-function useAddAlert() {
+export function useAddAlert() {
   const { update } = useStore();
   const toast = useToast();
   return async (at: number, title: string, body: string, tz: number, analysisId?: string) => {
@@ -145,7 +148,7 @@ function FullAnalysis({ u, question, analysisId, at, onLog, onPlan, onRaml }: { 
   const excerpts = useMemo(() => {
     const terms = [c.title.split(' ')[0], ...c.planets.map((p) => PLANETS[p].name), ...c.names.slice(0, 2)];
     const seen = new Set<string>();
-    return terms.flatMap((q) => searchLibrary(q, data.excerpts).excerpts).filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true))).slice(0, 5);
+    return terms.flatMap((q) => searchLibrary(q, data.excerpts).excerpts).filter((e) => !COERCIVE.test(normalizeAr(e.text)) && (seen.has(e.id) ? false : (seen.add(e.id), true))).slice(0, 5);
   }, [c, data.excerpts]);
 
   const t = useMemo(() => tripleAnalysis(cat, { place, settings: s, now, personalTotal: pp.reading?.total ?? null, personalPlanets: pp.list, mothers, self, other, horizonH: horizon, purposeWord: u.purposeWord, sourced: excerpts.length > 0 }),
@@ -221,6 +224,7 @@ function FullAnalysis({ u, question, analysisId, at, onLog, onPlan, onRaml }: { 
 
   return (
     <div className="space-y-3">
+      <WorksCard text={qn} categories={cats} person={u.person} chosen={chosen} aimLabel={ip.aimLabel + (u.person ? ` من ${u.person.name}` : '')} onLog={onLog} onDetails={() => setView('advanced')} />
       <DirectAnswer r={ip} tz={place.tz} tick={tick} view={view} setView={setView}
         onAlert={() => chosen && void addAlert(chosen.start > tick ? chosen.start : tick + 60000, `${c.title}: ساعة ${PLANETS[chosen.planet].name}`, qn, place.tz, analysisId)} />
       {/* الحكم المجمّع والتنبيهات */}
@@ -630,7 +634,10 @@ export default function AnalysisView({ id, question, at, override, onLog, onPlan
       )}
       {body}
       {full && <FullAnalysis u={u} question={question} analysisId={id} at={at} onLog={onLog} onPlan={onPlan} onRaml={onRaml} />}
-      {!body && !u.categories.length && (u.intent.kinds.includes('currentHour') ? <CurrentHourCard /> : <div className="card text-sm" data-testid="answer-unknown">لم أتعرّف على الباب المقصود. اختر من الأبواب أعلاه، أو اكتب الهدف بكلمة أوضح (مثل: القبول، الحضور، البديهة، الشعر، الضيق، المشكلات).</div>)}
+      {!body && !u.categories.length && (u.intent.kinds.includes('currentHour') ? <CurrentHourCard /> : <>
+        <WorksCard text={question} categories={[]} person={u.person} onLog={onLog} />
+        <div className="card text-[12px] text-muted" data-testid="answer-unknown">لم يُطابق الطلب باباً من أبواب التحليل الفلكي والرملي الخمسة عشر؛ لذلك عُرضت الأعمال الموثقة العامة ونصوص مكتبتك المطابقة لكلماتك. للتحليل الكامل اكتب الغرض بكلمة من الأبواب (مثل: الرزق، القبول، الحفظ، المصالحة).</div>
+      </>)}
     </div>
   );
 }

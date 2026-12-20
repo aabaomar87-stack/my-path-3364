@@ -4,6 +4,7 @@ import { CATEGORY, classify, normalizeAr, type CategoryId, type Intent } from '.
 import { PLANETS, type Planet } from './jafr';
 import type { Person, Settings } from './types';
 import { detectAim, type AimId } from './interpret';
+import { detectTopics } from './works';
 import type { Place } from './solar';
 
 export type QType = 'experiment' | 'event' | 'timing' | 'interpret' | 'suitability' | 'influence' | 'planetHour' | 'recast' | 'verify' | 'compareDays' | 'compat' | 'unknown';
@@ -79,7 +80,7 @@ function findPerson(original: string, norm: string, people: Person[]): { name: s
   const pats = [
     /(?:مع|بين)\s+([\u0621-\u064A]{3,})/,
     /(?:مبلغ|مبلغا|مبلغاً|مال|مالا|مالاً|فلوس|مساعدة|مساعده|موافقة|موافقه|قرض|قرضا|سلفة|سلفه|حقي|اتصال|اتصالا|اتصالاً|مكالمة|مكالمه|رسالة|رساله|رد)\s+(?:[\u0621-\u064A]+\s+)?(?:من|عند)\s+([\u0621-\u064A]{3,})/,
-    /(?:لقاء|لقائي|مقابلة|مقابله|زيارة|زياره|الزواج من|خطبة|خطبه)\s+([\u0621-\u064A]{3,})/,
+    /(?:لقاء|لقائي|مقابلة|مقابله|زيارة|زياره|الزواج من|خطبة|خطبه|جلب|جذب)\s+([\u0621-\u064A]{3,})/,
     /(?:التقي|ألتقي|اقابل|أقابل|القى|ألقى|اشوف|أشوف|نلتقي)\s+(?:ب)?([\u0621-\u064A]{3,})/,
     /(?:أريد|اريد|ابغى|أبغى|ودي)\s+([\u0621-\u064A]{3,})\s+(?:تتصل|يتصل|تكلمني|يكلمني|ترجع|يرجع|تحبني|يحبني|تفكر|يفكر|ترد|يرد)/
   ];
@@ -113,6 +114,13 @@ export function understand(text: string, opts: { people?: Person[]; now?: number
   const forced = ov.personId ? (opts.people ?? []).find((p) => p.id === ov.personId) ?? null : null;
   const person = forced ? { name: forced.name, saved: forced } : findPerson(text, norm, opts.people ?? []);
   let categories = ov.categories?.length ? ov.categories : intent.categories;
+  // أغراض خارج الأبواب بكلماتها (الدراسة، الفرص، الهيبة…) تُلحق بأقرب باب عبر مصطلحاتها
+  {
+    const tp = detectTopics(norm);
+    if (!categories.length && tp.length) categories = [tp[0].cat];
+    // الأخص يتقدم: «جذب الفرص» فرص لا محبة، و«النجاح في الامتحان» دراسة
+    else if (!ov.categories?.length && tp[0] && ['opportunity', 'study'].includes(tp[0].id)) categories = [tp[0].cat, ...categories.filter((c) => c !== tp[0].cat && c !== 'love')];
+  }
   let planet: Planet | null = null;
   for (const [re, p] of PLANET_WORDS) if (new RegExp(`ساعه (لل|ل|ال)?${re.source}`).test(t)) { planet = p; break; }
 

@@ -405,6 +405,19 @@ await step('منظومة: المكتبة — إضافة نص من كتاب وا�
   assert((await page.getByTestId('lib-result').textContent()).includes('0 نصاً'), 'no excerpt for raml');
   await page.getByText('Islamic Geomancy').first().waitFor();
 });
+await step('المكتبة: نصان افتراضيان لباب المحبة (أحدهما يدّعي التسخير)', async () => {
+  for (const [topic, text] of [['باب المحبة', 'يُقرأ في ساعة الزهرة يوم الجمعة، ويُحسب اسم الطالب واسم امه، سبع مرات'], ['باب المحبة', 'عمل لتسخير المطلوب رغما عنه']]) {
+    await page.getByLabel('الكتاب').fill('كتاب تجريبي');
+    await page.getByLabel('الموضوع').fill(topic);
+    await page.getByLabel('الصفحة').fill('33');
+    await page.getByLabel('النص كما هو').fill(text);
+    await page.getByTestId('save-excerpt').click();
+    await page.waitForTimeout(200);
+  }
+  await page.getByLabel('ابحث في المكتبة').fill('باب المحبة');
+  assert(await page.locator('[data-testid="excerpts"] > li').count() === 2, 'excerpts saved');
+  await page.getByLabel('ابحث في المكتبة').fill('');
+});
 await step('منظومة: «أريد مالاً الآن» → التحليل الثلاثي (بيانات غير كافية ثم مقارنة)', async () => {
   await page.getByRole('tab', { name: 'التحليل الشامل' }).click();
   await page.getByLabel('اكتب طلبك').fill('أريد مالاً الآن');
@@ -633,7 +646,7 @@ await step('إلزامي 1: «أريد الجماع مع خديجة اليوم»
   assert((await a.getByTestId('astro-explain').textContent()).includes('الشروط المتوفرة'), 'astro explained');
   const v = await a.getByTestId('triple-verdict').textContent();
   assert(/توافق رمزي|متعارضة|غير حاسمة/.test(v) && !/\d%|٪/.test(v), v);
-  const order = await a.evaluate((el) => ['direct-answer', 'triple-verdict', 'analysis-understanding', 'analysis-self', 'analysis-other', 'analysis-rules', 'triple-astro', 'triple-raml', 'analysis-agree', 'analysis-conflict', 'analysis-timing', 'analysis-action', 'analysis-dua', 'analysis-texts', 'analysis-save'].map((id) => { const n = el.querySelector(`[data-testid="${id}"]`); return n ? n.getBoundingClientRect().top + window.scrollY : -1; }));
+  const order = await a.evaluate((el) => ['works', 'direct-answer', 'triple-verdict', 'analysis-understanding', 'analysis-self', 'analysis-other', 'analysis-rules', 'triple-astro', 'triple-raml', 'analysis-agree', 'analysis-conflict', 'analysis-timing', 'analysis-action', 'analysis-dua', 'analysis-texts', 'analysis-save'].map((id) => { const n = el.querySelector(`[data-testid="${id}"]`); return n ? n.getBoundingClientRect().top + window.scrollY : -1; }));
   assert(order.every((y, i) => y >= 0 && (i === 0 || y > order[i - 1])), `order ${order.join(',')}`);
   await a.getByTestId('analysis-alert').click();
   await page.getByText('أُضيف التنبيه').first().waitFor();
@@ -686,6 +699,34 @@ await step('«الجماع ولا اتصال من خديجة»: التعليما
   assert(['اسمك', 'اسم خديجة', 'المجموع المشترك', 'كلمة الغرض', 'كواكب الغرض', 'شروط القمر', 'الرمل', 'التوقيت المختار'].every((k) => calc.includes(k)), calc);
   assert(!/\d%|٪/.test(calc), 'no percentages');
   await da.getByTestId('da-calc').screenshot({ path: join(OUT, 'desktop-calc.png') });
+});
+await step('محرك الأعمال: «أريد المودة والمحبة» — العمل أولاً، نص المكتبة بشروطه وحسابه، والتسخير لا يُعرض', async () => {
+  const n = await page.getByTestId('answer').count();
+  await ask('أريد المودة والمحبة');
+  const a = page.getByTestId('answer').nth(n);
+  const w = a.getByTestId('works');
+  await w.waitFor();
+  const [wt, dt] = await Promise.all([w.evaluate((e) => e.getBoundingClientRect().top), a.getByTestId('direct-answer').evaluate((e) => e.getBoundingClientRect().top)]);
+  assert(wt < dt, 'works before direct answer');
+  for (const id of ['works-purpose', 'work-title', 'work-how', 'work-count', 'work-source']) assert((await w.getByTestId(id).first().textContent()).length > 2, id);
+  const all = await w.textContent();
+  assert(all.includes('ساعة الزهرة') && all.includes('مخصص وفق حساباتك') && all.includes('سبع مرات'), all.slice(0, 400));
+  assert(!all.includes('لتسخير المطلوب'), 'coercive text not shown as work');
+  assert((await w.getByTestId('works-flagged').textContent()).includes('لا تُعرض أعمالاً'), 'flagged');
+  assert(!/\d%|٪/.test(all), 'no percentages');
+  await w.getByTestId('works-save').click();
+  await page.getByText('حُفظ العمل هدفاً نشطاً').first().waitFor();
+  await page.screenshot({ path: join(OUT, 'desktop-works.png') });
+});
+await step('محرك الأعمال: طلب الإجبار يُنبَّه عليه، والغرض الجديد يأخذ الأعمال العامة', async () => {
+  let n = await page.getByTestId('answer').count();
+  await ask('أريد جلب خديجة لي غصب');
+  await page.getByTestId('answer').nth(n).getByTestId('works-coercive').waitFor();
+  n = await page.getByTestId('answer').count();
+  await ask('أريد أن أتعلم السباحة');
+  const a = page.getByTestId('answer').nth(n);
+  await a.getByTestId('work-top').waitFor();
+  assert((await a.getByTestId('works-note').textContent()).includes('لا يوجد في مكتبتك نص تراثي'), 'honest no-library note');
 });
 await step('إلزامي 5: العين والحسد بلا تشخيص ولا اتهام', async () => {
   const a = await ask('هل أنا مصاب بالعين أو الحسد؟');
@@ -883,6 +924,20 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
     await m.waitForTimeout(400);
     await m.screenshot({ path: join(OUT, 'mobile-more-menu.png') });
   }
+  if (label === 'iPhone 13') await step('iPhone 13: «أريد النجاح في الامتحان» — العمل المقترح أولاً بتوقيته وعدّه', async () => {
+    await m.goto(`${BASE}/#/requests`);
+    await m.getByLabel('اكتب طلبك').fill('أريد النجاح في الامتحان');
+    await m.getByRole('button', { name: 'إرسال' }).click();
+    const w = m.getByTestId('works').last();
+    await w.waitFor();
+    assert((await w.getByTestId('works-purpose').textContent()).includes('الدراسة') || (await w.getByTestId('works-purpose').textContent()).includes('الذكاء'), await w.getByTestId('works-purpose').textContent());
+    const cd = w.getByTestId('work-countdown').first();
+    if (await cd.count()) { const c1 = await cd.textContent(); await m.waitForTimeout(1200); assert(c1 !== await cd.textContent(), 'countdown'); }
+    const { sw, vw } = await m.evaluate(() => ({ sw: document.documentElement.scrollWidth, vw: window.innerWidth }));
+    assert(sw <= vw + 1, `overflow ${sw} > ${vw}`);
+    await w.scrollIntoViewIfNeeded();
+    await m.screenshot({ path: join(OUT, 'mobile-works.png') });
+  });
   if (label === 'iPhone 13') await step('iPhone 13: الجواب المباشر أولاً في الوضع المبسط وزر التفاصيل', async () => {
     await m.goto(`${BASE}/#/requests`);
     await m.getByLabel('اكتب طلبك').fill('أريد مساعدة من محمد');
