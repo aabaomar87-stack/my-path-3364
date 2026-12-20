@@ -120,6 +120,7 @@ export default function SettingsPage() {
           <label className="flex items-center justify-between gap-2 rounded-2xl border border-line/15 p-3 text-sm"><span>تنبيه قبل نهاية الساعة الكوكبية
             <select aria-label="قبل نهاية الساعة" className="input mt-1 w-28 py-1" value={s.requests.hourEndBefore ?? 5} onChange={(e) => setSettings({ requests: { ...s.requests, hourEndBefore: +e.target.value } })}>{[5, 10, 15, 30].map((m) => <option key={m} value={m}>{m} دقيقة</option>)}</select></span>
             <Toggle checked={!!s.requests.hourEndAlert} onChange={(v) => setSettings({ requests: { ...s.requests, hourEndAlert: v } })} label="تنبيه نهاية الساعة" /></label>
+          <label className="flex items-center justify-between gap-2 rounded-2xl border border-line/15 p-3 text-sm md:col-span-2"><span>إشعار عند بداية كل ساعة كوكبية<span className="block text-[11px] text-muted">يعرض كوكب الساعة والوقت الباقي وما يناسبها، بلا أسماء ولا أغراض. يعمل والتطبيق مفتوح أو في الخلفية القريبة.</span></span><Toggle checked={!!s.requests.hourStartAlert} onChange={(v) => { if (v) void requestNotificationPermission().catch(() => 'unsupported'); setSettings({ requests: { ...s.requests, hourStartAlert: v } }); }} label="إشعار بداية الساعة" /></label>
         </div>
         <details className="mt-3 rounded-2xl border border-gold/20 bg-gold/5 p-3 text-xs leading-relaxed">
           <summary className="cursor-pointer font-bold text-gold">قيود الإشعارات على الأنظمة المختلفة (مهم)</summary>

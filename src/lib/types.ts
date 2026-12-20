@@ -42,6 +42,8 @@ export interface RequestSettings {
   /** تنبيه قبل نهاية الساعة الكوكبية الجارية */
   hourEndAlert: boolean;
   hourEndBefore: number;
+  /** إشعار عند بداية كل ساعة كوكبية (بديل البطاقة على أندرويد) */
+  hourStartAlert?: boolean;
   /** عرض النتيجة: مبسط (افتراضي) أو متقدم */
   view?: 'simple' | 'advanced';
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ACTIVITIES, guidanceNow, statedCount } from '../src/lib/guidance';
 import { understand } from '../src/lib/understand';
 import { jafrPart, tripleAnalysis } from '../src/lib/triple';
+import { PLANETS } from '../src/lib/jafr';
 import { CATEGORY, hoursForRange, upcomingWindows } from '../src/lib/requests';
 import { dueGoalAlerts, privacyText } from '../src/lib/goalAlerts';
 import { defaultSettings, emptyData } from '../src/lib/constants';
@@ -128,6 +129,20 @@ describe('10 · تحديث الوقت والتنبيهات', () => {
     const data: AppData = { ...emptyData(), settings: s };
     expect(dueGoalAlerts(data, h.end - 4 * 60000, () => false).some((x) => x.key.startsWith('mph-'))).toBe(true);
     expect(dueGoalAlerts(data, h.end - 30 * 60000, () => false).some((x) => x.key.startsWith('mph-'))).toBe(false);
+  });
+  it('إشعار بداية الساعة: مرة في أول دقائقها، بكوكبها وما يناسبها، بلا أسماء', () => {
+    const s = defaultSettings(); s.requests.hourStartAlert = true;
+    const hs = hoursForRange(placeOf(s), s, '2026-12-20', 1);
+    const h = hs[3];
+    const data: AppData = { ...emptyData(), settings: s, people: [ali] };
+    const a = dueGoalAlerts(data, h.start + 2 * 60000, () => false).find((x) => x.key.startsWith('mps-'));
+    expect(a?.title).toContain(`بدأت ساعة ${PLANETS[h.planet].name}`);
+    expect(a?.body).toContain('يناسبها');
+    expect(JSON.stringify(a)).not.toContain('علي');
+    expect(dueGoalAlerts(data, h.start + 30 * 60000, () => false).some((x) => x.key.startsWith('mps-'))).toBe(false);
+    expect(dueGoalAlerts(data, h.start + 2 * 60000, (k) => k.startsWith('mps-')).some((x) => x.key.startsWith('mps-'))).toBe(false);
+    s.requests.hourStartAlert = false;
+    expect(dueGoalAlerts({ ...data, settings: s }, h.start + 2 * 60000, () => false)).toHaveLength(0);
   });
   it('انتقال الساعة يغيّر التوجيه', () => {
     const hs = hoursForRange(place, defaultSettings(), '2026-12-20', 1);

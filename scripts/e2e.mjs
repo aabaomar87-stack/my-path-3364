@@ -585,6 +585,7 @@ await step('الإعدادات: الإشعارات الخاصة وتنبيه ن�
   await b.getByLabel('إشعارات خاصة').waitFor();
   await b.getByLabel('تنبيه نهاية الساعة').waitFor();
   await b.getByLabel('قبل نهاية الساعة').selectOption('10');
+  await b.getByLabel('إشعار بداية الساعة').waitFor();
 });
 await step('حسابي: إضافة شخص إلى الذاكرة المحلية وتعديله', async () => {
   await go('basma');
@@ -798,6 +799,8 @@ await step('ملف manifest للتثبيت', async () => {
   const r = await page.request.get(`${BASE}/manifest.webmanifest`);
   const m = await r.json();
   assert(m.dir === 'rtl' && m.lang === 'ar' && m.icons.length >= 3 && m.display === 'standalone', 'manifest');
+  assert(m.shortcuts?.length === 4 && m.shortcuts.every((x) => x.url.includes('#/') && x.icons?.length), 'android shortcuts');
+  for (const sc of m.shortcuts) { await page.goto(new URL(sc.url, `${BASE}/manifest.webmanifest`).href); await page.waitForTimeout(400); assert(page.url().endsWith(sc.url.slice(1)), sc.url); }
 });
 
 // تصدير حالة البيانات لاستخدامها في الهاتف

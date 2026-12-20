@@ -5,6 +5,7 @@ import { currentHour, personalPlanets, PLANETS } from './jafr';
 import { calcOpts, placeOf } from './mytimes';
 import { placeNow } from './solar';
 import type { AppData } from './types';
+import { ACTIVITIES } from './guidance';
 
 export interface DueAlert { key: string; title: string; body: string; sysTitle: string; sysBody: string }
 const GRACE = 10 * 60000;
@@ -34,6 +35,21 @@ export function dueGoalAlerts(data: AppData, now: number, wasFired: (k: string) 
       const title = `${g.title}: ساعة ${PLANETS[w.planet].name} بعد ${g.alertBefore} د`;
       const body = `${CATEGORY[g.category as CategoryId].title}${person ? ` · ${person}` : ''}`;
       out.push({ key, title, body, ...privacyText(priv, title, body, `يقترب توقيت أحد أهدافك بعد ${g.alertBefore} دقيقة`) });
+    }
+  }
+  if (s.requests.hourStartAlert) {
+    // بديل البطاقة على أندرويد: إشعار عند بداية كل ساعة كوكبية بكوكبها وما يناسبها (لا أسماء ولا أغراض)
+    const pn = placeNow(place, new Date(now));
+    const cur = currentHour(pn.iso, pn.minutes, place, calcOpts(s));
+    const elapsed = cur.hour.end - cur.hour.start - cur.minutesLeft;
+    if (elapsed >= 0 && elapsed <= GRACE / 60000) {
+      const key = `mps-${pn.iso}-${cur.hour.index}-${Math.round(cur.hour.start)}`;
+      if (!wasFired(key)) {
+        const acts = ACTIVITIES.filter((a) => a.planets[0] === cur.hour.planet).slice(0, 2).map((a) => a.title);
+        const title = `بدأت ساعة ${PLANETS[cur.hour.planet].name} · باقٍ ${Math.round(cur.minutesLeft)} د`;
+        const body = [acts.length ? `يناسبها: ${acts.join('، ')}` : '', cur.next ? `ثم ساعة ${PLANETS[cur.next.planet].name}` : ''].filter(Boolean).join(' · ');
+        out.push({ key, title, body, sysTitle: title, sysBody: body });
+      }
     }
   }
   if (s.requests.hourEndAlert) {
