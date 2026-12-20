@@ -244,6 +244,7 @@ export interface AppData {
   alerts: TimingAlert[];
   activeGoals: ActiveGoal[];
   wishes: Wish[];
+  ghayaNotes: GhayaNote[];
 }
 
 /** طلب من «طلباتي»: الغرض والشخص (اختياري) والفترة، والعمل المختار ومتابعته */
@@ -389,3 +390,6 @@ export interface AdhkarDay {
 }
 
 export type CollectionKey = Exclude<keyof AppData, 'settings'>;
+
+/** مفضلة وملاحظات بحثية على «غاية الحكيم» */
+export interface GhayaNote { id: string; ref: string; image?: number; text: string; note: string; at: number }

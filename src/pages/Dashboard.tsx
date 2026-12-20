@@ -19,6 +19,7 @@ import { VERDICT_LABEL, type Verdict } from '../lib/triple';
 import { NowGuidance, Observatory } from '../components/Observatory';
 import ActiveGoals from '../components/ActiveGoals';
 import ActiveWishes from '../components/ActiveWishes';
+import GhayaToday from '../components/GhayaToday';
 
 function ProfileCard() {
   const { data, setSettings } = useStore();
@@ -174,6 +175,7 @@ export default function Dashboard({ go }: { go: (r: RouteId) => void }) {
       </section>
 
       <ActiveWishes go={go} />
+      <GhayaToday onOpen={() => { sessionStorage.setItem('mp-ghaya-tab', 'now'); go('ghaya'); }} onSearch={() => { sessionStorage.setItem('mp-ghaya-tab', 'search'); go('ghaya'); }} />
       <AskBox go={go} />
       <NowGuidance go={go} />
       <ActiveGoals go={go} />

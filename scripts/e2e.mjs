@@ -836,6 +836,51 @@ await step('الأصول: الكتب، تحقق مثال القبيصي، الس
   await page.screenshot({ path: join(OUT, 'desktop-origins.png'), fullPage: false });
   await page.getByRole('tab', { name: 'التحليل الشامل' }).click();
 });
+await step('غاية الحكيم: بطاقة الرئيسية، البحث بالغرض، الأمثلة التسعة، الحماية، النص الكامل، المفضلة', async () => {
+  await page.goto(`${BASE}/#/dashboard`);
+  await page.getByTestId('ghaya-today').waitFor();
+  assert((await page.getByTestId('ghaya-today-mansion').textContent()).length > 1, 'mansion');
+  assert(await page.getByTestId('ghaya-today-scan').getAttribute('href').then((h) => h.includes('archive.org/details/picatrix')), 'scan link');
+  await page.getByTestId('ghaya-today-search').click();
+  await page.getByTestId('ghaya-q').waitFor();
+  const want = {
+    'أريد مساعدة شخص مريض': 'الشفاء', 'أريد زيادة حسن القبول': 'حسن القبول', 'أريد تقوية الذاكرة والفهم': 'الذاكرة', 'أريد الإصلاح بين شخصين': 'المحبة',
+    'أريد تحسين المودة بين الزوجين': 'الزوجين', 'أريد معرفة ما ورد عن الرزق والتجارة': 'التجارة', 'أريد معرفة دلالة الساعة الكوكبية الحالية': 'الساعة',
+    'أريد معرفة ما ورد في الكتاب عن كوكب المشتري': 'المشتري', 'أريد معرفة المنافع المنسوبة إلى الزهرة': 'الزهرة'
+  };
+  for (const [q, label] of Object.entries(want)) {
+    await page.getByTestId('ghaya-example').filter({ hasText: q }).click();
+    const pur = await page.getByTestId('ghaya-purpose').textContent();
+    assert(pur.includes(label), `${q} → ${pur}`);
+    assert((await page.getByTestId('ghaya-grade').textContent()).includes('طبعة ريتر'), 'source');
+  }
+  await page.getByTestId('ghaya-example').filter({ hasText: 'مريض' }).click();
+  assert((await page.getByTestId('ghaya-safe-healing').textContent()).includes('البخاري 5743'), 'safe healing');
+  assert(await page.getByTestId('ghaya-windows').locator('li').count() >= 1, 'windows');
+  await page.getByTestId('ghaya-example').filter({ hasText: 'القبول' }).click();
+  assert((await page.getByTestId('ghaya-summary').textContent()).includes('لم أجد'), 'acceptance not found stated');
+  await page.getByTestId('ghaya-example').filter({ hasText: 'المشتري' }).click();
+  assert((await page.getByTestId('ghaya-planets').textContent()).includes('ينبوع'), 'jupiter text');
+  await page.getByTestId('ghaya-q').fill('أريد التفريق بين زوجين');
+  await page.getByTestId('ghaya-ask').click();
+  await page.getByTestId('ghaya-harm').waitFor();
+  assert(await page.getByTestId('ghaya-windows').count() === 0, 'no timing for harm');
+  await page.getByTestId('ghaya-example').filter({ hasText: 'الزوجين' }).click();
+  await page.getByTestId('ghaya-texts').getByTestId('ghaya-fav').first().click();
+  await page.getByRole('tab', { name: 'المفضلة' }).click();
+  assert(await page.getByTestId('ghaya-notes').locator('li').count() >= 1, 'favorite saved');
+  await page.getByRole('tab', { name: 'النص الكامل' }).click();
+  await page.getByTestId('ghaya-ocr-q').fill('المشتري');
+  await page.getByTestId('ghaya-ocr-go').click();
+  await page.getByTestId('ghaya-ocr-hits').locator('li').first().waitFor();
+  await page.getByRole('tab', { name: 'المنازل' }).click();
+  assert(await page.getByTestId('ghaya-mansions').locator('> li').count() === 28, '28 mansions');
+  await page.getByRole('tab', { name: 'الآن' }).click();
+  await page.getByTestId('ghaya-now').waitFor();
+  await page.screenshot({ path: join(OUT, 'desktop-ghaya.png'), fullPage: false });
+  await page.goto(`${BASE}/#/requests`);
+  await page.getByRole('tab', { name: 'التحليل الشامل' }).click();
+});
 await step('إلزامي 5: العين والحسد بلا تشخيص ولا اتهام', async () => {
   const a = await ask('هل أنا مصاب بالعين أو الحسد؟');
   assert((await a.getByTestId('u-qtype').textContent()).includes('احتمال وقوع'), 'event');
@@ -963,7 +1008,7 @@ await step('ملف manifest للتثبيت', async () => {
   const r = await page.request.get(`${BASE}/manifest.webmanifest`);
   const m = await r.json();
   assert(m.dir === 'rtl' && m.lang === 'ar' && m.icons.length >= 3 && m.display === 'standalone', 'manifest');
-  assert(m.shortcuts?.length === 5 && m.shortcuts.some((x) => x.url.includes('#/wishes')) && m.shortcuts.every((x) => x.url.includes('#/') && x.icons?.length), 'android shortcuts');
+  assert(m.shortcuts?.length === 6 && m.shortcuts.some((x) => x.url.includes('#/wishes')) && m.shortcuts.every((x) => x.url.includes('#/') && x.icons?.length), 'android shortcuts');
   for (const sc of m.shortcuts) { await page.goto(new URL(sc.url, `${BASE}/manifest.webmanifest`).href); await page.waitForTimeout(400); assert(page.url().endsWith(sc.url.slice(1)), sc.url); }
 });
 
@@ -986,7 +1031,7 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
   await m.getByTestId('restore-input').setInputFiles(backupPath);
   await m.getByText('تمت استعادة البيانات بنجاح').waitFor();
   const slug = label.replace(/\s/g, '').toLowerCase();
-  for (const r of ['basma', 'experiments', 'requests', 'times', 'adhkar', 'dashboard', 'gift', 'life', 'luck', 'calendar', 'challenge', 'records', 'reports', 'settings']) {
+  for (const r of ['ghaya', 'basma', 'experiments', 'requests', 'times', 'adhkar', 'dashboard', 'gift', 'life', 'luck', 'calendar', 'challenge', 'records', 'reports', 'settings']) {
     await step(`${label}: صفحة ${r} بلا تمرير أفقي`, async () => {
       await m.goto(`${BASE}/#/${r}`);
       await m.waitForTimeout(700);
@@ -1106,9 +1151,13 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
           await m.getByRole('button', { name: 'إرسال' }).click();
           await m.getByTestId('triple-verdict').last().waitFor();
           await m.getByLabel('اكتب طلبك').focus();
-          await m.waitForTimeout(700);
-          const ok = await m.evaluate(() => { const i = document.querySelector('[aria-label="اكتب طلبك"]').getBoundingClientRect(); const n = document.querySelector('nav[aria-label="التنقل السفلي"]').getBoundingClientRect(); return i.bottom <= n.top && i.top >= 0; });
-          assert(ok, 'input hidden behind bottom nav');
+          let pos = '';
+          for (let k = 0; k < 10; k++) {
+            await m.waitForTimeout(250 + (k === 0 ? 450 : 0));
+            pos = await m.evaluate(() => { const i = document.querySelector('[aria-label="اكتب طلبك"]').getBoundingClientRect(); const n = document.querySelector('nav[aria-label="التنقل السفلي"]').getBoundingClientRect(); return i.bottom <= n.top && i.top >= 0 ? '' : `input ${Math.round(i.top)}–${Math.round(i.bottom)}, nav ${Math.round(n.top)}`; });
+            if (!pos) break;
+          }
+          assert(!pos, `input hidden behind bottom nav: ${pos}`);
           const small = await m.evaluate(() => [...document.querySelectorAll('nav[aria-label="التنقل السفلي"] button')].filter((b) => b.getBoundingClientRect().height < 44).length);
           assert(small === 0, 'touch targets < 44px');
           const fs = await m.evaluate(() => getComputedStyle(document.querySelector('[aria-label="اكتب طلبك"]')).fontSize);

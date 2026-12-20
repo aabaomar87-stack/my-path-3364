@@ -43,6 +43,7 @@ export default defineConfig({
         shortcuts: [
           { name: 'المرصد الآن', short_name: 'المرصد', url: './#/dashboard', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
           { name: 'طلباتي', short_name: 'طلباتي', url: './#/wishes', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'غاية الحكيم', short_name: 'غاية الحكيم', url: './#/ghaya', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
           { name: 'اسأل التحليل', short_name: 'التحليل', url: './#/requests', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
           { name: 'ساعات اليوم', short_name: 'الساعات', url: './#/calendar', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
           { name: 'الأشخاص والتجارب', short_name: 'الأشخاص', url: './#/experiments', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] }
@@ -54,7 +55,7 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2}', 'ghaya-ocr.json'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024
       },
       devOptions: { enabled: false }
