@@ -473,6 +473,26 @@ await step('لوحة التحكم: خانة الطلب وزر التحليل ا�
   await page.getByTestId('triple-verdict').last().waitFor();
   assert((await page.getByTestId('triple-title').last().textContent()).includes('المقام'), 'status');
 });
+await step('بصمتي: الساعة الآن والفعل المناسب حسب الاهتمامات، والبصمة الشخصية', async () => {
+  await go('basma');
+  await page.getByTestId('now-action').first().waitFor();
+  const goals = page.getByTestId('basma-goals');
+  for (const t of ['الرزق والمال', 'الذكاء وسرعة البديهة']) {
+    const b = goals.getByRole('button', { name: t });
+    if (await b.getAttribute('aria-pressed') !== 'true') await b.click();
+  }
+  await page.getByTestId('now-action-next').waitFor();
+  const cd = page.getByTestId('now-action-left').first();
+  const a = await cd.textContent(); await page.waitForTimeout(1300);
+  assert(a !== await cd.textContent(), 'countdown');
+  assert((await page.getByTestId('basma-numbers').textContent()).includes('227'), 'name+mother 227');
+  await page.getByTestId('basma-tally').waitFor();
+  assert((await page.getByTestId('basma-tally').textContent()).includes('زحل'), 'saturn');
+  assert(await page.locator('[data-testid="basma-week"] li').count() === 7, 'week');
+  await page.screenshot({ path: join(OUT, 'desktop-basma.png'), fullPage: true });
+  await go('dashboard');
+  await page.getByTestId('now-action').waitFor();
+});
 await step('لوحة التحكم: «طلباتي اليوم» والعدّ التنازلي', async () => {
   await go('dashboard');
   await page.getByTestId('today-requests').waitFor();
@@ -586,7 +606,7 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
   await m.getByTestId('restore-input').setInputFiles(backupPath);
   await m.getByText('تمت استعادة البيانات بنجاح').waitFor();
   const slug = label.replace(/\s/g, '').toLowerCase();
-  for (const r of ['requests', 'times', 'adhkar', 'dashboard', 'gift', 'life', 'luck', 'calendar', 'challenge', 'records', 'reports', 'settings']) {
+  for (const r of ['basma', 'requests', 'times', 'adhkar', 'dashboard', 'gift', 'life', 'luck', 'calendar', 'challenge', 'records', 'reports', 'settings']) {
     await step(`${label}: صفحة ${r} بلا تمرير أفقي`, async () => {
       await m.goto(`${BASE}/#/${r}`);
       await m.waitForTimeout(700);
@@ -595,7 +615,7 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
       const clipped = await m.evaluate(() => [...document.querySelectorAll('.card')].filter((el) => { const r = el.getBoundingClientRect(); return r.left < -1 || r.right > window.innerWidth + 1; }).length);
       assert(clipped === 0, `${clipped} card(s) exceed the viewport`);
       if (r === 'reports') await m.waitForTimeout(1500);
-      if (label === 'iPhone 13') await m.screenshot({ path: join(OUT, `mobile-${r}.png`), fullPage: ['dashboard', 'life', 'calendar', 'times'].includes(r) });
+      if (label === 'iPhone 13') await m.screenshot({ path: join(OUT, `mobile-${r}.png`), fullPage: ['dashboard', 'life', 'calendar', 'times', 'basma'].includes(r) });
     });
   }
   for (const t of ['لوحة الرمل', 'الساعات', 'الهيئة الفلكية']) await step(`${label}: تبويب «${t}» بلا تمرير أفقي`, async () => {

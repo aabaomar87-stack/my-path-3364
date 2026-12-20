@@ -16,6 +16,7 @@ import { hm, placeNow } from '../lib/solar';
 import { CATEGORY, dailyPlan, type CategoryId } from '../lib/requests';
 import { MANSIONS, moonMansionNow } from '../lib/sky';
 import { Layers } from 'lucide-react';
+import { NowAction } from './Basma';
 
 function ProfileCard() {
   const { data, setSettings } = useStore();
@@ -181,6 +182,7 @@ export default function Dashboard({ go }: { go: (r: RouteId) => void }) {
 
       <NowStrip go={go} />
       <AskBox go={go} />
+      <NowAction compact go={go} />
       <TodayRequests go={go} />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

@@ -19,6 +19,7 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const MyTimes = lazy(() => import('./pages/MyTimes'));
 const Adhkar = lazy(() => import('./pages/Adhkar'));
 const Requests = lazy(() => import('./pages/Requests'));
+const Basma = lazy(() => import('./pages/Basma'));
 
 function readRoute(): RouteId {
   const h = window.location.hash.replace(/^#\/?/, '') as RouteId;
@@ -113,6 +114,7 @@ export default function App() {
       case 'times': return <MyTimes />;
       case 'adhkar': return <Adhkar />;
       case 'requests': return <Requests />;
+      case 'basma': return <Basma go={go} />;
       default: return <Dashboard go={go} />;
     }
   })();

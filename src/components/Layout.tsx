@@ -1,15 +1,16 @@
 import { useState, type ReactNode } from 'react';
-import { BarChart3, BookOpen, CalendarDays, Flame, Gem, LayoutDashboard, Menu, Moon, Scale, Settings, Sun, Target, Wallet, X, Lock, Sunrise, HandHeart, Sparkles, CloudCheck, CloudAlert, Loader2 } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarDays, Flame, Gem, LayoutDashboard, Menu, Moon, Scale, Settings, Sun, Target, Wallet, X, Lock, Sunrise, HandHeart, Sparkles, Fingerprint, CloudCheck, CloudAlert, Loader2 } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { APP_NAME, SLOGAN } from '../lib/constants';
 
-export type RouteId = 'times' | 'adhkar' | 'requests' | 'dashboard' | 'gift' | 'life' | 'luck' | 'calendar' | 'challenge' | 'records' | 'reports' | 'settings';
+export type RouteId = 'basma' | 'times' | 'adhkar' | 'requests' | 'dashboard' | 'gift' | 'life' | 'luck' | 'calendar' | 'challenge' | 'records' | 'reports' | 'settings';
 
 export const NAV: { id: RouteId; label: string; short: string; icon: typeof Gem }[] = [
   { id: 'dashboard', label: 'لوحة التحكم', short: 'الرئيسية', icon: LayoutDashboard },
   { id: 'gift', label: 'الهبة 33 · تطوير الذات', short: 'الهبة 33', icon: Gem },
   { id: 'life', label: 'الحياة 6 · التوازن', short: 'الحياة 6', icon: Scale },
   { id: 'luck', label: 'الحظ 4 · الأهداف', short: 'الحظ 4', icon: Target },
+  { id: 'basma', label: 'بصمتي · الساعة والفعل', short: 'بصمتي', icon: Fingerprint },
   { id: 'requests', label: 'طلباتي · الجفر الشخصي', short: 'طلباتي', icon: Sparkles },
   { id: 'times', label: 'أوقاتي', short: 'أوقاتي', icon: Sunrise },
   { id: 'adhkar', label: 'أذكاري', short: 'أذكاري', icon: HandHeart },
