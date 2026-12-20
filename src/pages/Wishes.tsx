@@ -149,7 +149,7 @@ export function WishResult({ w, onPatch, onSave, saved }: { w: Wish; onPatch: (p
     </details>
   ) : null;
   return (
-    <section className="card space-y-3 border-gold/50" data-testid="wish-result" aria-label="نتيجة الطلب">
+    <section className="card scroll-mt-20 space-y-3 border-gold/50" data-testid="wish-result" aria-label="نتيجة الطلب">
       <h2 className="font-display text-lg text-gold"><Wand2 className="ml-1 inline h-5 w-5" />{r.purpose}</h2>
       <div className="text-[11px] text-muted">الفترة: {PERIOD_LABEL[w.period]} ({dayLabel(range.start, place.tz, tick)} <span dir="ltr">{fmtT(range.start, place.tz)}</span> ← {dayLabel(range.end - 60000, place.tz, tick)} <span dir="ltr">{fmtT(range.end - 60000, place.tz)}</span>)</div>
       {r.coerciveRequest && (
@@ -213,6 +213,10 @@ function NewWish({ onSaved, initial }: { onSaved: (id: string) => void; initial?
   const [f, setF] = useState<Wish>(initial ?? blankWish());
   const [shown, setShown] = useState<Wish | null>(null);
   const [savePerson, setSavePerson] = useState(false);
+  // على الهاتف تظهر النتيجة تحت النموذج: يُنتقل إليها مباشرة حتى لا يبدو أن شيئاً لم يُفتح
+  useEffect(() => {
+    if (shown) requestAnimationFrame(() => document.querySelector('[data-testid="wish-result"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }, [shown?.text, shown?.personName, shown?.period]); // eslint-disable-line react-hooks/exhaustive-deps
   const match = f.personName ? data.people.find((p) => p.name.trim() === f.personName!.trim()) : undefined;
   const set = (p: Partial<Wish>) => setF((x) => ({ ...x, ...p }));
   const pickName = (name: string) => {

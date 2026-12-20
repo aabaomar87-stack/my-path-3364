@@ -174,3 +174,24 @@ describe('بطاقة التنفيذ: البنود والمجموعات', () => {
     for (const x of r3.works) if (x.timing) expect(x.timing.end).toBeGreaterThan(tomorrow.start);
   });
 });
+
+describe('ألفاظ الكلام اليومي (العمانية) لا تضيع الغرض ولا الاسم', () => {
+  const CASES: [string, string, string | null][] = [
+    ['ابغى اجامع خديجة', 'intimacy', 'خديجة'], ['ابي اجامع زوجتي', 'intimacy', null], ['اريد انام مع خديجة', 'intimacy', 'خديجة'],
+    ['اريد معاشرة خديجة', 'intimacy', 'خديجة'], ['اريد الوطء', 'intimacy', null], ['ابا اتصل بخديجة', 'love', 'خديجة'],
+    ['ابي اكلم خديجة', 'love', 'خديجة'], ['اريد اتقرب من خديجة', 'love', 'خديجة'], ['ابي الرزق', 'wealth', null]
+  ];
+  it.each(CASES)('«%s» ← %s', (t, cat, name) => {
+    const u = understand(t);
+    expect(u.categories[0]).toBe(cat);
+    expect(u.person?.name ?? null).toBe(name);
+  });
+  it('الجماع يعطي أعمال بابه لا العامة فقط', () => {
+    const ids = run('ابغى اجامع خديجة', []).works.slice(0, 3).map((w) => w.id);
+    expect(ids.some((i) => i === 'ahl' || i === 'qurra')).toBe(true);
+  });
+  it('«الجامع» و«الجامعة» لا تُفهمان جماعاً', () => {
+    expect(understand('اصلي في الجامع').categories).not.toContain('intimacy');
+    expect(understand('دراستي في الجامعة').categories).not.toContain('intimacy');
+  });
+});

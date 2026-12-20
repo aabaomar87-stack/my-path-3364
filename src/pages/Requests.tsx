@@ -125,6 +125,8 @@ interface Msg { id: string; text: string; at: number; cats?: CategoryId[]; perso
 
 function Assistant({ onLog, onCompat, onPlan, onRaml }: { onLog: (p: Partial<Experiment>) => void; onCompat: (names: string[]) => void; onPlan: () => void; onRaml: (q: string) => void }) {
   const [text, setText] = useState('');
+  const hadPending = useRef(!!sessionStorage.getItem('mp-ask-pending'));
+  const prevLen = useRef(-1);
   const [msgs, setMsgs] = useState<Msg[]>(() => {
     const pending = sessionStorage.getItem('mp-ask-pending');
     let m: Msg[] = [];
@@ -139,7 +141,15 @@ function Assistant({ onLog, onCompat, onPlan, onRaml }: { onLog: (p: Partial<Exp
     return m;
   });
   const endRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { sessionStorage.setItem('mp-ask', JSON.stringify(msgs.slice(-10))); endRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [msgs]);
+  useEffect(() => {
+    sessionStorage.setItem('mp-ask', JSON.stringify(msgs.slice(-10)));
+    // طلب جديد (أو محوَّل من الرئيسية): يُنتقل إلى بداية جوابه حيث العمل وطريقته، لا إلى نهايته
+    const first = prevLen.current === -1;
+    const grew = msgs.length > prevLen.current;
+    prevLen.current = msgs.length;
+    if (first ? !hadPending.current : !grew) return;
+    requestAnimationFrame(() => { const all = document.querySelectorAll('[data-testid="answer"]'); (all[all.length - 1] as HTMLElement | undefined)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }); });
+  }, [msgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const ask = (q: string) => {
     if (!q.trim()) return;
     setMsgs((m) => [...m, { id: uid(), text: q.trim(), at: Date.now() }]);
@@ -161,7 +171,7 @@ function Assistant({ onLog, onCompat, onPlan, onRaml }: { onLog: (p: Partial<Exp
         <p className="mt-2 text-[11px] text-muted">المساعد يعمل داخل هاتفك بلا إنترنت: يفهم الطلب بالكلمات المفتاحية ويستدعي أدوات الحساب، ولا يرسل ما تكتبه لأي جهة.</p>
       </Card>
       {msgs.map((m) => (
-        <div key={m.id} className="space-y-2" data-testid="answer">
+        <div key={m.id} className="scroll-mt-20 space-y-2" data-testid="answer">
           <div className="mr-auto w-fit max-w-[90%] rounded-2xl rounded-tl-sm bg-gold/15 px-4 py-2 text-sm">{m.text}</div>
           <AnalysisView id={m.id} question={m.text} at={m.at ?? Date.now()} override={m.cats || m.personId || m.periodKey || m.aim ? { categories: m.cats, personId: m.personId, periodKey: m.periodKey, aim: m.aim } : undefined} onLog={onLog} onCompat={onCompat} onPlan={onPlan} onRaml={onRaml} />
         </div>

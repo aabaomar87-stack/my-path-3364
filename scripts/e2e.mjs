@@ -996,6 +996,15 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
     await m.getByTestId('wish-run').click();
     await m.getByTestId('wish-answers').waitFor();
     await m.getByTestId('ws').first().waitFor();
+    await m.waitForTimeout(900);
+    const inView = await m.evaluate(() => { const r = document.querySelector('[data-testid="wish-answers"]').getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight * 0.8; });
+    assert(inView, 'result scrolled into view on phone');
+    await m.getByLabel('ماذا تريد').fill('ابغى اجامع خديجة');
+    await m.getByTestId('wish-run').click();
+    await m.waitForTimeout(900);
+    const h = await m.getByTestId('wish-result').locator('h2').textContent();
+    assert(h.includes('المودة بين الزوجين') && h.includes('خديجة'), h);
+    assert(/قرة العين|إتيان الأهل/.test(await m.getByTestId('ws-title').first().textContent()), 'intimacy work first');
     const { sw, w } = await m.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth }));
     assert(sw <= w + 1, `horizontal overflow ${sw} > ${w}`);
     const small = await m.evaluate(() => [...document.querySelectorAll('nav[aria-label="التنقل السفلي"] button')].filter((b) => b.getBoundingClientRect().height < 44).length);
