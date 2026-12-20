@@ -747,6 +747,23 @@ await step('طلباتي: طلب جديد لشخص غير محفوظ — الأ�
   await r.getByTestId('wish-flagged').waitFor();
   assert(!/\d%|٪/.test(all), 'no percentages');
   for (const id of ['wish-alts', 'wish-nomother', 'wish-timed', 'wish-general', 'wish-compare']) await r.getByTestId(id).waitFor();
+  // «طرق أخرى» تُفتح وتبقى مفتوحة رغم تحديث العدّ كل ثانية
+  for (const id of ['wish-alts', 'wish-nomother', 'wish-timed', 'wish-general']) {
+    const d = r.getByTestId(id);
+    await d.locator('summary').click();
+    await page.waitForTimeout(2300);
+    assert(await d.evaluate((e) => e.open), `${id} stays open`);
+    assert(await d.getByTestId('ws').count() > 0, `${id} shows works`);
+    await d.locator('summary').click();
+  }
+  {
+    const d = r.getByTestId('wish-alts');
+    await d.locator('summary').click();
+    await d.getByTestId('ws-choose').first().click();
+    await page.waitForTimeout(300);
+    assert(await d.evaluate((e) => e.open), 'alts stay open after choosing');
+    await d.locator('summary').click();
+  }
   await r.getByTestId('wish-details').locator('summary').click();
   await r.getByTestId('wish-raml-cast').click();
   assert((await r.getByTestId('wish-raml').textContent()).includes('الحاكم'), 'raml read');
@@ -1005,6 +1022,11 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
     const h = await m.getByTestId('wish-result').locator('h2').textContent();
     assert(h.includes('المودة بين الزوجين') && h.includes('خديجة'), h);
     assert(/قرة العين|إتيان الأهل/.test(await m.getByTestId('ws-title').first().textContent()), 'intimacy work first');
+    const alts = m.getByTestId('wish-alts');
+    await alts.locator('summary').click();
+    await m.waitForTimeout(2300);
+    assert(await alts.evaluate((e) => e.open) && await alts.getByTestId('ws').count() > 0, 'phone: other methods open');
+    if (label === 'iPhone 13') { await alts.scrollIntoViewIfNeeded(); await m.screenshot({ path: join(OUT, 'mobile-wish-alts.png') }); }
     const { sw, w } = await m.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth }));
     assert(sw <= w + 1, `horizontal overflow ${sw} > ${w}`);
     const small = await m.evaluate(() => [...document.querySelectorAll('nav[aria-label="التنقل السفلي"] button')].filter((b) => b.getBoundingClientRect().height < 44).length);

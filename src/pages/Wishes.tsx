@@ -52,16 +52,19 @@ function jafrRows(w: Wish, data: AppData): { label: string; value: string }[] {
   return rows;
 }
 
-/** بطاقة التنفيذ: البنود الخمسة عشر لعمل واحد */
-export function WorkSheet({ w, purpose, jafr, tz, tick, onChoose, chosen }: { w: Work; purpose: string; jafr: { label: string; value: string }[]; tz: number; tick: number; onChoose?: () => void; chosen?: boolean }) {
-  const t = w.timing;
-  const sec = t ? Math.max(0, Math.round(((t.start > tick ? t.start : t.end) - tick) / 1000)) : 0;
-  const Row = ({ n, label, children, id }: { n: number; label: string; children: ReactNode; id?: string }) => (
+function Row({ n, label, children, id }: { n: number; label: string; children: ReactNode; id?: string }) {
+  return (
     <div className="grid grid-cols-[1.6rem_1fr] gap-1 border-b border-line/10 py-1.5 last:border-0" data-testid={id}>
       <span className="font-display text-gold">{n}</span>
       <div><div className="text-[11px] text-muted">{label}</div><div className="text-[13px]">{children}</div></div>
     </div>
   );
+}
+
+/** بطاقة التنفيذ: البنود الخمسة عشر لعمل واحد */
+export function WorkSheet({ w, purpose, jafr, tz, tick, onChoose, chosen }: { w: Work; purpose: string; jafr: { label: string; value: string }[]; tz: number; tick: number; onChoose?: () => void; chosen?: boolean }) {
+  const t = w.timing;
+  const sec = t ? Math.max(0, Math.round(((t.start > tick ? t.start : t.end) - tick) / 1000)) : 0;
   return (
     <div className={`rounded-2xl border p-3 ${chosen ? 'border-gold/50 bg-gold/5' : 'border-line/20'}`} data-testid="ws">
       <div className="mb-1 flex flex-wrap gap-1" data-testid="ws-classes">{w.classes.map((c) => <span key={c} className="chip text-[10px]">{CLASS_LABEL[c]}</span>)}<span className={`chip text-[10px] ${w.kind === 'library' ? 'border-gold/40 text-gold' : ''}`}>{w.kind === 'library' ? 'نص تراثي من مكتبتك' : 'ممارسة شخصية آمنة'}</span></div>
@@ -142,10 +145,10 @@ export function WishResult({ w, onPatch, onSave, saved }: { w: Wish; onPatch: (p
   const sky = useMemo(() => currentSky(new Date(minute), place), [minute, place.lat, place.lon]); // eslint-disable-line react-hooks/exhaustive-deps
   const choose = (x: Work) => onPatch({ workId: x.id, workTitle: x.title, workSource: x.source });
   const range = periodRange(w, minute, place.tz);
-  const List = ({ title, list, id }: { title: string; list: Work[]; id: string }) => list.length ? (
+  const list = (title: string, items: Work[], id: string) => items.length ? (
     <details className="rounded-xl border border-line/20 p-2" data-testid={id}>
-      <summary className="flex min-h-[44px] cursor-pointer items-center text-[13px] font-bold text-gold">{title} ({list.length})</summary>
-      <div className="mt-2 space-y-2">{list.map((x) => <WorkSheet key={x.id} w={x} purpose={r.purpose} jafr={jafr} tz={place.tz} tick={tick} onChoose={() => choose(x)} chosen={x.id === work?.id} />)}</div>
+      <summary className="flex min-h-[44px] cursor-pointer items-center text-[13px] font-bold text-gold">{title} ({items.length})</summary>
+      <div className="mt-2 space-y-2">{items.map((x) => <WorkSheet key={x.id} w={x} purpose={r.purpose} jafr={jafr} tz={place.tz} tick={tick} onChoose={() => choose(x)} chosen={x.id === work?.id} />)}</div>
     </details>
   ) : null;
   return (
@@ -164,10 +167,10 @@ export function WishResult({ w, onPatch, onSave, saved }: { w: Wish; onPatch: (p
       {onSave && <button className="btn-gold min-h-[48px] w-full" onClick={onSave} data-testid="wish-save">{saved ? 'حفظ التعديلات' : 'احفظ الطلب وتابعه'}</button>}
 
       <h3 className="pt-1 font-bold">طرق أخرى</h3>
-      <List title="الطرق البديلة" list={r.groups.alternatives} id="wish-alts" />
-      <List title="طرق لا تشترط اسم الأم" list={r.groups.noMother} id="wish-nomother" />
-      <List title="طرق مرتبطة بالتوقيت" list={r.groups.timed} id="wish-timed" />
-      <List title="ممارسات عامة" list={r.groups.general} id="wish-general" />
+      {list("الطرق البديلة", r.groups.alternatives, "wish-alts")}
+      {list("طرق لا تشترط اسم الأم", r.groups.noMother, "wish-nomother")}
+      {list("طرق مرتبطة بالتوقيت", r.groups.timed, "wish-timed")}
+      {list("ممارسات عامة", r.groups.general, "wish-general")}
       {r.excluded.length > 0 && (
         <div className="rounded-xl border border-line/20 p-2 text-[12px]" data-testid="wish-excluded">
           <div className="font-bold">طرق مستبعدة لنقص البيانات ({r.excluded.length})</div>
