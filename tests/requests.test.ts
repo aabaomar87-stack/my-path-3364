@@ -133,7 +133,7 @@ describe('المواعيد', () => {
 
 describe('السلامة والمصادر والبيانات', () => {
   test('كل باب له كوكب ودعاء مخرّج وإرشاد ومصدر موجود', () => {
-    expect(CATEGORIES).toHaveLength(8);
+    expect(CATEGORIES).toHaveLength(9);
     for (const c of CATEGORIES) {
       expect(c.planets.length).toBeGreaterThan(0);
       expect(c.duas.every((d) => d.source.length > 2)).toBe(true);

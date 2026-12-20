@@ -154,6 +154,6 @@ export function emptyData(): AppData {
   return {
     settings: defaultSettings(),
     growth: [], sessions: [], ratings: [], goals: [], tasks: [], reviews: [],
-    finance: [], savingGoals: [], logs: [], events: [], cycles: [], adhkar: [], experiments: []
+    finance: [], savingGoals: [], logs: [], events: [], cycles: [], adhkar: [], experiments: [], excerpts: [], casts: []
   };
 }

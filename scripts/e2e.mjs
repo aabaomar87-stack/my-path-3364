@@ -351,7 +351,7 @@ await step('طلباتي: إضافة إلى الجدول اليومي الموح
   assert(await page.getByRole('switch', { name: 'تذكير الجدول' }).getAttribute('aria-checked') === 'true', 'remind on');
 });
 await step('طلباتي: الأسماء والتوافق بخطوات حرفية وقواعد قابلة للتغيير', async () => {
-  await page.getByRole('tab', { name: 'الأسماء والتوافق' }).click();
+  await page.getByRole('tab', { name: 'الجفر' }).click();
   await page.getByLabel('اسمك').fill('محمد');
   await page.getByLabel('اسم الأب').fill('علي');
   await page.getByLabel('اسم الأم').fill('فاطمة');
@@ -375,9 +375,103 @@ await step('طلباتي: سجل التجارب والرسوم', async () => {
   await page.getByTestId('save-experiment').click();
   await page.locator('[data-testid="exp-list"] > li').first().waitFor();
   assert((await page.getByTestId('exp-counts').textContent()).includes('1لم يتحقق'), 'counts');
-  await page.getByRole('tab', { name: 'المصادر والتحقق' }).click();
+  await page.getByRole('tab', { name: 'المكتبة' }).click();
   assert(await page.locator('[data-testid="sources"] > section').count() >= 12, 'sources');
   await page.getByText('لم تُراجَع الصفحة').first().waitFor();
+});
+await step('منظومة: المكتبة — إضافة نص من كتاب والبحث فيه', async () => {
+  await page.getByLabel('الكتاب').fill('كتاب تجريبي');
+  await page.getByLabel('الصفحة').fill('12');
+  await page.getByLabel('النص كما هو').fill('نص منقول للاختبار عن ساعة المشتري');
+  await page.getByTestId('save-excerpt').click();
+  await page.locator('[data-testid="excerpts"] > li').first().waitFor();
+  await page.getByLabel('ابحث في المكتبة').fill('المشتري');
+  assert((await page.getByTestId('lib-result').textContent()).includes('1 نصاً'), await page.getByTestId('lib-result').textContent());
+  await page.getByLabel('ابحث في المكتبة').fill('الرمل');
+  assert((await page.getByTestId('lib-result').textContent()).includes('0 نصاً'), 'no excerpt for raml');
+  await page.getByText('Islamic Geomancy').first().waitFor();
+});
+await step('منظومة: «أريد مالاً الآن» → التحليل الثلاثي (بيانات غير كافية ثم مقارنة)', async () => {
+  await page.getByRole('tab', { name: 'التحليل الشامل' }).click();
+  await page.getByLabel('اكتب طلبك').fill('أريد مالاً الآن');
+  await page.getByRole('button', { name: 'إرسال' }).click();
+  const v = page.getByTestId('triple-verdict').last();
+  await v.waitFor();
+  assert((await v.textContent()).includes('بيانات غير كافية'), await v.textContent());
+  await page.getByTestId('answer-urgent').last().waitFor();
+  assert((await page.getByTestId('triple-title').last().textContent()).includes('الرزق'), 'wealth');
+  assert((await page.getByTestId('triple-astro').last().textContent()).includes('المشتري'), 'jupiter');
+  assert((await page.getByTestId('triple-jafr').last().textContent()).includes('رزاق 308'), 'rizq names');
+  await page.getByTestId('triple-digital').last().click();
+  await page.waitForTimeout(300);
+  const t = await v.textContent();
+  assert(/توافق رمزي|تعارض/.test(t) && !t.includes('%'), t);
+  assert((await page.getByTestId('triple-raml').last().textContent()).includes('البيت 2'), 'house 2');
+  await page.screenshot({ path: join(OUT, 'desktop-triple.png'), fullPage: true });
+});
+await step('منظومة: الجفر — البسط والموافقات (رزاق = 308)', async () => {
+  await page.getByRole('tab', { name: 'الجفر' }).click();
+  await page.getByTestId('bast').waitFor();
+  await page.getByLabel('عدد للموافقة').fill('308');
+  await page.getByTestId('muwafaqat').getByText('رزاق').first().waitFor();
+});
+await step('منظومة: الهيئة الفلكية الآن (7 كواكب، رجوع واحتراق، اتصالات)', async () => {
+  await page.getByRole('tab', { name: 'الهيئة الفلكية' }).click();
+  assert(await page.locator('[data-testid="sky-now-table"] tbody tr').count() === 7, 'planets');
+  await page.getByTestId('sky-now-mansion').waitFor();
+  await page.getByTestId('sky-aspects').waitFor();
+});
+await step('منظومة: الساعات — الحالية والعدّ والتالية و24 ساعة و7 أيام', async () => {
+  await page.getByRole('tab', { name: 'الساعات' }).click();
+  const n24 = await page.locator('[data-testid="hours-24"] li').count();
+  assert(n24 >= 23 && n24 <= 26, `24h ${n24}`);
+  const cd = page.getByTestId('hours-countdown');
+  const a = await cd.textContent(); await page.waitForTimeout(1500);
+  assert(a !== await cd.textContent(), 'countdown');
+  await page.getByTestId('hours-nearest').waitFor();
+  assert(await page.locator('[data-testid="hours-week"] li').count() >= 7, 'week');
+});
+await step('منظومة: لوحة الرمل — نقر 16 سطراً، الاشتقاق، والبيوت منفصلة', async () => {
+  await page.getByRole('tab', { name: 'لوحة الرمل' }).click();
+  for (let i = 1; i <= 16; i++) { const b = page.getByRole('button', { name: `سطر ${i}`, exact: true }); await b.click(); if (i % 2 === 0) await b.click(); }
+  await page.getByTestId('raml-cast').click();
+  await page.getByTestId('raml-judge').waitFor();
+  assert(await page.locator('[data-testid="raml-houses"] > div').count() === 12, 'houses');
+  // 1,2,1,2 لكل أم → كل الأمهات «القبض الخارج» 1212
+  assert((await page.getByTestId('raml-board').textContent()).includes('القبض الخارج'), 'mothers');
+  await page.getByRole('tab', { name: 'الأمهات مباشرة' }).click();
+  await page.getByLabel('الأم 1', { exact: true }).selectOption('1122');
+  await page.getByLabel('الأم 2', { exact: true }).selectOption('2121');
+  await page.getByLabel('الأم 3', { exact: true }).selectOption('1212');
+  await page.getByLabel('الأم 4', { exact: true }).selectOption('2211');
+  await page.getByTestId('raml-cast').click();
+  await page.waitForTimeout(200);
+  assert((await page.getByTestId('raml-judge').textContent()).includes('الجماعة'), await page.getByTestId('raml-judge').textContent());
+  assert(await page.locator('[data-testid="raml-history"] > li').count() >= 2, 'history');
+  await page.screenshot({ path: join(OUT, 'desktop-raml.png'), fullPage: true });
+});
+await step('منظومة: سجل التجارب — التوقع يُقفل ولا يُعدَّل إلا بسبب مكتوب', async () => {
+  await page.getByRole('tab', { name: 'سجل التجارب' }).click();
+  await page.getByLabel('الطلب').fill('تجربة التوقع');
+  await page.getByLabel('التوقع').fill('توقع أول');
+  await page.getByTestId('save-experiment').click();
+  const li = page.locator('[data-testid="exp-list"] > li', { hasText: 'تجربة التوقع' });
+  await li.getByRole('button', { name: 'تعديل' }).click();
+  await page.getByLabel('التوقع').fill('توقع معدل');
+  await page.getByLabel('النتيجة').selectOption('unknown');
+  await page.getByTestId('save-experiment').click();
+  await page.getByText('تعديل توقع مقفل يحتاج سبباً مكتوباً').first().waitFor();
+  await page.getByLabel('سبب التعديل').fill('خطأ كتابي');
+  await page.getByTestId('save-experiment').click();
+  await li.getByText('مراجعات التوقع').waitFor();
+  assert((await li.textContent()).includes('توقع أول') && (await li.textContent()).includes('لا يمكن التحقق'), await li.textContent());
+});
+await step('لوحة التحكم: خانة الطلب وزر التحليل الثلاثي', async () => {
+  await go('dashboard');
+  await page.getByLabel('طلبك اليوم').fill('أريد القبول عند المسؤولين');
+  await page.getByRole('button', { name: 'تحليل ثلاثي' }).click();
+  await page.getByTestId('triple-verdict').last().waitFor();
+  assert((await page.getByTestId('triple-title').last().textContent()).includes('المقام'), 'status');
 });
 await step('لوحة التحكم: «طلباتي اليوم» والعدّ التنازلي', async () => {
   await go('dashboard');
@@ -504,6 +598,14 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
       if (label === 'iPhone 13') await m.screenshot({ path: join(OUT, `mobile-${r}.png`), fullPage: ['dashboard', 'life', 'calendar', 'times'].includes(r) });
     });
   }
+  for (const t of ['لوحة الرمل', 'الساعات', 'الهيئة الفلكية']) await step(`${label}: تبويب «${t}» بلا تمرير أفقي`, async () => {
+    await m.goto(`${BASE}/#/requests`);
+    await m.getByRole('tab', { name: t }).click();
+    await m.waitForTimeout(500);
+    const { sw, w } = await m.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth }));
+    assert(sw <= w + 1, `horizontal overflow ${sw} > ${w}`);
+    if (label === 'iPhone 13') await m.screenshot({ path: join(OUT, `mobile-${t === 'لوحة الرمل' ? 'raml' : t === 'الساعات' ? 'hours' : 'skynow'}.png`), fullPage: true });
+  });
   await step(`${label}: تبويب «سمائي» بلا تمرير أفقي`, async () => {
     await m.goto(`${BASE}/#/times`);
     await m.getByRole('tab', { name: 'سمائي' }).click();

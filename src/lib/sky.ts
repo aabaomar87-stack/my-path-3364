@@ -223,3 +223,50 @@ export function mansionVisits(index: number, from: Date, count = 6): { start: Da
 }
 
 export { ZODIAC };
+
+// ———— الهيئة الآن: المواضع، الرجوع، الاحتراق، والاتصالات ————
+/** القرب من الشمس بالتعريف التراثي الشائع: في الصميم ≤ 17′، محترق ≤ 8.5°، تحت الشعاع ≤ 17° */
+export type SunState = 'cazimi' | 'combust' | 'beams' | 'free';
+export const SUN_STATE_LABEL: Record<SunState, string> = { cazimi: 'في الصميم', combust: 'محترق', beams: 'تحت الشعاع', free: 'خارج الشعاع' };
+export function sunState(planetLon: number, sunLon: number): SunState {
+  const d = Math.abs(((planetLon - sunLon + 540) % 360) - 180);
+  if (d <= 17 / 60) return 'cazimi';
+  if (d <= 8.5) return 'combust';
+  if (d <= 17) return 'beams';
+  return 'free';
+}
+
+export type AspectId = 'conjunction' | 'sextile' | 'square' | 'trine' | 'opposition';
+export const ASPECTS: { id: AspectId; angle: number; ar: string }[] = [
+  { id: 'conjunction', angle: 0, ar: 'مقارنة' }, { id: 'sextile', angle: 60, ar: 'تسديس' }, { id: 'square', angle: 90, ar: 'تربيع' },
+  { id: 'trine', angle: 120, ar: 'تثليث' }, { id: 'opposition', angle: 180, ar: 'مقابلة' }
+];
+/** فلك التأثير (الأورب): 8° إن كان أحد الطرفين نيّراً (الشمس/القمر)، وإلا 6° — اختيار مبسّط موثّق في الواجهة */
+export const orbFor = (a: Planet, b: Planet) => (a === 'sun' || a === 'moon' || b === 'sun' || b === 'moon' ? 8 : 6);
+export interface Aspect { a: Planet; b: Planet; id: AspectId; ar: string; orb: number }
+export function aspects(ps: { id: Planet; lon: number }[]): Aspect[] {
+  const out: Aspect[] = [];
+  for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
+    const d = Math.abs(((ps[i].lon - ps[j].lon + 540) % 360) - 180);
+    for (const asp of ASPECTS) {
+      const orb = Math.abs(d - asp.angle);
+      if (orb <= orbFor(ps[i].id, ps[j].id)) out.push({ a: ps[i].id, b: ps[j].id, id: asp.id, ar: asp.ar, orb: Math.round(orb * 10) / 10 });
+    }
+  }
+  return out.sort((x, y) => x.orb - y.orb);
+}
+
+export interface SkyPlanet { id: Planet; lon: number; sign: number; retro: boolean; sun: SunState }
+export function currentSky(date: Date, place: Pick<Place, 'lat' | 'lon'>) {
+  const later = new Date(date.getTime() + 6 * 3600000);
+  const raw = SKY_BODIES.map(({ id, body }) => ({ id, lon: eclipticLon(body, date), next: eclipticLon(body, later) }));
+  const sunLon = raw.find((p) => p.id === 'sun')!.lon;
+  const planets: SkyPlanet[] = raw.map((p) => ({ id: p.id, lon: p.lon, sign: signOf(p.lon), retro: norm(p.next - p.lon) > 180, sun: p.id === 'sun' ? 'free' : sunState(p.lon, sunLon) }));
+  const moon = planets.find((p) => p.id === 'moon')!;
+  const asc = ascendant(date, place.lat, place.lon);
+  return {
+    date, planets, asc, ascSign: signOf(asc),
+    moonMansion: mansionOf(moon.lon), moonIllum: A.Illumination(A.Body.Moon, date).phase_fraction * 100, moonWaxing: A.MoonPhase(date) < 180,
+    aspects: aspects(planets)
+  };
+}

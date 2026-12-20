@@ -48,10 +48,11 @@ export const CSV_DATASETS: { id: CsvDataset; label: string }[] = [
 export function datasetCSV(data: AppData, id: CsvDataset): string {
   switch (id) {
     case 'experiments': {
-      const O = { pending: 'لم يُقيَّم', yes: 'تحقق', partial: 'تحقق جزئياً', no: 'لم يتحقق' } as const;
-      return toCSV(data.experiments.map((x) => ({ ...x, outcome: O[x.outcome], categories: x.categories.join(' / '), moodAfter: x.moodAfter ?? '' })), [
-        { key: 'date', label: 'التاريخ' }, { key: 'chosenTime', label: 'الموعد' }, { key: 'request', label: 'الطلب' }, { key: 'categories', label: 'الأبواب' },
+      const O = { pending: 'لم يُقيَّم', yes: 'تحقق', partial: 'تحقق جزئياً', no: 'لم يتحقق', unknown: 'لا يمكن التحقق' } as const;
+      return toCSV(data.experiments.map((x) => ({ ...x, outcome: O[x.outcome], categories: x.categories.join(' / '), moodAfter: x.moodAfter ?? '', seq: x.seq ?? '', prediction: x.prediction ?? '', revisions: (x.predictionHistory ?? []).map((h) => `${h.text} (${h.reason})`).join(' / '), raml: (x.raml ?? []).join(' '), astro: x.astro ?? '', place: x.place ?? '', actions: x.actions ?? '', observeDays: x.observeDays ?? '' })), [
+        { key: 'seq', label: 'الرقم' }, { key: 'date', label: 'التاريخ' }, { key: 'chosenTime', label: 'الموعد' }, { key: 'request', label: 'الطلب' }, { key: 'categories', label: 'الأبواب' },
         { key: 'calc', label: 'الحسابات' }, { key: 'moodBefore', label: 'الحالة قبل' }, { key: 'moodAfter', label: 'الحالة بعد' },
+        { key: 'place', label: 'المكان' }, { key: 'astro', label: 'الهيئة' }, { key: 'raml', label: 'أمهات الرمل' }, { key: 'prediction', label: 'التوقع' }, { key: 'revisions', label: 'مراجعات التوقع' }, { key: 'observeDays', label: 'مدة الملاحظة' }, { key: 'actions', label: 'الأفعال' },
         { key: 'outcome', label: 'النتيجة' }, { key: 'events', label: 'ما حدث' }, { key: 'notes', label: 'ملاحظات' }
       ]);
     }

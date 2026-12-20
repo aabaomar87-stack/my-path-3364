@@ -14,6 +14,8 @@ import { calcOpts, dayMoments, placeOf } from '../lib/mytimes';
 import { currentHour, personalPlanets, PLANETS } from '../lib/jafr';
 import { hm, placeNow } from '../lib/solar';
 import { CATEGORY, dailyPlan, type CategoryId } from '../lib/requests';
+import { MANSIONS, moonMansionNow } from '../lib/sky';
+import { Layers } from 'lucide-react';
 
 function ProfileCard() {
   const { data, setSettings } = useStore();
@@ -53,6 +55,19 @@ function NowStrip({ go }: { go: (r: RouteId) => void }) {
       </div>
       {next && <div className="text-left"><div className="text-[11px] text-muted">القادم</div><div className="font-bold">{next.title}</div><div className="font-display text-gold" dir="ltr">{hm(next.start)}</div></div>}
     </button>
+  );
+}
+
+function AskBox({ go }: { go: (r: RouteId) => void }) {
+  const [q, setQ] = useState('');
+  const m = moonMansionNow(new Date());
+  const send = (text: string) => { if (!text.trim()) return; sessionStorage.setItem('mp-ask-pending', text.trim()); go('requests'); };
+  return (
+    <form className="card flex flex-wrap items-center gap-2" data-testid="home-ask" onSubmit={(e) => { e.preventDefault(); send(q); }}>
+      <input aria-label="طلبك اليوم" className="input min-w-[12rem] flex-1" placeholder="اكتب طلبك: أريد مالاً الآن، أريد القبول…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <button className="btn-gold" type="submit"><Layers className="ml-1 inline h-4 w-4" />تحليل ثلاثي</button>
+      <span className="w-full text-[11px] text-muted">جفر + فلك + رمل بقواعد معروضة · القمر الآن في منزلة {MANSIONS[m.index]}</span>
+    </form>
   );
 }
 
@@ -165,6 +180,7 @@ export default function Dashboard({ go }: { go: (r: RouteId) => void }) {
       <NumberTiles onSelect={(k) => go(k)} />
 
       <NowStrip go={go} />
+      <AskBox go={go} />
       <TodayRequests go={go} />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

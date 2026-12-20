@@ -214,6 +214,8 @@ export interface AppData {
   cycles: Cycle[];
   adhkar: AdhkarDay[];
   experiments: Experiment[];
+  excerpts: Excerpt[];
+  casts: RamlCast[];
 }
 
 /** سجل التجارب: يُسجَّل ما تحقق وما لم يتحقق بالتساوي */
@@ -226,10 +228,48 @@ export interface Experiment {
   chosenTime: string; // الموعد المختار HH:MM
   moodBefore: number; // 0-10
   moodAfter: number | null;
-  outcome: 'pending' | 'yes' | 'partial' | 'no';
+  outcome: 'pending' | 'yes' | 'partial' | 'no' | 'unknown';
   events: string;
   notes: string;
   createdAt: number;
+  // ——— حقول منظومة الجفر والفلك والرمل (اختيارية للتوافق مع السجلات القديمة) ———
+  seq?: number; // رقم التجربة
+  time?: string; // HH:MM وقت التسجيل
+  place?: string;
+  astro?: string; // لقطة الهيئة الفلكية عند التسجيل
+  raml?: string[]; // مفاتيح الأمهات الأربع
+  ramlMethod?: string;
+  prediction?: string; // التوقع قبل النتيجة
+  predictionLockedAt?: number | null;
+  predictionHistory?: PredictionRevision[];
+  observeDays?: number; // مدة الملاحظة
+  actions?: string; // الأفعال العملية المتخذة
+}
+export interface PredictionRevision { text: string; at: number; reason: string }
+
+/** مقتطف من كتاب يضيفه المستخدم بنفسه — لا نصوص مختلقة */
+export interface Excerpt {
+  id: ID;
+  book: string;
+  author: string;
+  edition: string;
+  part: string;
+  page: string;
+  text: string;
+  link: string;
+  topic: string;
+  confidence: 'verified' | 'secondary' | 'unverified';
+  addedAt: number;
+}
+
+/** ضربة رمل محفوظة */
+export interface RamlCast {
+  id: ID;
+  at: number;
+  question: string;
+  method: string;
+  mothers: string[];
+  counts?: number[];
 }
 
 /** عدّاد الأذكار ليوم واحد */

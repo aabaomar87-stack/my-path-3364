@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookMarked, CalendarCheck, Calculator, Clock3, FlaskConical, LocateFixed, MapPin, Plus, Send, ShieldAlert, Sparkles, Trash2, UserRound } from 'lucide-react';
+import { BookMarked, CalendarCheck, Calculator, Clock3, FlaskConical, Grid3x3, Hourglass, Lock, LocateFixed, MapPin, Orbit, Plus, Send, ShieldAlert, Sparkles, Trash2, UserRound } from 'lucide-react';
 import { Bar as RBar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useStore } from '../store/AppStore';
 import { useToast } from '../store/Toast';
@@ -10,16 +10,22 @@ import { currentHour, personalPlanets, PLANETS, ZODIAC, type Planet } from '../l
 import { calcOpts, placeOf } from '../lib/mytimes';
 import { CATEGORIES, CATEGORY, classify, dailyPlan, upcomingSacred, upcomingWindows, type CategoryId, type Intent } from '../lib/requests';
 import {
-  analyzeText, DEFAULT_ABJAD, elementRelation, nameCombos, OPTION_LABELS, RELATION_LABEL, SMALL_JUMMAL_DEFS, type AbjadOptions, type LetterElement
+  analyzeText, bast, DEFAULT_ABJAD, elementRelation, muwafaqat, nameCombos, OPTION_LABELS, RELATION_LABEL, SMALL_JUMMAL_DEFS, type AbjadOptions, type LetterElement
 } from '../lib/abjad';
+import TripleCard from '../components/TripleCard';
+import RamlTab from './RamlTab';
+import LibraryTab from './LibraryTab';
+import { HoursTab, SkyNowTab } from './SkyNowTab';
+import { currentSky, MANSIONS } from '../lib/sky';
+import { isLocked, revisePrediction } from '../lib/experiments';
 import { KIND_META, SOURCE, SOURCES, type InfoKind } from '../lib/sources';
 import { addDays, startOfWeek } from '../lib/dates';
 import { uid } from '../lib/crypto';
 import type { Experiment } from '../lib/types';
 
-type Tab = 'ask' | 'plan' | 'names' | 'log' | 'sources';
+type Tab = 'ask' | 'names' | 'sky' | 'hours' | 'raml' | 'plan' | 'log' | 'sources';
 const EL_NAME: Record<LetterElement, string> = { fire: 'ناري', air: 'هوائي', water: 'مائي', earth: 'ترابي' };
-const OUTCOME = { pending: 'لم يُقيَّم', yes: 'تحقق', partial: 'تحقق جزئياً', no: 'لم يتحقق' } as const;
+const OUTCOME = { pending: 'قيد الملاحظة', yes: 'تحقق', partial: 'تحقق جزئياً', no: 'لم يتحقق', unknown: 'لا يمكن التحقق' } as const;
 
 const fmtT = (ms: number, tz: number) => {
   const d = new Date(ms + tz * 3600000);
@@ -55,6 +61,7 @@ export default function Requests() {
   const [tab, setTab] = useState<Tab>('ask');
   const [prefill, setPrefill] = useState<Partial<Experiment> | null>(null);
   const [compatNames, setCompatNames] = useState<string[]>([]);
+  const [ramlQ, setRamlQ] = useState('');
   const place = placeOf(s);
 
   const locate = () => {
@@ -88,18 +95,24 @@ export default function Requests() {
       <ProfileBar />
 
       <Tabs value={tab} onChange={setTab} tabs={[
-        { id: 'ask', label: 'المساعد', icon: <Sparkles className="h-4 w-4" /> },
+        { id: 'ask', label: 'التحليل الشامل', icon: <Sparkles className="h-4 w-4" /> },
+        { id: 'names', label: 'الجفر', icon: <Calculator className="h-4 w-4" /> },
+        { id: 'sky', label: 'الهيئة الفلكية', icon: <Orbit className="h-4 w-4" /> },
+        { id: 'hours', label: 'الساعات', icon: <Hourglass className="h-4 w-4" /> },
+        { id: 'raml', label: 'لوحة الرمل', icon: <Grid3x3 className="h-4 w-4" /> },
         { id: 'plan', label: 'جدولي اليومي', icon: <CalendarCheck className="h-4 w-4" /> },
-        { id: 'names', label: 'الأسماء والتوافق', icon: <Calculator className="h-4 w-4" /> },
         { id: 'log', label: 'سجل التجارب', icon: <FlaskConical className="h-4 w-4" /> },
-        { id: 'sources', label: 'المصادر والتحقق', icon: <BookMarked className="h-4 w-4" /> }
+        { id: 'sources', label: 'المكتبة', icon: <BookMarked className="h-4 w-4" /> }
       ]} />
 
-      {tab === 'ask' && <Assistant onLog={(p) => { setPrefill(p); setTab('log'); }} onCompat={(n) => { setCompatNames(n); setTab('names'); }} onPlan={() => setTab('plan')} />}
+      {tab === 'ask' && <Assistant onLog={(p) => { setPrefill(p); setTab('log'); }} onCompat={(n) => { setCompatNames(n); setTab('names'); }} onPlan={() => setTab('plan')} onRaml={(q) => { setRamlQ(q); setTab('raml'); }} />}
+      {tab === 'sky' && <SkyNowTab />}
+      {tab === 'hours' && <HoursTab />}
+      {tab === 'raml' && <RamlTab question={ramlQ} />}
       {tab === 'plan' && <PlanTab />}
       {tab === 'names' && <NamesTab initialOthers={compatNames} />}
       {tab === 'log' && <LogTab prefill={prefill} onUsed={() => setPrefill(null)} />}
-      {tab === 'sources' && <SourcesTab />}
+      {tab === 'sources' && <><LibraryTab /><SourcesTab /></>}
 
       <p className="text-center text-[11px] leading-relaxed text-muted">
         الحسابات هنا ({place.name}) رياضية وفلكية قابلة للتحقق؛ أما ربطها بالأهداف فموروث رمزي لا يضمن نتيجة، ولا يكشف أفكار أحد، ولا يغني عن الطبيب أو الأخذ بالأسباب. لا توجد ساعة سيئة لعمل الخير.
@@ -124,13 +137,19 @@ function ProfileBar() {
   );
 }
 
-const EXAMPLES = ['أريد زيادة قوة حضوري اليوم', 'أريد القبول عند المسؤولين', 'أريد سرعة البديهة قبل الاجتماع', 'أريد أن أرتجل الشعر', 'أريد التخلص من الضيق وكثرة التفكير', 'أريد تفادي المشكلات اليوم', 'أريد تحسين صحتي الجنسية', 'ما الساعة الكوكبية الحالية؟', 'أريد دراسة التوافق مع شخص معين'];
+const EXAMPLES = ['أريد مالاً الآن', 'متى الوقت المناسب هذا الأسبوع للتجارة', 'أريد زيادة قوة حضوري اليوم', 'أريد القبول عند المسؤولين', 'أريد سرعة البديهة قبل الاجتماع', 'أريد أن أرتجل الشعر', 'أريد التخلص من الضيق وكثرة التفكير', 'أريد تفادي المشكلات اليوم', 'أريد تحسين صحتي الجنسية', 'ما الساعة الكوكبية الحالية؟', 'أريد دراسة التوافق مع شخص معين'];
 
 interface Msg { id: string; text: string; intent: Intent }
 
-function Assistant({ onLog, onCompat, onPlan }: { onLog: (p: Partial<Experiment>) => void; onCompat: (names: string[]) => void; onPlan: () => void }) {
+function Assistant({ onLog, onCompat, onPlan, onRaml }: { onLog: (p: Partial<Experiment>) => void; onCompat: (names: string[]) => void; onPlan: () => void; onRaml: (q: string) => void }) {
   const [text, setText] = useState('');
-  const [msgs, setMsgs] = useState<Msg[]>(() => { try { return JSON.parse(sessionStorage.getItem('mp-ask') ?? '[]'); } catch { return []; } });
+  const [msgs, setMsgs] = useState<Msg[]>(() => {
+    const pending = sessionStorage.getItem('mp-ask-pending');
+    let m: Msg[] = [];
+    try { m = JSON.parse(sessionStorage.getItem('mp-ask') ?? '[]'); } catch { /* */ }
+    if (pending) { sessionStorage.removeItem('mp-ask-pending'); m = [...m, { id: uid(), text: pending, intent: classify(pending) }]; }
+    return m;
+  });
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => { sessionStorage.setItem('mp-ask', JSON.stringify(msgs.slice(-10))); endRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [msgs]);
   const ask = (q: string) => {
@@ -156,7 +175,7 @@ function Assistant({ onLog, onCompat, onPlan }: { onLog: (p: Partial<Experiment>
       {msgs.map((m) => (
         <div key={m.id} className="space-y-2" data-testid="answer">
           <div className="mr-auto w-fit max-w-[90%] rounded-2xl rounded-tl-sm bg-gold/15 px-4 py-2 text-sm">{m.text}</div>
-          <Answer intent={m.intent} question={m.text} onLog={onLog} onCompat={onCompat} onPlan={onPlan} />
+          <Answer intent={m.intent} question={m.text} onLog={onLog} onCompat={onCompat} onPlan={onPlan} onRaml={onRaml} />
         </div>
       ))}
       {msgs.length > 0 && <button className="btn-ghost text-xs" onClick={() => setMsgs([])}>مسح المحادثة</button>}
@@ -191,7 +210,7 @@ function CurrentHourCard() {
   );
 }
 
-function Answer({ intent, question, onLog, onCompat, onPlan }: { intent: Intent; question: string; onLog: (p: Partial<Experiment>) => void; onCompat: (n: string[]) => void; onPlan: () => void }) {
+function Answer({ intent, question, onLog, onCompat, onPlan, onRaml }: { intent: Intent; question: string; onLog: (p: Partial<Experiment>) => void; onCompat: (n: string[]) => void; onPlan: () => void; onRaml: (q: string) => void }) {
   const { data, setSettings } = useStore();
   const toast = useToast();
   const s = data.settings;
@@ -200,7 +219,9 @@ function Answer({ intent, question, onLog, onCompat, onPlan }: { intent: Intent;
   const now = useNow(30000);
   const base = intent.when === 'tomorrow' ? (() => { const pn = placeNow(place, new Date(now)); return Date.parse(`${addDays(pn.iso, 1)}T00:00:00Z`) - place.tz * 3600000; })() : now;
   const cats = intent.categories.slice(0, 3);
-  const windows = useMemo(() => upcomingWindows(cats, place, s, Math.max(now, base), pp.list, 30), [cats.join(), place, s, now, base, pp.list.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const horizon = intent.when === 'week' ? 24 * 7 : 30;
+  const perCat = intent.when === 'week' ? 8 : 4;
+  const windows = useMemo(() => upcomingWindows(cats, place, s, Math.max(now, base), pp.list, horizon, intent.when === 'week'), [cats.join(), place, s, now, base, pp.list.join(), horizon]); // eslint-disable-line react-hooks/exhaustive-deps
   const sacred = useMemo(() => upcomingSacred(place, s, Math.max(now, base), 30), [place, s, now, base]);
 
   if (!intent.kinds.length) {
@@ -210,7 +231,9 @@ function Answer({ intent, question, onLog, onCompat, onPlan }: { intent: Intent;
 
   return (
     <div className="space-y-3">
-      {intent.kinds.includes('currentHour') && <CurrentHourCard />}
+      {intent.urgent && cats.length > 0 && <div className="rounded-xl border border-gold/30 bg-gold/5 p-2 text-[12px]" data-testid="answer-urgent">طلب عاجل: قُدّم ما يمكن فعله الآن — الساعة الجارية، وأقرب ساعة للباب، والخطوات العملية. لا يعد التطبيق بمبلغ ولا بموعد تحقق.</div>}
+      {(intent.kinds.includes('currentHour') || intent.urgent) && <CurrentHourCard />}
+      {cats[0] && <TripleCard cat={cats[0]} question={question} now={now} onRaml={() => onRaml(question)} />}
       {intent.kinds.includes('compat') && (
         <div className="card flex flex-wrap items-center justify-between gap-2 text-sm" data-testid="answer-compat">
           <span>دراسة التوافق الرمزي تتم في «الأسماء والتوافق»: أدخل الاسمين واختر قواعد الحساب، وسترى الخطوات حرفاً بحرف. {intent.names.length > 0 && <>الاسم المذكور: <b>{intent.names.join('، ')}</b>.</>}</span>
@@ -219,14 +242,16 @@ function Answer({ intent, question, onLog, onCompat, onPlan }: { intent: Intent;
       )}
       {cats.map((id) => {
         const c = CATEGORY[id];
-        const ws = windows.filter((w) => w.categories.includes(id)).slice(0, 4);
+        const ws = windows.filter((w) => w.categories.includes(id)).slice(0, perCat);
         return (
           <Card key={id} title={<span data-testid="answer-category">{c.icon} {c.title}</span>}>
             <div className="mb-2 flex flex-wrap items-center gap-1.5 text-sm"><span className="text-muted">الكواكب المنسوبة:</span>{c.planets.map((p) => <PlanetChip key={p} p={p} />)}</div>
             <p className="text-[12px] text-muted">{c.planetWhy} <span className={KIND_META.heritage.color}>[{KIND_META.heritage.label}]</span></p>
+            <p className="mt-1 text-[12px]"><span className="text-muted">أسماء حسنى مناسبة للمعنى:</span> {c.names.join('، ')} <span className="text-muted">— تُذكر بلا عدد مستخرج من الجُمَّل؛ العدد يُلتزم فيه بما ورد في النص فقط.</span></p>
+            <p className="text-[12px]"><span className="text-muted">بيوت الرمل المتعلقة:</span> {c.houses.map((h) => `البيت ${h}`).join('، ')}</p>
             <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
               <div>
-                <div className="mb-1 text-sm font-bold"><Clock3 className="ml-1 inline h-4 w-4 text-gold" />أقرب الساعات {intent.when === 'tomorrow' ? 'غداً' : ''}</div>
+                <div className="mb-1 text-sm font-bold"><Clock3 className="ml-1 inline h-4 w-4 text-gold" />{intent.when === 'week' ? 'ساعات الكوكب الأول في الأيام السبعة القادمة' : `أقرب الساعات ${intent.when === 'tomorrow' ? 'غداً' : ''}`}</div>
                 <ul className="space-y-1" data-testid="answer-windows">
                   {ws.map((w) => (
                     <li key={w.start} className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-[13px] ${w.personal ? 'border-gold/40 bg-gold/5' : 'border-line/15'}`}>
@@ -263,7 +288,16 @@ function Answer({ intent, question, onLog, onCompat, onPlan }: { intent: Intent;
       {cats.length > 0 && (
         <div className="flex flex-wrap gap-2">
           <button className="btn-gold" onClick={addGoals}><Plus className="ml-1 inline h-4 w-4" />أضف إلى جدولي اليومي</button>
-          <button className="btn-ghost" onClick={() => onLog({ request: question, categories: cats, chosenTime: windows[0] ? fmtT(windows[0].start, place.tz) : '', calc: windows[0] ? `ساعة ${PLANETS[windows[0].planet].name}${pp.reading ? ` · الاسم + الأم = ${pp.reading.total}` : ''}` : '' })}>
+          <button className="btn-ghost" onClick={() => {
+            const sky = currentSky(new Date(now), place);
+            const castQ = [...data.casts].sort((a, b) => b.at - a.at).find((c) => c.question === question.trim());
+            onLog({
+              request: question, categories: cats, chosenTime: windows[0] ? fmtT(windows[0].start, place.tz) : '', place: place.name,
+              calc: windows[0] ? `ساعة ${PLANETS[windows[0].planet].name}${pp.reading ? ` · الاسم + الأم = ${pp.reading.total}` : ''}` : '',
+              astro: `الطالع ${ZODIAC[sky.ascSign]} · القمر في ${MANSIONS[sky.moonMansion]} · راجع: ${sky.planets.filter((p) => p.retro).map((p) => PLANETS[p.id].name).join('، ') || 'لا شيء'}`,
+              raml: castQ?.mothers, ramlMethod: castQ?.method
+            });
+          }}>
             <FlaskConical className="ml-1 inline h-4 w-4" />سجّل تجربة
           </button>
         </div>
@@ -429,7 +463,37 @@ function NamesTab({ initialOthers }: { initialOthers: string[] }) {
           <p className="mt-2 rounded-xl border border-danger/30 bg-danger/5 p-2 text-[12px]"><ShieldAlert className="ml-1 inline h-4 w-4 text-danger" />هذه أرقام وحروف فقط: لا تدل على مشاعر الشخص الآخر ولا أفكاره ولا نواياه ولا احتمال تواصله معك.</p>
         </Card>
       )}
+      {first.trim() && <JafrExtras first={first} combos={combos} o={o} />}
     </div>
+  );
+}
+
+function JafrExtras({ first, combos, o }: { first: string; combos: ReturnType<typeof nameCombos>; o: AbjadOptions }) {
+  const b = bast(first, o);
+  const targets = combos.filter((c) => ['first', 'mother', 'both'].includes(c.id));
+  const [extra, setExtra] = useState('');
+  const n = Number(extra);
+  return (
+    <Card title="البسط والموافقات" icon={<Calculator className="h-5 w-5" />}>
+      <div className="text-sm font-bold">البسط الحرفي لـ«{first}»</div>
+      <div className="mt-1 flex flex-wrap gap-1.5" data-testid="bast">
+        {b.steps.map((x, i) => <span key={i} className="rounded-lg border border-line/15 px-2 py-1 text-center text-[12px]"><span className="block font-display text-lg">{x.char}</span>{x.spelled} = {x.value}</span>)}
+        <span className="self-center font-bold text-gold">المجموع {b.total}</span>
+      </div>
+      <p className="mt-1 text-[11px] text-muted">البسط: يُكتب اسم كل حرف (عين، لام، ياء…) ويُحسب بالجُمَّل. البسط العددي (تهجئة الأعداد) لا طريقة موحدة موثقة له، فلم يُضمَّن.</p>
+      <div className="mt-3 text-sm font-bold">موافقات تامة مع الأسماء الحسنى</div>
+      <ul className="mt-1 space-y-1 text-[13px]" data-testid="muwafaqat">
+        {targets.map((c) => {
+          const m = muwafaqat(c.total, undefined, o, 6);
+          return <li key={c.id}><b>{c.label}</b> ({c.total}): {m.length ? m.map((x) => `${x.names.join(' + ')}${x.kind === 'pair' ? ` (${x.values.join('+')})` : ''}`).join('، ') : 'لا موافقة تامة'}</li>;
+        })}
+        <li className="flex flex-wrap items-center gap-2">
+          <input aria-label="عدد للموافقة" inputMode="numeric" className="input w-28 py-1" placeholder="أي عدد" value={extra} onChange={(e) => setExtra(e.target.value.replace(/\D/g, ''))} />
+          {n > 0 && <span>{muwafaqat(n, undefined, o, 8).map((x) => x.names.join(' + ')).join('، ') || 'لا موافقة تامة'}</span>}
+        </li>
+      </ul>
+      <p className="mt-2 rounded-xl border border-gold/30 bg-gold/5 p-2 text-[12px]">قيمة الاسم العددية <b>ليست</b> عدد ذكره. الموافقة حساب رياضي صحيح، أما معناها فاجتهاد عند أهل الحروف لا نص فيه؛ وأعداد الأذكار تؤخذ من النص الوارد فقط.</p>
+    </Card>
   );
 }
 
@@ -440,11 +504,20 @@ function LogTab({ prefill, onUsed }: { prefill: Partial<Experiment> | null; onUs
   const [f, setF] = useState<Experiment>(() => ({ ...empty(), ...(prefill ?? {}) }));
   useEffect(() => { if (prefill) { setF({ ...empty(), ...prefill }); onUsed(); } }, [prefill]); // eslint-disable-line react-hooks/exhaustive-deps
   const list = [...data.experiments].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  const [reason, setReason] = useState('');
+  const stored = f.id ? data.experiments.find((x) => x.id === f.id) : undefined;
+  const locked = !!stored && isLocked(stored);
   const save = () => {
     if (!f.request.trim()) { toast({ kind: 'error', title: 'اكتب الطلب أولاً' }); return; }
-    update('experiments', (l) => (f.id ? l.map((x) => (x.id === f.id ? f : x)) : [...l, { ...f, id: uid(), createdAt: Date.now() }]));
-    toast({ kind: 'success', title: 'حُفظت التجربة' });
-    setF(empty());
+    let next: Experiment = { ...f, time: f.time || new Date().toTimeString().slice(0, 5) };
+    if (stored && locked && (stored.prediction ?? '') !== (f.prediction ?? '')) {
+      try { next = revisePrediction({ ...next, prediction: stored.prediction }, f.prediction ?? '', reason); } catch (e) { toast({ kind: 'error', title: (e as Error).message }); return; }
+    }
+    if (next.prediction?.trim() && !next.predictionLockedAt) next = { ...next, predictionLockedAt: Date.now() };
+    const seq = Math.max(0, ...data.experiments.map((x) => x.seq ?? 0)) + 1;
+    update('experiments', (l) => (f.id ? l.map((x) => (x.id === f.id ? next : x)) : [...l, { ...next, id: uid(), createdAt: Date.now(), seq }]));
+    toast({ kind: 'success', title: 'حُفظت التجربة', body: next.prediction ? 'التوقع مقفل: أي تعديل لاحق يُحفظ مع سببه.' : undefined });
+    setF(empty()); setReason('');
   };
   const counts = (Object.keys(OUTCOME) as (keyof typeof OUTCOME)[]).map((k) => ({ k, n: data.experiments.filter((e) => e.outcome === k).length }));
 
@@ -474,6 +547,17 @@ function LogTab({ prefill, onUsed }: { prefill: Partial<Experiment> | null; onUs
             <Field label="الموعد المختار"><input type="time" aria-label="الموعد المختار" className="input" value={f.chosenTime} onChange={(e) => setF({ ...f, chosenTime: e.target.value })} /></Field>
             <Field label="الطلب" className="col-span-2"><input aria-label="الطلب" className="input" value={f.request} onChange={(e) => setF({ ...f, request: e.target.value })} /></Field>
             <Field label="الحسابات المستخدمة" className="col-span-2"><input aria-label="الحسابات المستخدمة" className="input" value={f.calc} onChange={(e) => setF({ ...f, calc: e.target.value })} /></Field>
+            <Field label="المكان"><input aria-label="المكان" className="input" value={f.place ?? ''} onChange={(e) => setF({ ...f, place: e.target.value })} /></Field>
+            <Field label="مدة الملاحظة (أيام)"><input aria-label="مدة الملاحظة" type="number" min={1} className="input" value={f.observeDays ?? ''} onChange={(e) => setF({ ...f, observeDays: e.target.value ? +e.target.value : undefined })} /></Field>
+            {f.astro && <div className="col-span-2 text-[12px] text-muted">الهيئة عند التسجيل: {f.astro}</div>}
+            {f.raml?.length ? <div className="col-span-2 text-[12px] text-muted">أمهات الرمل: {f.raml.join(' · ')} ({f.ramlMethod === 'random' ? 'توليد رقمي' : f.ramlMethod})</div> : null}
+            <Field label={locked ? 'التوقع (مقفل)' : 'التوقع قبل النتيجة'} className="col-span-2">
+              <textarea aria-label="التوقع" className="input min-h-[50px]" value={f.prediction ?? ''} onChange={(e) => setF({ ...f, prediction: e.target.value })} placeholder="ماذا تتوقع أن يحدث؟ ومتى؟ اكتبه الآن قبل أن تعرف النتيجة" />
+            </Field>
+            {locked && (stored?.prediction ?? '') !== (f.prediction ?? '') && (
+              <Field label="سبب تعديل التوقع (يُحفظ في السجل)" className="col-span-2"><input aria-label="سبب التعديل" className="input" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+            )}
+            <Field label="الأفعال العملية المتخذة" className="col-span-2"><input aria-label="الأفعال العملية" className="input" value={f.actions ?? ''} onChange={(e) => setF({ ...f, actions: e.target.value })} /></Field>
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {CATEGORIES.map((c) => <button key={c.id} className={`chip ${f.categories.includes(c.id) ? 'border-gold/50 text-gold' : ''}`} onClick={() => setF({ ...f, categories: f.categories.includes(c.id) ? f.categories.filter((x) => x !== c.id) : [...f.categories, c.id] })}>{c.title}</button>)}
@@ -536,10 +620,14 @@ function LogTab({ prefill, onUsed }: { prefill: Partial<Experiment> | null; onUs
             {list.map((x) => (
               <li key={x.id} className="rounded-xl border border-line/15 px-3 py-2 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-bold">{x.request}</span>
+                  <span className="font-bold">{x.seq ? `#${x.seq} · ` : ''}{x.request}</span>
                   <span className={`chip ${x.outcome === 'yes' ? 'text-emerald' : x.outcome === 'no' ? 'text-danger' : x.outcome === 'partial' ? 'text-gold' : ''}`}>{OUTCOME[x.outcome]}</span>
                 </div>
                 <div className="text-[12px] text-muted">{x.date}{x.chosenTime && ` · ${x.chosenTime}`}{x.calc && ` · ${x.calc}`} · الحالة {x.moodBefore}{x.moodAfter !== null && ` ← ${x.moodAfter}`}</div>
+                {x.prediction && <div className="text-[12px]"><Lock className="ml-1 inline h-3 w-3 text-gold" />التوقع: {x.prediction}{x.predictionLockedAt && <span className="text-muted"> (قُفل {new Date(x.predictionLockedAt).toLocaleDateString('ar')})</span>}</div>}
+                {x.predictionHistory?.length ? <div className="text-[11px] text-muted">مراجعات التوقع: {x.predictionHistory.map((h) => `«${h.text}» ← (${h.reason})`).join('؛ ')}</div> : null}
+                {(x.place || x.observeDays || x.actions) && <div className="text-[11px] text-muted">{[x.place, x.observeDays && `ملاحظة ${x.observeDays} يوم`, x.actions && `الأفعال: ${x.actions}`].filter(Boolean).join(' · ')}</div>}
+                {x.astro && <div className="text-[11px] text-muted">{x.astro}</div>}
                 {x.events && <div className="text-[12px]">{x.events}</div>}
                 <div className="mt-1 flex gap-2">
                   <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setF(x)}>تعديل</button>

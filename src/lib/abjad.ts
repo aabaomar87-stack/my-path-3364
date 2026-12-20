@@ -164,3 +164,47 @@ export function elementRelation(a: LetterElement | null, b: LetterElement | null
   return 'mixed';
 }
 export const RELATION_LABEL = { same: 'طبع واحد', friendly: 'طبعان متآلفان', opposed: 'طبعان متضادان', mixed: 'طبعان مختلفان', unknown: 'لا يتحدد طبع غالب' } as const;
+
+// ———— البسط الحرفي: كتابة كل حرف باسمه ثم حسابه ————
+// أسماء الحروف كما تُكتب في الأغلب؛ ولبعضها صيغ أخرى (زاي/زاء، هاء/ها) تختلف بها النتيجة.
+export const LETTER_NAMES: Record<string, string> = {
+  'ا': 'ألف', 'ب': 'باء', 'ج': 'جيم', 'د': 'دال', 'ه': 'هاء', 'و': 'واو', 'ز': 'زاي', 'ح': 'حاء', 'ط': 'طاء', 'ي': 'ياء',
+  'ك': 'كاف', 'ل': 'لام', 'م': 'ميم', 'ن': 'نون', 'س': 'سين', 'ع': 'عين', 'ف': 'فاء', 'ص': 'صاد', 'ق': 'قاف',
+  'ر': 'راء', 'ش': 'شين', 'ت': 'تاء', 'ث': 'ثاء', 'خ': 'خاء', 'ذ': 'ذال', 'ض': 'ضاد', 'ظ': 'ظاء', 'غ': 'غين'
+};
+
+export interface BastStep { char: string; spelled: string; value: number }
+/** البسط الحرفي: يُستبدل كل حرف باسمه المكتوب، ويُحسب الاسم المكتوب بالجُمَّل */
+export function bast(text: string, opts: AbjadOptions = DEFAULT_ABJAD) {
+  const steps: BastStep[] = letterSteps(text, opts).map((l) => {
+    const spelled = LETTER_NAMES[l.base];
+    return { char: l.char, spelled, value: abjadValue(spelled, { ...opts, hamza: 'alef' }) };
+  });
+  return { steps, total: steps.reduce((a, s) => a + s.value, 0) };
+}
+
+// ———— الأسماء الحسنى (رواية الترمذي، دون «ال» وبلا الأسماء المركبة) ————
+export const DIVINE_NAMES = [
+  'رحمن', 'رحيم', 'ملك', 'قدوس', 'سلام', 'مؤمن', 'مهيمن', 'عزيز', 'جبار', 'متكبر', 'خالق', 'بارئ', 'مصور', 'غفار', 'قهار', 'وهاب', 'رزاق', 'فتاح', 'عليم',
+  'قابض', 'باسط', 'خافض', 'رافع', 'معز', 'مذل', 'سميع', 'بصير', 'حكم', 'عدل', 'لطيف', 'خبير', 'حليم', 'عظيم', 'غفور', 'شكور', 'علي', 'كبير', 'حفيظ',
+  'مقيت', 'حسيب', 'جليل', 'كريم', 'رقيب', 'مجيب', 'واسع', 'حكيم', 'ودود', 'مجيد', 'باعث', 'شهيد', 'حق', 'وكيل', 'قوي', 'متين', 'ولي', 'حميد', 'محصي',
+  'مبدئ', 'معيد', 'محيي', 'مميت', 'حي', 'قيوم', 'واجد', 'ماجد', 'واحد', 'صمد', 'قادر', 'مقتدر', 'مقدم', 'مؤخر', 'أول', 'آخر', 'ظاهر', 'باطن', 'والي',
+  'متعالي', 'بر', 'تواب', 'منتقم', 'عفو', 'رؤوف', 'مقسط', 'جامع', 'غني', 'مغني', 'مانع', 'ضار', 'نافع', 'نور', 'هادي', 'بديع', 'باقي', 'وارث', 'رشيد', 'صبور'
+];
+
+export interface Muwafaqa { kind: 'equal' | 'pair'; names: string[]; values: number[]; total: number }
+/**
+ * الموافقات العددية التامة: الأسماء التي تساوي قيمتها العدد المطلوب تماماً، أو اسمان مجموعهما يساويه.
+ * حساب رياضي بحت؛ أما معنى الموافقة فاجتهاد عند أهل الحروف.
+ */
+export function muwafaqat(target: number, pool: string[] = DIVINE_NAMES, opts: AbjadOptions = DEFAULT_ABJAD, maxPairs = 12): Muwafaqa[] {
+  const vals = pool.map((n) => ({ n, v: abjadValue(n, opts) }));
+  const out: Muwafaqa[] = vals.filter((x) => x.v === target).map((x) => ({ kind: 'equal', names: [x.n], values: [x.v], total: x.v }));
+  let pairs = 0;
+  for (let i = 0; i < vals.length && pairs < maxPairs; i++) {
+    for (let j = i + 1; j < vals.length && pairs < maxPairs; j++) {
+      if (vals[i].v + vals[j].v === target) { out.push({ kind: 'pair', names: [vals[i].n, vals[j].n], values: [vals[i].v, vals[j].v], total: target }); pairs++; }
+    }
+  }
+  return out;
+}

@@ -7,7 +7,7 @@ import { absTime, type Place } from './solar';
 import { calcOpts, dayMoments } from './mytimes';
 import type { Settings } from './types';
 
-export type CategoryId = 'love' | 'intimacy' | 'status' | 'presence' | 'mind' | 'poetry' | 'wellbeing' | 'protection';
+export type CategoryId = 'wealth' | 'love' | 'intimacy' | 'status' | 'presence' | 'mind' | 'poetry' | 'wellbeing' | 'protection';
 
 export interface Dua { text: string; source: string }
 export interface Category {
@@ -22,14 +22,29 @@ export interface Category {
   practice: string[]; // إرشادات عملية مثبتة أو معقولة
   caution?: string;
   sourceIds: string[];
+  houses: number[]; // بيوت الرمل المرتبطة (الأول هو الأساسي)
+  names: string[]; // أسماء حسنى مناسبة بالمعنى اللغوي (لا بعدد)
 }
 
 export const CATEGORIES: Category[] = [
   {
-    id: 'love', title: 'القبول والمحبة والعلاقات', icon: '♀', planets: ['venus', 'moon'],
+    id: 'wealth', title: 'الرزق والمال', icon: '♃', planets: ['jupiter', 'sun'], houses: [2, 10, 11], names: ['رزاق', 'وهاب', 'فتاح', 'غني', 'مغني', 'باسط', 'كريم'],
+    planetWhy: 'المشتري عند أهل الأحكام «السعد الأكبر» ودليل الرزق والغنى، والشمس دليل أهل السلطان والعطايا.',
+    goals: ['رزق عاجل', 'تيسير معاملة مالية', 'سداد دين', 'زيادة الدخل', 'البركة في المال'],
+    keywords: ['مال', 'مالا', 'فلوس', 'رزق', 'رزقي', 'دخل', 'راتب', 'غني', 'غنى', 'دين', 'ديون', 'تجاره', 'ربح', 'بيع', 'معامله', 'فقر'],
+    duas: [
+      { text: 'اللهم اكفني بحلالك عن حرامك، وأغنني بفضلك عمّن سواك', source: 'الترمذي' },
+      { text: 'اللهم إني أسألك علماً نافعاً، ورزقاً طيباً، وعملاً متقبلاً', source: 'ابن ماجه — بعد صلاة الصبح' }
+    ],
+    practice: ['اكتب دخلك ومصروفك هذا الشهر في «السجل المالي» وحدّد بنداً واحداً تخفّضه', 'اطلب حقوقك المتأخرة عند الناس بلطف ووضوح', 'بِع ما لا تحتاجه من أغراض', 'خصّص ساعة أسبوعياً لمصدر دخل إضافي أو مهارة تُطلب', '«من سرّه أن يُبسط له في رزقه… فليصل رحمه» (البخاري ومسلم)'],
+    caution: 'لا تحدد هذه الحسابات مبلغاً ولا مصدراً ولا موعداً للمال. احذر من يعدك بـ«كنز» أو «فتح رزق» مقابل مال.',
+    sourceIds: ['abumashar', 'biruni', 'qabisi']
+  },
+  {
+    id: 'love', houses: [7, 1], names: ['ودود', 'لطيف', 'رؤوف', 'جامع'], title: 'القبول والمحبة والعلاقات', icon: '♀', planets: ['venus', 'moon'],
     planetWhy: 'تنسب كتب الأحكام المحبة والزينة والألفة إلى الزهرة، والأنس والتقارب إلى القمر.',
     goals: ['القبول العام بين الناس', 'المودة الزوجية', 'تحسين تواصلي مع الآخرين', 'تيسير الصلح', 'دراسة التوافق الرمزي بين اسمين', 'الجاذبية بحسن المظهر والخلق'],
-    keywords: ['محبه', 'حب', 'قبول', 'جاذبيه', 'جذب', 'مودة', 'موده', 'زوج', 'زوجتي', 'زواج', 'صلح', 'خصام', 'توافق', 'علاقه', 'علاقات', 'تواصل', 'نساء', 'امراه', 'الفه'],
+    keywords: ['محبه', 'حب', 'قبول', 'جاذبيه', 'جذب', 'مودة', 'موده', 'زوج', 'زوجتي', 'زواج', 'زوجيه', 'صلح', 'خصام', 'توافق', 'علاقه', 'علاقات', 'تواصل', 'نساء', 'امراه', 'الفه'],
     duas: [
       { text: 'اللهم ألِّف بين قلوبنا، وأصلح ذات بيننا، واهدنا سُبُل السلام', source: 'أبو داود' },
       { text: '﴿رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا﴾', source: 'الفرقان: 74' }
@@ -39,7 +54,7 @@ export const CATEGORIES: Category[] = [
     sourceIds: ['abumashar', 'biruni', 'ghaya']
   },
   {
-    id: 'intimacy', title: 'الصحة الجنسية والحيوية', icon: '♂', planets: ['venus', 'mars'],
+    id: 'intimacy', houses: [5, 7], names: ['قوي', 'حي', 'لطيف'], title: 'الصحة الجنسية والحيوية', icon: '♂', planets: ['venus', 'mars'],
     planetWhy: 'ينسب الموروث الشهوة والمتعة إلى الزهرة، والقوة والحرارة إلى المريخ.',
     goals: ['الرغبة والحيوية', 'قوة الانتصاب', 'إطالة المدة', 'النشاط والقدرة على التكرار', 'المودة المتبادلة بين الزوجين', 'تقليل التوتر أثناء العلاقة'],
     keywords: ['جنس', 'جنسيه', 'جماع', 'انتصاب', 'رغبه', 'شهوه', 'قدره جنسيه', 'سرعه القذف', 'قذف', 'مده', 'حيويه', 'فحوله', 'باه', 'الباه'],
@@ -58,10 +73,10 @@ export const CATEGORIES: Category[] = [
     sourceIds: ['abumashar', 'med-ed', 'med-pe']
   },
   {
-    id: 'status', title: 'أصحاب المقام والمسؤولون', icon: '☉', planets: ['sun', 'jupiter'],
+    id: 'status', houses: [10, 11], names: ['عزيز', 'رافع', 'معز', 'جليل', 'مجيد'], title: 'أصحاب المقام والمسؤولون', icon: '☉', planets: ['sun', 'jupiter'],
     planetWhy: 'الشمس عندهم دليل الملوك والرؤساء، والمشتري دليل القضاة والأشراف والتكريم.',
     goals: ['القبول عند كبار المسؤولين', 'قوة الحضور أمام أصحاب المقام', 'تيسير المقابلات واللقاءات', 'الهيبة والسمعة الطيبة', 'تيسير الحوائج والترقيات', 'صلة معارف الوالد وأصدقائه'],
-    keywords: ['ملك', 'ملوك', 'سلطان', 'مسؤول', 'مسؤولين', 'المسؤولين', 'مدير', 'وزير', 'مقابله', 'لقاء', 'ترقيه', 'حاجه', 'جاه', 'مقام', 'واسطه', 'هيبه', 'سمعه', 'الوالد', 'ابي', 'والدي'],
+    keywords: ['ملك', 'ملوك', 'سلطان', 'مسؤول', 'مسؤولين', 'المسؤولين', 'مدير', 'وزير', 'مقابله', 'لقاء', 'ترقيه', 'حاجه', 'جاه', 'مقام', 'واسطه', 'هيبه', 'سمعه', 'الوالد', 'ابي', 'والدي', 'وجاهه', 'معامله', 'تيسير'],
     duas: [
       { text: '﴿رَبِّ اشْرَحْ لِي صَدْرِي﴾ ﴿وَيَسِّرْ لِي أَمْرِي﴾ ﴿وَاحْلُلْ عُقْدَةً مِّن لِّسَانِي﴾ ﴿يَفْقَهُوا قَوْلِي﴾', source: 'طه: 25–28' },
       { text: 'اللهم لا سهل إلا ما جعلته سهلاً، وأنت تجعل الحَزْن إذا شئت سهلاً', source: 'ابن حبان' }
@@ -71,7 +86,7 @@ export const CATEGORIES: Category[] = [
     sourceIds: ['abumashar', 'biruni']
   },
   {
-    id: 'presence', title: 'قوة الشخصية والحضور', icon: '☉', planets: ['sun', 'mars', 'mercury'],
+    id: 'presence', houses: [1, 10], names: ['عزيز', 'قوي', 'متين', 'جليل'], title: 'قوة الشخصية والحضور', icon: '☉', planets: ['sun', 'mars', 'mercury'],
     planetWhy: 'الشمس للرياسة والهيبة، والمريخ للإقدام، وعطارد للبيان والحجة.',
     goals: ['الثقة بالنفس', 'الهيبة والوقار', 'الفصاحة والإقناع', 'سرعة الرد في الاجتماعات', 'حسن التصرف في المواقف المفاجئة'],
     keywords: ['شخصيه', 'حضور', 'حضوري', 'ثقه', 'كاريزما', 'هيبه', 'وقار', 'اقناع', 'فصاحه', 'اجتماع', 'الاجتماع', 'رد', 'موقف'],
@@ -80,10 +95,10 @@ export const CATEGORIES: Category[] = [
     sourceIds: ['abumashar']
   },
   {
-    id: 'mind', title: 'الذكاء وسرعة البديهة', icon: '☿', planets: ['mercury', 'jupiter'],
+    id: 'mind', houses: [9, 3], names: ['عليم', 'حكيم', 'خبير', 'رشيد', 'فتاح'], title: 'الذكاء وسرعة البديهة', icon: '☿', planets: ['mercury', 'jupiter'],
     planetWhy: 'عطارد عندهم دليل العقل والكتابة والحساب، والمشتري دليل الحكمة والعلم.',
     goals: ['سرعة البديهة', 'قوة الذاكرة', 'التركيز', 'سرعة الاستيعاب', 'التفكير التحليلي واتخاذ القرار', 'صفاء الذهن'],
-    keywords: ['ذكاء', 'بديهه', 'بديهتي', 'ذاكره', 'حفظ', 'تركيز', 'استيعاب', 'فهم', 'تعلم', 'دراسه', 'قرار', 'ذهن', 'تفكير', 'امتحان'],
+    keywords: ['ذكاء', 'بديهه', 'بديهتي', 'ذاكره', 'حفظ', 'تركيز', 'استيعاب', 'فهم', 'تعلم', 'دراسه', 'قرار', 'ذهن', 'تفكير', 'امتحان', 'نجاح', 'الدراسه', 'بلاغه', 'فصاحه'],
     duas: [
       { text: '﴿رَّبِّ زِدْنِي عِلْمًا﴾', source: 'طه: 114' },
       { text: 'اللهم انفعني بما علّمتني، وعلّمني ما ينفعني، وزدني علماً', source: 'الترمذي وابن ماجه' }
@@ -92,7 +107,7 @@ export const CATEGORIES: Category[] = [
     sourceIds: ['abumashar', 'biruni']
   },
   {
-    id: 'poetry', title: 'الشعر والإبداع', icon: '♀', planets: ['venus', 'mercury'],
+    id: 'poetry', houses: [3, 5], names: ['بديع', 'نور', 'لطيف'], title: 'الشعر والإبداع', icon: '♀', planets: ['venus', 'mercury'],
     planetWhy: 'تنسب الكتب الشعر والغناء والطرب إلى الزهرة، والكلام والبيان إلى عطارد.',
     goals: ['الشعر الفصيح', 'الشعر النبطي', 'الشعر الشعبي الظفاري', 'الارتجال وسرعة الرد الشعري', 'المدح والفخر والغزل', 'الخيال والإبداع'],
     keywords: ['شعر', 'شاعر', 'قصيده', 'قصيد', 'نبطي', 'ارتجال', 'ارتجل', 'مطارحه', 'غزل', 'مدح', 'فخر', 'ابداع', 'خيال', 'كتابه'],
@@ -104,7 +119,7 @@ export const CATEGORIES: Category[] = [
     sourceIds: ['abumashar', 'biruni']
   },
   {
-    id: 'wellbeing', title: 'الراحة النفسية والصحة', icon: '♃', planets: ['jupiter', 'venus', 'sun'],
+    id: 'wellbeing', houses: [1, 6], names: ['سلام', 'لطيف', 'رؤوف', 'حي', 'قيوم'], title: 'الراحة النفسية والصحة', icon: '♃', planets: ['jupiter', 'venus', 'sun'],
     planetWhy: 'المشتري عندهم دليل السرور والفرج، والزهرة للانشراح، والشمس للحياة والقوة.',
     goals: ['الراحة النفسية', 'التخلص من الضيق', 'تقليل كثرة التفكير', 'التفاؤل والإقبال على الحياة', 'الطاقة والنشاط', 'الصحة العامة'],
     keywords: ['ضيق', 'هم', 'غم', 'حزن', 'قلق', 'توتر', 'تفكير', 'التفكير', 'نفسيه', 'راحه', 'سعاده', 'تفاؤل', 'طاقه', 'نشاط', 'صحه', 'اكتئاب', 'نوم'],
@@ -116,10 +131,10 @@ export const CATEGORIES: Category[] = [
     sourceIds: ['abumashar', 'med-mood']
   },
   {
-    id: 'protection', title: 'الحفظ وتفادي المشكلات', icon: '♄', planets: ['saturn', 'jupiter'],
+    id: 'protection', houses: [7, 12], names: ['حفيظ', 'مهيمن', 'وكيل', 'حسيب', 'مانع'], title: 'الحفظ وتفادي المشكلات', icon: '♄', planets: ['saturn', 'jupiter'],
     planetWhy: 'زحل عندهم دليل الصبر والتأني والثبات، والمشتري دليل الصلاح والسلامة.',
     goals: ['تفادي الخلافات', 'تقليل سوء التفاهم', 'مشكلات العمل', 'المشكلات العائلية', 'حسن التصرف في المواقف الصعبة', 'الاستقرار والطمأنينة'],
-    keywords: ['مشكله', 'مشكلات', 'المشكلات', 'خلاف', 'خلافات', 'سوء فهم', 'تفادي', 'حفظ', 'حمايه', 'تحصين', 'سلامه', 'ظلم', 'عداوه', 'حسد', 'استقرار'],
+    keywords: ['مشكله', 'مشكلات', 'المشكلات', 'خلاف', 'خلافات', 'سوء فهم', 'تفادي', 'حفظ', 'حمايه', 'تحصين', 'سلامه', 'ظلم', 'عداوه', 'حسد', 'استقرار', 'نزاع', 'نزاعات'],
     duas: [
       { text: 'بسم الله الذي لا يضرّ مع اسمه شيء في الأرض ولا في السماء، وهو السميع العليم', source: 'أبو داود والترمذي' },
       { text: 'اللهم إني أعوذ بك أن أَضِلّ أو أُضَلّ، أو أَزِلّ أو أُزَلّ، أو أَظلِم أو أُظلَم، أو أَجهَل أو يُجهَل عليّ', source: 'أبو داود والترمذي' }
@@ -137,8 +152,8 @@ export function normalizeAr(s: string) {
   return s.replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').toLowerCase();
 }
 
-export type IntentKind = 'category' | 'currentHour' | 'compat';
-export interface Intent { kinds: IntentKind[]; categories: CategoryId[]; when: 'today' | 'tomorrow'; names: string[] }
+export type IntentKind = 'category' | 'currentHour' | 'compat' | 'timing';
+export interface Intent { kinds: IntentKind[]; categories: CategoryId[]; when: 'today' | 'tomorrow' | 'week'; urgent: boolean; names: string[] }
 
 /** فهم الطلب المكتوب: يحدّد الأبواب (قد تكون أكثر من باب) ونوع الطلب والوقت */
 export function classify(text: string): Intent {
@@ -161,8 +176,10 @@ export function classify(text: string): Intent {
   }
   const categories = scored.map((x) => x.id);
   if (categories.length) kinds.unshift('category');
-  const when = /بكره|بكرا|غدا|الغد|غداً/.test(t) ? 'tomorrow' : 'today';
-  return { kinds, categories, when, names };
+  if (/توقيت|موعد|متى|الوقت المناسب|اختيار وقت|خطوه/.test(t)) kinds.push('timing');
+  const when = /بكره|بكرا|غدا|الغد/.test(t) ? 'tomorrow' : /اسبوع|الاسبوع|الايام القادمه/.test(t) || kinds.includes('timing') ? 'week' : 'today';
+  const urgent = /الان|حالا|فورا|عاجل|بسرعه|ضروري/.test(t);
+  return { kinds, categories, when, urgent, names };
 }
 
 export interface Window { planet: Planet; start: number; end: number; isDay: boolean; categories: CategoryId[]; personal: boolean }
@@ -236,3 +253,23 @@ export function planForDate(date: string, cats: CategoryId[], place: Place, s: S
 
 export const planetName = (p: Planet) => PLANETS[p].name;
 export { CHALDEAN };
+
+export interface AbsHour { planet: Planet; start: number; end: number; isDay: boolean; dayRuler: Planet; index: number }
+/** كل الساعات الكوكبية بطوابع مطلقة من الساعة الجارية حتى `hours` ساعة قادمة */
+export function hoursAhead(place: Place, s: Settings, now: number, hours = 24): AbsHour[] {
+  const local = new Date(now + place.tz * 3600000);
+  const cur = currentHour(local.toISOString().slice(0, 10), local.getUTCHours() * 60 + local.getUTCMinutes(), place, calcOpts(s));
+  const out: AbsHour[] = [];
+  const days = Math.ceil(hours / 24) + 1;
+  for (let k = 0; k <= days; k++) {
+    const d = addDays(cur.pd.date, k);
+    const pd = planetaryDay(d, place, calcOpts(s));
+    for (const h of pd.hours) {
+      const start = absTime(d, h.start, place.tz);
+      const end = absTime(d, h.end, place.tz);
+      if (end <= now || start > now + hours * 3600000) continue;
+      out.push({ planet: h.planet, start, end, isDay: h.isDay, dayRuler: pd.ruler, index: h.index });
+    }
+  }
+  return out;
+}
