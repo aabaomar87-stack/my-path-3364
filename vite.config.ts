@@ -2,11 +2,17 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { pbkdf2Sync, randomBytes } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 
-// مفتاح الوصول: يُمرَّر عند البناء (ACCESS_KEY=...) ولا يُكتب في الملفات؛ تُحفظ بصمته فقط (PBKDF2-SHA256)
+// مفتاح الوصول: يُمرَّر عند البناء (ACCESS_KEY=...) ولا يُكتب في الملفات؛ تُحفظ بصمته فقط (PBKDF2-SHA256).
+// بديل: access-gate.json يحوي البصمة والملح فقط (وهي نفسها تظهر علناً في ملفات الموقع المنشور).
 function accessGate() {
   const key = process.env.ACCESS_KEY;
-  if (!key) return null;
+  if (!key) {
+    if (!existsSync('access-gate.json')) return null;
+    const g = JSON.parse(readFileSync('access-gate.json', 'utf8'));
+    return { hash: String(g.hash), salt: String(g.salt) };
+  }
   const salt = randomBytes(16);
   const hash = pbkdf2Sync(key.trim().toUpperCase(), salt, 210000, 32, 'sha256');
   return { hash: hash.toString('base64'), salt: salt.toString('base64') };

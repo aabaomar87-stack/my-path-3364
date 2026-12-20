@@ -23,20 +23,29 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Require ACCESS_KEY secret (never publish without the access gate)
+      - name: Require the access gate (never publish without it)
         env:
           ACCESS_KEY: ${{ secrets.ACCESS_KEY }}
         run: |
-          if [ -z "$ACCESS_KEY" ]; then
-            echo "::error::Add the ACCESS_KEY repository secret before deploying."
+          if [ -z "$ACCESS_KEY" ] && [ ! -s access-gate.json ]; then
+            echo "::error::Add the ACCESS_KEY secret or commit access-gate.json."
             exit 1
           fi
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - run: npm ci
       - run: npm test
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
           ACCESS_KEY: ${{ secrets.ACCESS_KEY }}
+      - name: Verify the gate is in the build
+        run: |
+          if [ -s access-gate.json ] && [ -z "${{ secrets.ACCESS_KEY }}" ]; then
+            SALT=$(node -p "require('./access-gate.json').salt")
+            grep -rqF "$SALT" dist/assets || { echo "::error::access gate missing from build"; exit 1; }
+          fi
       - run: cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v3
         with:
