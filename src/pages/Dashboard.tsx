@@ -13,6 +13,7 @@ import type { GoalCategory } from '../lib/types';
 import { calcOpts, dayMoments, placeOf } from '../lib/mytimes';
 import { currentHour, personalPlanets, PLANETS } from '../lib/jafr';
 import { hm, placeNow } from '../lib/solar';
+import { CATEGORY, dailyPlan, type CategoryId } from '../lib/requests';
 
 function ProfileCard() {
   const { data, setSettings } = useStore();
@@ -48,8 +49,33 @@ function NowStrip({ go }: { go: (r: RouteId) => void }) {
         <div className="text-[11px] text-muted">أوقاتي · {place.name} · حتى {hm(cur.hour.end - cur.offset)}</div>
         <div className="font-bold">ساعة {P.name}{mine && <span className="chip mr-2 border-gold/40 text-gold">ساعتك</span>}</div>
         <div className="truncate text-xs text-emerald">{P.practical}</div>
+        <div className="text-[11px] text-muted" data-testid="hour-left">تتبقى {Math.max(1, Math.round(cur.minutesLeft))} دقيقة{cur.next ? ` ثم ساعة ${PLANETS[cur.next.planet].name}` : ''}</div>
       </div>
       {next && <div className="text-left"><div className="text-[11px] text-muted">القادم</div><div className="font-bold">{next.title}</div><div className="font-display text-gold" dir="ltr">{hm(next.start)}</div></div>}
+    </button>
+  );
+}
+
+function TodayRequests({ go }: { go: (r: RouteId) => void }) {
+  const { data } = useStore();
+  const s = data.settings;
+  const goals = s.requests.goals as CategoryId[];
+  if (!goals.length) return null;
+  const place = placeOf(s);
+  const mine = personalPlanets(s.myTimes.profileName, s.myTimes.profileMother, s.birthDate, s.myTimes.abjad).list;
+  const plan = dailyPlan(goals, place, s, Date.now(), mine).slice(0, 4);
+  const t = (ms: number) => { const d = new Date(ms + place.tz * 3600000); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+  return (
+    <button onClick={() => go('requests')} data-testid="today-requests" className="card w-full text-right transition hover:border-gold/40">
+      <div className="mb-2 flex items-center gap-2 text-sm font-bold"><Sparkles className="h-4 w-4 text-gold" />طلباتي اليوم</div>
+      <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        {plan.map((w) => (
+          <li key={w.start} className="flex items-center justify-between gap-2 rounded-xl border border-line/15 px-3 py-1.5 text-[13px]">
+            <span><span style={{ color: PLANETS[w.planet].color }}>{PLANETS[w.planet].glyph} {PLANETS[w.planet].name}</span> <span className="text-[11px] text-muted">{w.categories.map((c) => CATEGORY[c].title.split(' ')[0]).join('، ')}</span></span>
+            <span dir="ltr" className="font-display text-gold">{t(w.start)}</span>
+          </li>
+        ))}
+      </ul>
     </button>
   );
 }
@@ -139,6 +165,7 @@ export default function Dashboard({ go }: { go: (r: RouteId) => void }) {
       <NumberTiles onSelect={(k) => go(k)} />
 
       <NowStrip go={go} />
+      <TodayRequests go={go} />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card title="إنجاز اليوم" icon={<TrendingUp className="h-5 w-5" />}>

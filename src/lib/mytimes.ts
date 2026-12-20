@@ -4,6 +4,7 @@ import { absTime, dayTimes, PLACES, type Place } from './solar';
 import { DAY_RULER, PLANETS, personalPlanets, planetaryDay } from './jafr';
 import type { Settings } from './types';
 import { birthChart, mansionVisits, MANSIONS } from './sky';
+import { CATEGORY, planForDate, type CategoryId } from './requests';
 
 /** مكان الميلاد */
 export function birthPlaceOf(s: Settings): Place {
@@ -97,6 +98,12 @@ export function notifyEvents(date: string, s: Settings): TimeEvent[] {
       for (const v of mansionStartsOn(date, idx, place.tz)) {
         out.push({ key: `mt-${date}-mansion`, at: v.start.getTime(), title: `أوقاتي · القمر في ${MANSIONS[idx]}`, body: 'عاد القمر إلى منزلة ميلادك (تقريباً يوماً كاملاً) — وقت مناسب لمراجعة شهرية لأهدافك.' });
       }
+    }
+  }
+  const rq = s.requests;
+  if (rq?.remind && rq.goals.length) {
+    for (const w of planForDate(date, rq.goals as CategoryId[], place, s)) {
+      out.push({ key: `mt-${date}-req-${w.planet}`, at: w.at - rq.before * 60000, title: `طلباتي · ساعة ${PLANETS[w.planet].name} بعد ${rq.before} د`, body: w.categories.map((c) => CATEGORY[c].title).join('، ') });
     }
   }
   return out;

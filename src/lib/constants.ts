@@ -141,10 +141,12 @@ export function defaultSettings(): Settings {
       abjad: 'mashriqi',
       profileName: '',
       profileMother: '',
+      profileFather: '',
       birthTime: '',
       birthPlaceId: 'salalah',
       notify: { fajr: false, zawal: true, lastThird: true, fridayLastHour: true, personalHours: true, mansion: true }
-    }
+    },
+    requests: { goals: [], remind: false, before: 10 }
   };
 }
 
@@ -152,6 +154,6 @@ export function emptyData(): AppData {
   return {
     settings: defaultSettings(),
     growth: [], sessions: [], ratings: [], goals: [], tasks: [], reviews: [],
-    finance: [], savingGoals: [], logs: [], events: [], cycles: [], adhkar: []
+    finance: [], savingGoals: [], logs: [], events: [], cycles: [], adhkar: [], experiments: []
   };
 }

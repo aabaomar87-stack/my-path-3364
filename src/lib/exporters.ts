@@ -30,7 +30,7 @@ export function toCSV(rows: Record<string, unknown>[], headers?: { key: string; 
   return '\uFEFF' + lines.join('\r\n'); // BOM لدعم العربية في Excel
 }
 
-export type CsvDataset = 'finance' | 'ratings' | 'goals' | 'tasks' | 'sessions' | 'logs' | 'events' | 'reviews' | 'cycles';
+export type CsvDataset = 'finance' | 'ratings' | 'goals' | 'tasks' | 'sessions' | 'logs' | 'events' | 'reviews' | 'cycles' | 'experiments';
 
 export const CSV_DATASETS: { id: CsvDataset; label: string }[] = [
   { id: 'finance', label: 'الدخل والمصروفات والادخار' },
@@ -41,11 +41,20 @@ export const CSV_DATASETS: { id: CsvDataset; label: string }[] = [
   { id: 'reviews', label: 'المراجعات اليومية' },
   { id: 'logs', label: 'السجل الشخصي والقرارات' },
   { id: 'events', label: 'مواعيد التقويم' },
-  { id: 'cycles', label: 'سجل دورات 33 يوماً' }
+  { id: 'cycles', label: 'سجل دورات 33 يوماً' },
+  { id: 'experiments', label: 'سجل تجارب «طلباتي»' }
 ];
 
 export function datasetCSV(data: AppData, id: CsvDataset): string {
   switch (id) {
+    case 'experiments': {
+      const O = { pending: 'لم يُقيَّم', yes: 'تحقق', partial: 'تحقق جزئياً', no: 'لم يتحقق' } as const;
+      return toCSV(data.experiments.map((x) => ({ ...x, outcome: O[x.outcome], categories: x.categories.join(' / '), moodAfter: x.moodAfter ?? '' })), [
+        { key: 'date', label: 'التاريخ' }, { key: 'chosenTime', label: 'الموعد' }, { key: 'request', label: 'الطلب' }, { key: 'categories', label: 'الأبواب' },
+        { key: 'calc', label: 'الحسابات' }, { key: 'moodBefore', label: 'الحالة قبل' }, { key: 'moodAfter', label: 'الحالة بعد' },
+        { key: 'outcome', label: 'النتيجة' }, { key: 'events', label: 'ما حدث' }, { key: 'notes', label: 'ملاحظات' }
+      ]);
+    }
     case 'finance':
       return toCSV(data.finance.map((f) => ({ ...f, type: f.type === 'income' ? 'دخل' : f.type === 'expense' ? 'مصروف' : 'ادخار', goal: data.savingGoals.find((g) => g.id === f.savingGoalId)?.title ?? '' })), [
         { key: 'date', label: 'التاريخ' }, { key: 'type', label: 'النوع' }, { key: 'category', label: 'الفئة' },

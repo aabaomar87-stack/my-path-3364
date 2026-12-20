@@ -29,6 +29,13 @@ export interface Settings {
   meditationMinutes: number;
   onboarded: boolean;
   myTimes: MyTimesSettings;
+  requests: RequestSettings;
+}
+
+export interface RequestSettings {
+  goals: string[]; // أبواب الجدول اليومي (CategoryId)
+  remind: boolean;
+  before: number; // دقائق قبل الموعد
 }
 
 export interface MyTimesSettings {
@@ -39,6 +46,7 @@ export interface MyTimesSettings {
   abjad: 'mashriqi' | 'maghribi';
   profileName: string;
   profileMother: string;
+  profileFather: string;
   birthTime: string; // HH:MM بالتوقيت المحلي لمكان الميلاد ('' = غير معروف)
   birthPlaceId: string; // مدينة الميلاد من قائمة المدن
   notify: { fajr: boolean; zawal: boolean; lastThird: boolean; fridayLastHour: boolean; personalHours: boolean; mansion: boolean };
@@ -205,6 +213,23 @@ export interface AppData {
   events: CalendarEvent[];
   cycles: Cycle[];
   adhkar: AdhkarDay[];
+  experiments: Experiment[];
+}
+
+/** سجل التجارب: يُسجَّل ما تحقق وما لم يتحقق بالتساوي */
+export interface Experiment {
+  id: ID;
+  date: string;
+  request: string;
+  categories: string[];
+  calc: string; // الحسابات المستخدمة (نص)
+  chosenTime: string; // الموعد المختار HH:MM
+  moodBefore: number; // 0-10
+  moodAfter: number | null;
+  outcome: 'pending' | 'yes' | 'partial' | 'no';
+  events: string;
+  notes: string;
+  createdAt: number;
 }
 
 /** عدّاد الأذكار ليوم واحد */

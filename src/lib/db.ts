@@ -39,7 +39,7 @@ export function normalizeData(raw: Partial<AppData>): AppData {
   });
   const mt = (s.myTimes ?? {}) as Partial<AppData['settings']['myTimes']>;
   const myTimes = { ...def.myTimes, ...mt, custom: { ...def.myTimes.custom, ...(mt.custom ?? {}) }, notify: { ...def.myTimes.notify, ...(mt.notify ?? {}) } };
-  out.settings = { ...def, ...s, reminders, lock: { ...def.lock, ...(s.lock ?? {}) }, myTimes };
+  out.settings = { ...def, ...s, reminders, lock: { ...def.lock, ...(s.lock ?? {}) }, myTimes, requests: { ...def.requests, ...(s.requests ?? {}) } };
   return out;
 }
 

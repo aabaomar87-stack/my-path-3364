@@ -322,6 +322,68 @@ await step('أذكاري: العدّاد اليومي والتقدم والسل�
   assert((await page.getByTestId('dhikr-subhan').textContent()).includes('3 / 100'), 'persisted');
   await page.screenshot({ path: join(OUT, 'desktop-adhkar.png'), fullPage: true });
 });
+await step('طلباتي: المساعد يفهم طلباً مركباً ويعرض الساعات والدعاء والمصادر', async () => {
+  await go('requests');
+  await page.getByLabel('اكتب طلبك').fill('أريد زيادة قوة حضوري وسرعة بديهتي أمام المسؤولين');
+  await page.getByRole('button', { name: 'إرسال' }).click();
+  await page.getByTestId('answer').first().waitFor();
+  const cats = await page.getByTestId('answer-category').allTextContents();
+  assert(cats.length === 3, `categories ${cats.length}`);
+  assert(cats.some((c) => c.includes('أصحاب المقام')) && cats.some((c) => c.includes('الحضور')) && cats.some((c) => c.includes('البديهة')), cats.join('|'));
+  assert(await page.locator('[data-testid="answer-windows"] li').count() >= 3, 'windows');
+  await page.getByText('رَبِّ اشْرَحْ لِي صَدْرِي').first().waitFor();
+  await page.screenshot({ path: join(OUT, 'desktop-requests.png'), fullPage: true });
+});
+await step('طلباتي: الساعة الحالية مع عدّ تنازلي يتحرك', async () => {
+  await page.getByRole('button', { name: 'ما الساعة الكوكبية الحالية؟' }).click();
+  const cd = page.getByTestId('countdown').last();
+  const a = await cd.textContent();
+  await page.waitForTimeout(1600);
+  const b = await cd.textContent();
+  assert(a !== b, `countdown static ${a}`);
+});
+await step('طلباتي: إضافة إلى الجدول اليومي الموحد وتذكير', async () => {
+  await page.getByRole('button', { name: 'أضف إلى جدولي اليومي' }).first().click();
+  await page.getByTestId('plan-list').waitFor();
+  const n = await page.locator('[data-testid="plan-list"] > li').count();
+  assert(n === 2, `plan ${n} (الحضور والمقام يشتركان في الشمس، والبديهة لعطارد)`);
+  await page.getByRole('switch', { name: 'تذكير الجدول' }).click();
+  assert(await page.getByRole('switch', { name: 'تذكير الجدول' }).getAttribute('aria-checked') === 'true', 'remind on');
+});
+await step('طلباتي: الأسماء والتوافق بخطوات حرفية وقواعد قابلة للتغيير', async () => {
+  await page.getByRole('tab', { name: 'الأسماء والتوافق' }).click();
+  await page.getByLabel('اسمك').fill('محمد');
+  await page.getByLabel('اسم الأب').fill('علي');
+  await page.getByLabel('اسم الأم').fill('فاطمة');
+  await page.getByLabel('اسم آخر 1').fill('خديجة');
+  const total = (id) => page.getByTestId(`combo-${id}`).getByTestId('combo-total').textContent();
+  assert(await total('first') === '92', 'first');
+  assert(await total('mother') === '227', 'mother');
+  assert(await total('father') === '202', 'father');
+  assert(await total('both') === '337', 'both');
+  await page.getByTestId('compare').waitFor();
+  await page.getByLabel('قاعدة taMarbuta').selectOption('ta');
+  assert(await total('mother') === '622', `ta marbuta ${await total('mother')}`);
+  await page.getByLabel('قاعدة taMarbuta').selectOption('ha');
+  await page.getByTestId('save-names').click();
+});
+await step('طلباتي: سجل التجارب والرسوم', async () => {
+  await page.getByRole('tab', { name: 'سجل التجارب' }).click();
+  await page.getByLabel('الطلب').fill('تجربة: مقابلة مسؤول في ساعة الشمس');
+  await page.getByLabel('الموعد المختار').fill('09:30');
+  await page.getByLabel('النتيجة').selectOption('no');
+  await page.getByTestId('save-experiment').click();
+  await page.locator('[data-testid="exp-list"] > li').first().waitFor();
+  assert((await page.getByTestId('exp-counts').textContent()).includes('1لم يتحقق'), 'counts');
+  await page.getByRole('tab', { name: 'المصادر والتحقق' }).click();
+  assert(await page.locator('[data-testid="sources"] > section').count() >= 12, 'sources');
+  await page.getByText('لم تُراجَع الصفحة').first().waitFor();
+});
+await step('لوحة التحكم: «طلباتي اليوم» والعدّ التنازلي', async () => {
+  await go('dashboard');
+  await page.getByTestId('today-requests').waitFor();
+  await page.getByTestId('hour-left').waitFor();
+});
 await step('لوحة التحكم: شريط «أوقاتي»', async () => {
   await go('dashboard');
   await page.getByTestId('now-strip').click();
@@ -430,7 +492,7 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
   await m.getByTestId('restore-input').setInputFiles(backupPath);
   await m.getByText('تمت استعادة البيانات بنجاح').waitFor();
   const slug = label.replace(/\s/g, '').toLowerCase();
-  for (const r of ['times', 'adhkar', 'dashboard', 'gift', 'life', 'luck', 'calendar', 'challenge', 'records', 'reports', 'settings']) {
+  for (const r of ['requests', 'times', 'adhkar', 'dashboard', 'gift', 'life', 'luck', 'calendar', 'challenge', 'records', 'reports', 'settings']) {
     await step(`${label}: صفحة ${r} بلا تمرير أفقي`, async () => {
       await m.goto(`${BASE}/#/${r}`);
       await m.waitForTimeout(700);
