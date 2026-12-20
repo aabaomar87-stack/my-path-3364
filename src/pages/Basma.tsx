@@ -11,6 +11,7 @@ import { computeBasma, GOAL_SCIENCE, hourAdvice, outcomesByCategory, PLANET_ACTI
 import { KIND_META } from '../lib/sources';
 import { useTick } from './SkyNowTab';
 import type { RouteId } from '../components/Layout';
+import PeopleCard from '../components/PeopleCard';
 
 const fmt = (ms: number, tz: number) => new Date(ms + tz * 3600000).toISOString().slice(11, 16);
 const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -96,7 +97,7 @@ export default function Basma({ go }: { go: (r: RouteId) => void }) {
 
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="بصمتي" title="البصمة الجفرية والفلكية الشخصية" subtitle="الجفر أساس للحساب، والفلك للتوقيت، والرمل للاستكشاف الرمزي — مع ذكر الطريقة وراء كل نتيجة، ودرجة اليقين فيها." />
+      <PageHeader eyebrow="حسابي · بصمتي" title="البصمة الجفرية والفلكية الشخصية" subtitle="الجفر أساس للحساب، والفلك للتوقيت، والرمل للاستكشاف الرمزي — مع ذكر الطريقة وراء كل نتيجة، ودرجة اليقين فيها." />
 
       {missing.length > 0 && (
         <div className="card flex flex-wrap items-center justify-between gap-2 text-sm" data-testid="basma-missing">
@@ -204,6 +205,7 @@ export default function Basma({ go }: { go: (r: RouteId) => void }) {
         <div className="mt-2 flex gap-2"><button className="btn-ghost text-xs" onClick={() => go('requests')}><Hourglass className="ml-1 inline h-3.5 w-3.5" />طلباتي وسجل التجارب</button></div>
         <p className="mt-2 text-[11px] text-muted">الأعداد هنا لا تُثبت سبباً: قارن دائماً بأيام لم تجرّب فيها شيئاً، واحفظ ما لم يتحقق كما تحفظ ما تحقق.</p>
       </Card>
+      <PeopleCard />
     </div>
   );
 }

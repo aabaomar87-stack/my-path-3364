@@ -217,6 +217,46 @@ export interface AppData {
   experiments: Experiment[];
   excerpts: Excerpt[];
   casts: RamlCast[];
+  people: Person[];
+  analyses: AnalysisRecord[];
+  alerts: TimingAlert[];
+}
+
+/** شخص يضيفه المستخدم (يُحفظ على جهازه فقط) */
+export interface Person {
+  id: ID;
+  name: string;
+  mother: string;
+  father: string;
+  relation: string;
+  birthDate: string;
+  birthTime: string;
+  notes: string;
+  createdAt: number;
+}
+
+/** تحليل محفوظ (ذاكرة التحليلات) */
+/** تنبيه لتوقيت مختار من التحليل (يُطلق محلياً عند حلوله) */
+export interface TimingAlert { id: ID; at: number; title: string; body: string; analysisId?: string; createdAt: number }
+
+export interface AnalysisRecord {
+  id: ID;
+  at: number;
+  question: string;
+  qtype: string;
+  categories: string[];
+  personId?: string;
+  personName?: string;
+  castId?: string;
+  verdict: string;
+  summary: string;
+  jafr: string;
+  astro: string;
+  raml: string;
+  chosenStart?: number;
+  chosenEnd?: number;
+  place: string;
+  sourceIds: string[];
 }
 
 /** سجل التجارب: يُسجَّل ما تحقق وما لم يتحقق بالتساوي */
@@ -245,6 +285,10 @@ export interface Experiment {
   predictionHistory?: PredictionRevision[];
   observeDays?: number; // مدة الملاحظة
   actions?: string; // الأفعال العملية المتخذة
+  personId?: string;
+  analysisId?: string;
+  outcomeDetail?: string; // نتيجة تفصيلية خاصة بالباب
+  resultAt?: string; // وقت تحقق النتيجة
 }
 export interface PredictionRevision { text: string; at: number; reason: string }
 
@@ -271,6 +315,7 @@ export interface RamlCast {
   method: string;
   mothers: string[];
   counts?: number[];
+  judge?: string; // مفتاح الحاكم وقت الحفظ للتحقق عند إعادة الحساب
 }
 
 /** عدّاد الأذكار ليوم واحد */

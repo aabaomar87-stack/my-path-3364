@@ -1,17 +1,18 @@
-import { useState, type ReactNode } from 'react';
-import { BarChart3, BookOpen, CalendarDays, Flame, Gem, LayoutDashboard, Menu, Moon, Scale, Settings, Sun, Target, Wallet, X, Lock, Sunrise, HandHeart, Sparkles, Fingerprint, CloudCheck, CloudAlert, Loader2 } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { BarChart3, BookOpen, CalendarDays, Flame, Gem, LayoutDashboard, Menu, Moon, Scale, Settings, Sun, Target, Wallet, X, Lock, Sunrise, HandHeart, Sparkles, Fingerprint, CloudCheck, CloudAlert, Loader2, FlaskConical } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { APP_NAME, SLOGAN } from '../lib/constants';
 
-export type RouteId = 'basma' | 'times' | 'adhkar' | 'requests' | 'dashboard' | 'gift' | 'life' | 'luck' | 'calendar' | 'challenge' | 'records' | 'reports' | 'settings';
+export type RouteId = 'basma' | 'experiments' | 'times' | 'adhkar' | 'requests' | 'dashboard' | 'gift' | 'life' | 'luck' | 'calendar' | 'challenge' | 'records' | 'reports' | 'settings';
 
 export const NAV: { id: RouteId; label: string; short: string; icon: typeof Gem }[] = [
   { id: 'dashboard', label: 'لوحة التحكم', short: 'الرئيسية', icon: LayoutDashboard },
   { id: 'gift', label: 'الهبة 33 · تطوير الذات', short: 'الهبة 33', icon: Gem },
   { id: 'life', label: 'الحياة 6 · التوازن', short: 'الحياة 6', icon: Scale },
   { id: 'luck', label: 'الحظ 4 · الأهداف', short: 'الحظ 4', icon: Target },
-  { id: 'basma', label: 'بصمتي · الساعة والفعل', short: 'بصمتي', icon: Fingerprint },
-  { id: 'requests', label: 'طلباتي · الجفر الشخصي', short: 'طلباتي', icon: Sparkles },
+  { id: 'requests', label: 'التحليل · طلباتي', short: 'التحليل', icon: Sparkles },
+  { id: 'experiments', label: 'التجارب', short: 'التجارب', icon: FlaskConical },
+  { id: 'basma', label: 'حسابي · بصمتي والأشخاص', short: 'حسابي', icon: Fingerprint },
   { id: 'times', label: 'أوقاتي', short: 'أوقاتي', icon: Sunrise },
   { id: 'adhkar', label: 'أذكاري', short: 'أذكاري', icon: HandHeart },
   { id: 'calendar', label: 'التقويم الذكي', short: 'التقويم', icon: CalendarDays },
@@ -21,7 +22,7 @@ export const NAV: { id: RouteId; label: string; short: string; icon: typeof Gem 
   { id: 'settings', label: 'الإعدادات والخصوصية', short: 'الإعدادات', icon: Settings }
 ];
 
-const MOBILE_MAIN: RouteId[] = ['dashboard', 'gift', 'life', 'luck'];
+const MOBILE_MAIN: RouteId[] = ['dashboard', 'requests', 'calendar', 'experiments', 'basma'];
 
 export function Brand({ compact }: { compact?: boolean }) {
   return (
@@ -46,6 +47,7 @@ function SaveBadge() {
 export function Layout({ route, go, children, onLock }: { route: RouteId; go: (r: RouteId) => void; children: ReactNode; onLock?: () => void }) {
   const { data, setSettings } = useStore();
   const [more, setMore] = useState(false);
+  useEffect(() => setMore(false), [route]); // يُغلق القائمة عند أي تنقل (ومنه زر الرجوع)
   const dark = data.settings.theme === 'dark';
   const themeBtn = (
     <button className="icon-btn" onClick={() => setSettings({ theme: dark ? 'light' : 'dark' })} aria-label={dark ? 'الوضع النهاري' : 'الوضع الليلي'} title={dark ? 'الوضع النهاري' : 'الوضع الليلي'}>
@@ -85,7 +87,9 @@ export function Layout({ route, go, children, onLock }: { route: RouteId; go: (r
         {/* الشريط العلوي — الهاتف */}
         <header className="glass sticky top-0 z-40 flex items-center justify-between border-x-0 border-t-0 px-4 py-2.5 lg:hidden no-print" style={{ paddingTop: 'max(.625rem, env(safe-area-inset-top))' }}>
           <Brand compact />
-          <div className="flex items-center gap-1"><SaveBadge />{lockBtn}{themeBtn}</div>
+          <div className="flex items-center gap-1"><SaveBadge />{lockBtn}{themeBtn}
+            <button className="icon-btn" onClick={() => setMore(true)} aria-label="المزيد" title="كل الأقسام"><Menu className="h-5 w-5" /></button>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 lg:pb-10 lg:pt-8">
@@ -100,14 +104,11 @@ export function Layout({ route, go, children, onLock }: { route: RouteId; go: (r
           const Icon = n.icon;
           const active = route === id;
           return (
-            <button key={id} onClick={() => go(id)} aria-current={active ? 'page' : undefined} className={`flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-bold transition ${active ? 'text-gold' : 'text-muted'}`}>
+            <button key={id} onClick={() => go(id)} aria-current={active ? 'page' : undefined} className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-bold transition ${active ? 'text-gold' : 'text-muted'}`}>
               <Icon className="h-5 w-5" />{n.short}
             </button>
           );
         })}
-        <button onClick={() => setMore(true)} className={`flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-bold ${!MOBILE_MAIN.includes(route) ? 'text-gold' : 'text-muted'}`} aria-label="المزيد">
-          <Menu className="h-5 w-5" />المزيد
-        </button>
       </nav>
 
       {more && (

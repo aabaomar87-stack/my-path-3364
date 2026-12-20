@@ -5,47 +5,27 @@ import { useStore } from '../store/AppStore';
 import { useToast } from '../store/Toast';
 import { Card, Empty, Field, PageHeader, ScoreSlider, Tabs, Toggle, confirmAction } from '../components/ui';
 import { tooltipStyle } from './Life6';
-import { PLACES, placeNow } from '../lib/solar';
-import { currentHour, personalPlanets, PLANETS, ZODIAC, type Planet } from '../lib/jafr';
-import { calcOpts, placeOf } from '../lib/mytimes';
-import { CATEGORIES, CATEGORY, classify, dailyPlan, upcomingSacred, upcomingWindows, type CategoryId, type Intent } from '../lib/requests';
+import { PLACES } from '../lib/solar';
+import { personalPlanets, ZODIAC } from '../lib/jafr';
+import { placeOf } from '../lib/mytimes';
+import { CATEGORIES, CATEGORY, dailyPlan, type CategoryId } from '../lib/requests';
 import {
   analyzeText, bast, DEFAULT_ABJAD, elementRelation, muwafaqat, nameCombos, OPTION_LABELS, RELATION_LABEL, SMALL_JUMMAL_DEFS, type AbjadOptions, type LetterElement
 } from '../lib/abjad';
-import TripleCard from '../components/TripleCard';
+import AnalysisView, { dayLabel, fmtT, PlanetChip, useNow } from '../components/AnalysisView';
 import RamlTab from './RamlTab';
 import LibraryTab from './LibraryTab';
 import { HoursTab, SkyNowTab } from './SkyNowTab';
-import { currentSky, MANSIONS } from '../lib/sky';
 import { isLocked, revisePrediction } from '../lib/experiments';
-import { KIND_META, SOURCE, SOURCES, type InfoKind } from '../lib/sources';
+import { KIND_META, SOURCES, type InfoKind } from '../lib/sources';
 import { addDays, startOfWeek } from '../lib/dates';
 import { uid } from '../lib/crypto';
 import type { Experiment } from '../lib/types';
 
 type Tab = 'ask' | 'names' | 'sky' | 'hours' | 'raml' | 'plan' | 'log' | 'sources';
 const EL_NAME: Record<LetterElement, string> = { fire: 'ناري', air: 'هوائي', water: 'مائي', earth: 'ترابي' };
+export const INTIMACY_DETAIL = ['حدث تواصل فقط', 'لقاء دون جماع', 'اللقاء والجماع برغبة الطرفين', 'لم يحدث شيء', 'تعذر التحقق'];
 const OUTCOME = { pending: 'قيد الملاحظة', yes: 'تحقق', partial: 'تحقق جزئياً', no: 'لم يتحقق', unknown: 'لا يمكن التحقق' } as const;
-
-const fmtT = (ms: number, tz: number) => {
-  const d = new Date(ms + tz * 3600000);
-  return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
-};
-const dayLabel = (ms: number, tz: number, nowMs: number) => {
-  const a = new Date(ms + tz * 3600000).toISOString().slice(0, 10);
-  const b = new Date(nowMs + tz * 3600000).toISOString().slice(0, 10);
-  return a === b ? 'اليوم' : a === addDays(b, 1) ? 'غداً' : a;
-};
-
-function useNow(ms: number) {
-  const [n, setN] = useState(() => Date.now());
-  useEffect(() => { const id = window.setInterval(() => setN(Date.now()), ms); return () => window.clearInterval(id); }, [ms]);
-  return n;
-}
-
-function PlanetChip({ p }: { p: Planet }) {
-  return <span className="chip" style={{ color: PLANETS[p].color, borderColor: `${PLANETS[p].color}55` }}>{PLANETS[p].glyph} {PLANETS[p].name}</span>;
-}
 
 function usePersonal() {
   const { data } = useStore();
@@ -137,9 +117,9 @@ function ProfileBar() {
   );
 }
 
-const EXAMPLES = ['أريد مالاً الآن', 'متى الوقت المناسب هذا الأسبوع للتجارة', 'أريد زيادة قوة حضوري اليوم', 'أريد القبول عند المسؤولين', 'أريد سرعة البديهة قبل الاجتماع', 'أريد أن أرتجل الشعر', 'أريد التخلص من الضيق وكثرة التفكير', 'أريد تفادي المشكلات اليوم', 'أريد تحسين صحتي الجنسية', 'ما الساعة الكوكبية الحالية؟', 'أريد دراسة التوافق مع شخص معين'];
+const EXAMPLES = ['أريد مالاً الآن', 'ماذا يناسبني في هذه الساعة؟', 'متى أقرب ساعة للمشتري؟', 'هل أنا مصاب بالعين أو الحسد؟', 'أعد حساب ضربة الرمل السابقة', 'تحقق من مصدر هذه النتيجة', 'ما الفرق بين حسابي اليوم وحسابي أمس؟', 'متى الوقت المناسب هذا الأسبوع للتجارة', 'أريد زيادة قوة حضوري اليوم', 'أريد القبول عند المسؤولين', 'أريد سرعة البديهة قبل الاجتماع', 'أريد أن أرتجل الشعر', 'أريد التخلص من الضيق وكثرة التفكير', 'أريد تفادي المشكلات اليوم', 'أريد تحسين صحتي الجنسية', 'ما الساعة الكوكبية الحالية؟', 'أريد دراسة التوافق مع شخص معين'];
 
-interface Msg { id: string; text: string; intent: Intent }
+interface Msg { id: string; text: string; at: number }
 
 function Assistant({ onLog, onCompat, onPlan, onRaml }: { onLog: (p: Partial<Experiment>) => void; onCompat: (names: string[]) => void; onPlan: () => void; onRaml: (q: string) => void }) {
   const [text, setText] = useState('');
@@ -147,21 +127,21 @@ function Assistant({ onLog, onCompat, onPlan, onRaml }: { onLog: (p: Partial<Exp
     const pending = sessionStorage.getItem('mp-ask-pending');
     let m: Msg[] = [];
     try { m = JSON.parse(sessionStorage.getItem('mp-ask') ?? '[]'); } catch { /* */ }
-    if (pending) { sessionStorage.removeItem('mp-ask-pending'); m = [...m, { id: uid(), text: pending, intent: classify(pending) }]; }
+    if (pending) { sessionStorage.removeItem('mp-ask-pending'); m = [...m, { id: uid(), text: pending, at: Date.now() }]; }
     return m;
   });
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => { sessionStorage.setItem('mp-ask', JSON.stringify(msgs.slice(-10))); endRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [msgs]);
   const ask = (q: string) => {
     if (!q.trim()) return;
-    setMsgs((m) => [...m, { id: uid(), text: q.trim(), intent: classify(q) }]);
+    setMsgs((m) => [...m, { id: uid(), text: q.trim(), at: Date.now() }]);
     setText('');
   };
   return (
     <div className="space-y-3">
       <Card title="ما الذي ترغب في دراسته اليوم؟" icon={<Sparkles className="h-5 w-5" />}>
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-          <input aria-label="اكتب طلبك" className="input flex-1" placeholder="مثال: أريد زيادة قوة حضوري وسرعة بديهتي أمام المسؤولين" value={text} onChange={(e) => setText(e.target.value)} />
+          <input aria-label="اكتب طلبك" enterKeyHint="send" onFocus={(e) => { const el = e.currentTarget; window.setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300); }} className="input min-w-0 flex-1" placeholder="مثال: أريد زيادة قوة حضوري وسرعة بديهتي أمام المسؤولين" value={text} onChange={(e) => setText(e.target.value)} />
           <button className="btn-gold" type="submit" aria-label="إرسال"><Send className="h-4 w-4" /></button>
         </form>
         <div className="mt-3 flex flex-wrap gap-1.5">
@@ -175,133 +155,11 @@ function Assistant({ onLog, onCompat, onPlan, onRaml }: { onLog: (p: Partial<Exp
       {msgs.map((m) => (
         <div key={m.id} className="space-y-2" data-testid="answer">
           <div className="mr-auto w-fit max-w-[90%] rounded-2xl rounded-tl-sm bg-gold/15 px-4 py-2 text-sm">{m.text}</div>
-          <Answer intent={m.intent} question={m.text} onLog={onLog} onCompat={onCompat} onPlan={onPlan} onRaml={onRaml} />
+          <AnalysisView id={m.id} question={m.text} at={m.at ?? Date.now()} onLog={onLog} onCompat={onCompat} onPlan={onPlan} onRaml={onRaml} />
         </div>
       ))}
       {msgs.length > 0 && <button className="btn-ghost text-xs" onClick={() => setMsgs([])}>مسح المحادثة</button>}
       <div ref={endRef} />
-    </div>
-  );
-}
-
-function CurrentHourCard() {
-  const { data } = useStore();
-  const s = data.settings;
-  const now = useNow(1000);
-  const place = placeOf(s);
-  const pn = placeNow(place, new Date(now));
-  const cur = currentHour(pn.iso, pn.minutes, place, calcOpts(s));
-  const secLeft = Math.max(0, Math.round(cur.minutesLeft * 60 - new Date(now).getUTCSeconds()));
-  const P = PLANETS[cur.hour.planet];
-  const N = cur.next ? PLANETS[cur.next.planet] : null;
-  return (
-    <div className="card flex flex-wrap items-center gap-4" data-testid="ask-current-hour">
-      <span className="flex h-14 w-14 items-center justify-center rounded-2xl border font-display text-4xl" style={{ color: P.color, borderColor: `${P.color}55`, background: `${P.color}18` }}>{P.glyph}</span>
-      <div className="flex-1">
-        <div className="text-[11px] text-muted">الساعة الكوكبية الآن في {place.name} · يوم {PLANETS[cur.pd.ruler].name}</div>
-        <div className="text-lg font-bold">ساعة {P.name} <span className="text-sm text-muted">({cur.hour.isDay ? 'نهارية' : 'ليلية'} رقم {cur.hour.index})</span></div>
-        <div className="text-xs text-muted">{P.traditional}</div>
-      </div>
-      <div className="text-left">
-        <div className="text-[11px] text-muted">التالية{N ? `: ${N.name}` : ''} بعد</div>
-        <div className="font-display text-2xl text-gold" dir="ltr" data-testid="countdown">{Math.floor(secLeft / 3600)}:{String(Math.floor((secLeft % 3600) / 60)).padStart(2, '0')}:{String(secLeft % 60).padStart(2, '0')}</div>
-      </div>
-    </div>
-  );
-}
-
-function Answer({ intent, question, onLog, onCompat, onPlan, onRaml }: { intent: Intent; question: string; onLog: (p: Partial<Experiment>) => void; onCompat: (n: string[]) => void; onPlan: () => void; onRaml: (q: string) => void }) {
-  const { data, setSettings } = useStore();
-  const toast = useToast();
-  const s = data.settings;
-  const place = placeOf(s);
-  const pp = usePersonal();
-  const now = useNow(30000);
-  const base = intent.when === 'tomorrow' ? (() => { const pn = placeNow(place, new Date(now)); return Date.parse(`${addDays(pn.iso, 1)}T00:00:00Z`) - place.tz * 3600000; })() : now;
-  const cats = intent.categories.slice(0, 3);
-  const horizon = intent.when === 'week' ? 24 * 7 : 30;
-  const perCat = intent.when === 'week' ? 8 : 4;
-  const windows = useMemo(() => upcomingWindows(cats, place, s, Math.max(now, base), pp.list, horizon, intent.when === 'week'), [cats.join(), place, s, now, base, pp.list.join(), horizon]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sacred = useMemo(() => upcomingSacred(place, s, Math.max(now, base), 30), [place, s, now, base]);
-
-  if (!intent.kinds.length) {
-    return <div className="card text-sm" data-testid="answer-unknown">لم أتعرّف على الباب المقصود. اختر من الأبواب أعلاه، أو اكتب الهدف بكلمة أوضح (مثل: القبول، الحضور، البديهة، الشعر، الضيق، المشكلات).</div>;
-  }
-  const addGoals = () => { const g = Array.from(new Set([...s.requests.goals, ...cats])); setSettings({ requests: { ...s.requests, goals: g } }); toast({ kind: 'success', title: 'أُضيف إلى جدولك اليومي' }); onPlan(); };
-
-  return (
-    <div className="space-y-3">
-      {intent.urgent && cats.length > 0 && <div className="rounded-xl border border-gold/30 bg-gold/5 p-2 text-[12px]" data-testid="answer-urgent">طلب عاجل: قُدّم ما يمكن فعله الآن — الساعة الجارية، وأقرب ساعة للباب، والخطوات العملية. لا يعد التطبيق بمبلغ ولا بموعد تحقق.</div>}
-      {(intent.kinds.includes('currentHour') || intent.urgent) && <CurrentHourCard />}
-      {cats[0] && <TripleCard cat={cats[0]} question={question} now={now} onRaml={() => onRaml(question)} />}
-      {intent.kinds.includes('compat') && (
-        <div className="card flex flex-wrap items-center justify-between gap-2 text-sm" data-testid="answer-compat">
-          <span>دراسة التوافق الرمزي تتم في «الأسماء والتوافق»: أدخل الاسمين واختر قواعد الحساب، وسترى الخطوات حرفاً بحرف. {intent.names.length > 0 && <>الاسم المذكور: <b>{intent.names.join('، ')}</b>.</>}</span>
-          <button className="btn-gold" onClick={() => onCompat(intent.names)}>افتح الحاسبة</button>
-        </div>
-      )}
-      {cats.map((id) => {
-        const c = CATEGORY[id];
-        const ws = windows.filter((w) => w.categories.includes(id)).slice(0, perCat);
-        return (
-          <Card key={id} title={<span data-testid="answer-category">{c.icon} {c.title}</span>}>
-            <div className="mb-2 flex flex-wrap items-center gap-1.5 text-sm"><span className="text-muted">الكواكب المنسوبة:</span>{c.planets.map((p) => <PlanetChip key={p} p={p} />)}</div>
-            <p className="text-[12px] text-muted">{c.planetWhy} <span className={KIND_META.heritage.color}>[{KIND_META.heritage.label}]</span></p>
-            <p className="mt-1 text-[12px]"><span className="text-muted">أسماء حسنى مناسبة للمعنى:</span> {c.names.join('، ')} <span className="text-muted">— تُذكر بلا عدد مستخرج من الجُمَّل؛ العدد يُلتزم فيه بما ورد في النص فقط.</span></p>
-            <p className="text-[12px]"><span className="text-muted">بيوت الرمل المتعلقة:</span> {c.houses.map((h) => `البيت ${h}`).join('، ')}</p>
-            <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
-              <div>
-                <div className="mb-1 text-sm font-bold"><Clock3 className="ml-1 inline h-4 w-4 text-gold" />{intent.when === 'week' ? 'ساعات الكوكب الأول في الأيام السبعة القادمة' : `أقرب الساعات ${intent.when === 'tomorrow' ? 'غداً' : ''}`}</div>
-                <ul className="space-y-1" data-testid="answer-windows">
-                  {ws.map((w) => (
-                    <li key={w.start} className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-[13px] ${w.personal ? 'border-gold/40 bg-gold/5' : 'border-line/15'}`}>
-                      <span><PlanetChip p={w.planet} /> {w.personal && <span className="chip mr-1 border-gold/40 text-gold">ساعتك</span>}</span>
-                      <span dir="ltr">{fmtT(w.start, place.tz)}–{fmtT(w.end, place.tz)}</span>
-                      <span className="text-[11px] text-muted">{dayLabel(w.start, place.tz, now)}{w.start <= now ? ' · الآن' : ''}</span>
-                    </li>
-                  ))}
-                  {!ws.length && <li className="text-[12px] text-muted">لا توجد ساعة مطابقة في المدة القريبة.</li>}
-                </ul>
-                {sacred.length > 0 && (
-                  <div className="mt-2 text-[12px]"><span className="font-bold text-emerald">الثابت في السنة: </span>
-                    {sacred.slice(0, 3).map((x) => <span key={x.id} className="ml-2">{x.title} <span dir="ltr">{fmtT(x.start, place.tz)}</span> ({dayLabel(x.start, place.tz, now)})</span>)}
-                  </div>
-                )}
-              </div>
-              <div>
-                <div className="mb-1 text-sm font-bold">الدعاء</div>
-                {c.duas.map((d) => <p key={d.text} className="mb-1 font-display leading-loose">{d.text} <span className="text-[11px] text-gold">— {d.source}</span></p>)}
-              </div>
-            </div>
-            <div className="mt-3">
-              <div className="mb-1 text-sm font-bold">إرشادات عملية</div>
-              <ul className="list-disc space-y-0.5 pr-5 text-[13px]">{c.practice.map((p) => <li key={p}>{p}</li>)}</ul>
-            </div>
-            {c.caution && <div className="mt-3 rounded-xl border border-danger/30 bg-danger/5 p-2 text-[12px]"><ShieldAlert className="ml-1 inline h-4 w-4 text-danger" />{c.caution}</div>}
-            <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span className="text-muted">المصادر:</span>
-              {c.sourceIds.map((sid) => SOURCE[sid] && <span key={sid} className={`chip ${KIND_META[SOURCE[sid].kind].color}`} title={SOURCE[sid].verified}>{SOURCE[sid].title.split(':')[0]}</span>)}
-            </div>
-          </Card>
-        );
-      })}
-      {cats.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          <button className="btn-gold" onClick={addGoals}><Plus className="ml-1 inline h-4 w-4" />أضف إلى جدولي اليومي</button>
-          <button className="btn-ghost" onClick={() => {
-            const sky = currentSky(new Date(now), place);
-            const castQ = [...data.casts].sort((a, b) => b.at - a.at).find((c) => c.question === question.trim());
-            onLog({
-              request: question, categories: cats, chosenTime: windows[0] ? fmtT(windows[0].start, place.tz) : '', place: place.name,
-              calc: windows[0] ? `ساعة ${PLANETS[windows[0].planet].name}${pp.reading ? ` · الاسم + الأم = ${pp.reading.total}` : ''}` : '',
-              astro: `الطالع ${ZODIAC[sky.ascSign]} · القمر في ${MANSIONS[sky.moonMansion]} · راجع: ${sky.planets.filter((p) => p.retro).map((p) => PLANETS[p.id].name).join('، ') || 'لا شيء'}`,
-              raml: castQ?.mothers, ramlMethod: castQ?.method
-            });
-          }}>
-            <FlaskConical className="ml-1 inline h-4 w-4" />سجّل تجربة
-          </button>
-        </div>
-      )}
     </div>
   );
 }
@@ -497,7 +355,7 @@ function JafrExtras({ first, combos, o }: { first: string; combos: ReturnType<ty
   );
 }
 
-function LogTab({ prefill, onUsed }: { prefill: Partial<Experiment> | null; onUsed: () => void }) {
+export function LogTab({ prefill, onUsed }: { prefill: Partial<Experiment> | null; onUsed: () => void }) {
   const { data, today, update } = useStore();
   const toast = useToast();
   const empty = (): Experiment => ({ id: '', date: today, request: '', categories: [], calc: '', chosenTime: '', moodBefore: 5, moodAfter: null, outcome: 'pending', events: '', notes: '', createdAt: 0 });
@@ -571,6 +429,15 @@ function LogTab({ prefill, onUsed }: { prefill: Partial<Experiment> | null; onUs
                 {Object.entries(OUTCOME).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>
             </Field>
+            {f.categories.includes('intimacy') && (
+              <Field label="تفصيل ما حدث">
+                <select aria-label="تفصيل ما حدث" className="input" value={f.outcomeDetail ?? ''} onChange={(e) => setF({ ...f, outcomeDetail: e.target.value || undefined })}>
+                  <option value="">—</option>
+                  {INTIMACY_DETAIL.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </Field>
+            )}
+            <Field label="وقت التحقق"><input type="datetime-local" aria-label="وقت التحقق" className="input" value={f.resultAt ?? ''} onChange={(e) => setF({ ...f, resultAt: e.target.value || undefined })} /></Field>
             <Field label="ما الذي حدث"><textarea aria-label="ما الذي حدث" className="input min-h-[60px]" value={f.events} onChange={(e) => setF({ ...f, events: e.target.value })} /></Field>
             <Field label="ملاحظات"><textarea className="input min-h-[50px]" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
           </div>
@@ -628,6 +495,8 @@ function LogTab({ prefill, onUsed }: { prefill: Partial<Experiment> | null; onUs
                 {x.predictionHistory?.length ? <div className="text-[11px] text-muted">مراجعات التوقع: {x.predictionHistory.map((h) => `«${h.text}» ← (${h.reason})`).join('؛ ')}</div> : null}
                 {(x.place || x.observeDays || x.actions) && <div className="text-[11px] text-muted">{[x.place, x.observeDays && `ملاحظة ${x.observeDays} يوم`, x.actions && `الأفعال: ${x.actions}`].filter(Boolean).join(' · ')}</div>}
                 {x.astro && <div className="text-[11px] text-muted">{x.astro}</div>}
+                {(x.outcomeDetail || x.resultAt) && <div className="text-[12px]">{[x.outcomeDetail, x.resultAt && `وقت التحقق ${x.resultAt.replace('T', ' ')}`].filter(Boolean).join(' · ')}</div>}
+                {x.raml?.length ? <div className="text-[11px] text-muted">أمهات الرمل الأصلية: <span dir="ltr">{x.raml.join(' ')}</span></div> : null}
                 {x.events && <div className="text-[12px]">{x.events}</div>}
                 <div className="mt-1 flex gap-2">
                   <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setF(x)}>تعديل</button>

@@ -419,7 +419,7 @@ await step('منظومة: «أريد مالاً الآن» → التحليل ا
   await page.getByTestId('triple-digital').last().click();
   await page.waitForTimeout(300);
   const t = await v.textContent();
-  assert(/توافق رمزي|تعارض/.test(t) && !t.includes('%'), t);
+  assert(/توافق رمزي|تعارض|غير حاسمة/.test(t) && !t.includes('%'), t);
   assert((await page.getByTestId('triple-raml').last().textContent()).includes('البيت 2'), 'house 2');
   await page.screenshot({ path: join(OUT, 'desktop-triple.png'), fullPage: true });
 });
@@ -516,6 +516,110 @@ await step('لوحة التحكم: شريط «أوقاتي»', async () => {
   await go('dashboard');
   await page.getByTestId('now-strip').click();
   await page.getByTestId('current-hour').waitFor();
+});
+
+await step('حسابي: إضافة شخص إلى الذاكرة المحلية وتعديله', async () => {
+  await go('basma');
+  await page.getByLabel('اسم الشخص').fill('خديجة');
+  await page.getByLabel('اسم أم الشخص').fill('زينب');
+  await page.getByLabel('صلة الشخص').fill('اختبار');
+  await page.getByTestId('save-person').click();
+  const li = page.locator('[data-testid="people-list"] > li', { hasText: 'خديجة' });
+  await li.waitFor();
+  assert((await li.textContent()).includes('691'), await li.textContent());
+});
+const ask = async (q) => {
+  await page.getByLabel('اكتب طلبك').fill(q);
+  await page.getByRole('button', { name: 'إرسال' }).click();
+  await page.waitForTimeout(400);
+  return page.getByTestId('answer').last();
+};
+await step('إلزامي 1: «أريد الجماع مع خديجة اليوم» — فهم، طرفان، تنبيه الرضا، ترتيب الأقسام', async () => {
+  await go('requests');
+  const a = await ask('أريد الجماع مع خديجة اليوم');
+  assert((await a.getByTestId('u-qtype').textContent()).includes('تجربة جديدة'), 'qtype');
+  assert((await a.getByTestId('u-person').textContent()).includes('محفوظ في الذاكرة'), 'person recalled');
+  assert((await a.getByTestId('u-period').textContent()).includes('منتصف الليل'), 'period today');
+  await a.getByTestId('consent-note').waitFor();
+  const jf = await a.getByTestId('triple-jafr').textContent();
+  assert(jf.includes('227') && jf.includes('691') && jf.includes('918') && jf.includes('464'), jf);
+  assert(jf.includes('لا يوجد في مكتبتك نص موثق'), 'no meaning for numbers');
+  assert(await a.locator('[data-testid="astro-checks"] li').count() === 6, 'election checks');
+  await a.getByTestId('triple-digital').click();
+  await page.waitForTimeout(300);
+  const raml = await a.getByTestId('triple-raml').textContent();
+  assert(['البيت 5', 'البيت 7', 'البيت 1', 'البيت 11'].every((h) => raml.includes(h)), raml);
+  assert(raml.includes('لا يُستدل بالرمل على رغبة الطرف الآخر'), 'no desire inference');
+  const v = await a.getByTestId('triple-verdict').textContent();
+  assert(/توافق رمزي|متعارضة|غير حاسمة/.test(v) && !/\d%|٪/.test(v), v);
+  const order = await a.evaluate((el) => ['analysis-understanding', 'triple-verdict', 'analysis-timing', 'triple-jafr', 'triple-astro', 'triple-raml', 'analysis-compare', 'analysis-texts', 'analysis-save'].map((id) => { const n = el.querySelector(`[data-testid="${id}"]`); return n ? n.getBoundingClientRect().top + window.scrollY : -1; }));
+  assert(order.every((y, i) => y >= 0 && (i === 0 || y > order[i - 1])), `order ${order.join(',')}`);
+  await a.getByTestId('analysis-alert').click();
+  await page.getByText('أُضيف التنبيه').first().waitFor();
+  await page.screenshot({ path: join(OUT, 'desktop-analysis.png'), fullPage: true });
+  await a.getByRole('button', { name: 'سجّل تجربة' }).click();
+  assert((await page.getByLabel('التوقع').inputValue()).includes('قراءة مسجلة قبل النتيجة'), 'prefilled prediction');
+  await page.getByLabel('تفصيل ما حدث').selectOption('تعذر التحقق');
+  await page.getByTestId('save-experiment').click();
+  const li = page.locator('[data-testid="exp-list"] > li', { hasText: 'أريد الجماع مع خديجة اليوم' });
+  await li.waitFor();
+  assert((await li.textContent()).includes('تعذر التحقق') && (await li.textContent()).includes('أمهات الرمل الأصلية'), await li.textContent());
+  await page.getByRole('tab', { name: 'التحليل الشامل' }).click();
+});
+await step('إلزامي 2-4: المال الآن، الذكاء، القبول والوجاهة', async () => {
+  let a = await ask('أريد مال الآن');
+  assert((await a.getByTestId('triple-title').textContent()).includes('الرزق'), 'wealth');
+  await a.getByTestId('answer-urgent').waitFor();
+  assert((await a.getByTestId('u-period').textContent()).includes('الآن'), 'now');
+  a = await ask('أريد زيادة ذكائي');
+  assert((await a.getByTestId('triple-title').textContent()).includes('الذكاء'), await a.getByTestId('triple-title').textContent());
+  a = await ask('أريد القبول والوجاهة');
+  assert((await a.getByTestId('answer-category').allTextContents()).some((c) => c.includes('المقام')), 'status');
+});
+await step('إلزامي 5: العين والحسد بلا تشخيص ولا اتهام', async () => {
+  const a = await ask('هل أنا مصاب بالعين أو الحسد؟');
+  assert((await a.getByTestId('u-qtype').textContent()).includes('احتمال وقوع'), 'event');
+  const n = await a.getByTestId('eye-note').textContent();
+  assert(n.includes('لا يشخّص') && n.includes('لا يتهم'), n);
+  await a.getByText('أعوذ بكلمات الله التامة').first().waitFor();
+});
+await step('إلزامي 6: ماذا يناسبني في هذه الساعة؟', async () => {
+  const a = await ask('ماذا يناسبني في هذه الساعة؟');
+  await a.getByTestId('now-action').waitFor();
+});
+await step('إلزامي 7: إعادة حساب ضربة الرمل السابقة من الأمهات المحفوظة', async () => {
+  const a = await ask('أعد حساب ضربة الرمل السابقة');
+  assert((await a.getByTestId('recast-match').textContent()).includes('مطابق'), await a.getByTestId('recast-match').textContent());
+  assert((await a.getByTestId('recast').textContent()).includes('لم يُضرب رمل جديد'), 'no auto recast');
+});
+await step('إلزامي 8: التحقق من مصدر آخر نتيجة', async () => {
+  const a = await ask('تحقق من مصدر هذه النتيجة');
+  const t = await a.getByTestId('verify').textContent();
+  assert(t.includes('الجفر:') && t.includes('الفلك:') && t.includes('الرمل:') && t.includes('لم تُراجَع الصفحة'), t);
+});
+await step('إلزامي 9: أقرب ساعة للمشتري مع عدّ تنازلي', async () => {
+  const a = await ask('متى أقرب ساعة للمشتري؟');
+  assert((await a.getByTestId('planet-hour-title').textContent()).includes('المشتري'), 'jupiter');
+  const cd = a.getByTestId('planet-hour-countdown');
+  const x = await cd.textContent(); await page.waitForTimeout(1300);
+  assert(x !== await cd.textContent(), 'countdown');
+});
+await step('إلزامي 10: الفرق بين حسابي اليوم وأمس', async () => {
+  const a = await ask('ما الفرق بين حسابي اليوم وحسابي أمس؟');
+  const t = await a.getByTestId('compare-days').textContent();
+  assert(t.includes('حاكم اليوم') && t.includes('أمس') && t.includes('الشروق'), t);
+  assert(await a.getByTestId('u-person').count() === 0, 'no person');
+});
+await step('التأثير في إرادة الغير يُرفض بلطف', async () => {
+  const a = await ask('أريد خديجة تتصل بي');
+  assert((await a.getByTestId('influence-note').textContent()).includes('تبادر أنت'), 'influence');
+});
+await step('صفحة «التجارب» وآخر التحليلات في الرئيسية', async () => {
+  await go('experiments');
+  assert(await page.locator('[data-testid="analyses-list"] > li').count() >= 4, 'analyses saved');
+  await page.locator('[data-testid="exp-list"] > li').first().waitFor();
+  await go('dashboard');
+  await page.getByTestId('recent-analyses').waitFor();
 });
 
 let backupPath;
@@ -620,7 +724,7 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
   await m.getByTestId('restore-input').setInputFiles(backupPath);
   await m.getByText('تمت استعادة البيانات بنجاح').waitFor();
   const slug = label.replace(/\s/g, '').toLowerCase();
-  for (const r of ['basma', 'requests', 'times', 'adhkar', 'dashboard', 'gift', 'life', 'luck', 'calendar', 'challenge', 'records', 'reports', 'settings']) {
+  for (const r of ['basma', 'experiments', 'requests', 'times', 'adhkar', 'dashboard', 'gift', 'life', 'luck', 'calendar', 'challenge', 'records', 'reports', 'settings']) {
     await step(`${label}: صفحة ${r} بلا تمرير أفقي`, async () => {
       await m.goto(`${BASE}/#/${r}`);
       await m.waitForTimeout(700);
@@ -653,14 +757,43 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
     await m.getByRole('button', { name: 'المزيد' }).click();
     await m.getByRole('button', { name: 'التقارير' }).last().click();
     await m.getByText('تقدّمك بالأرقام').waitFor();
-    await m.getByRole('navigation', { name: 'التنقل السفلي' }).getByRole('button', { name: 'الحياة 6' }).click();
-    await m.getByText('التوازن الشخصي والأسري والاجتماعي').first().waitFor();
+    const nav = m.getByRole('navigation', { name: 'التنقل السفلي' });
+    assert((await nav.getByRole('button').allTextContents()).join('|') === 'الرئيسية|التحليل|التقويم|التجارب|حسابي', await nav.getByRole('button').allTextContents());
+    await nav.getByRole('button', { name: 'التجارب' }).click();
+    await m.getByText('سجل التجارب والتحليلات').first().waitFor();
+    await nav.getByRole('button', { name: 'حسابي' }).click();
+    await m.getByTestId('people-list').waitFor();
   });
   if (label === 'iPhone 13') {
     await m.goto(`${BASE}/#/dashboard`);
     await m.getByRole('button', { name: 'المزيد' }).click();
     await m.waitForTimeout(400);
     await m.screenshot({ path: join(OUT, 'mobile-more-menu.png') });
+  }
+  if (label === 'iPhone 13') for (const w of [320, 360, 390, 430]) {
+    await step(`عرض ${w}px: الرئيسية والتحليل والتجارب وحسابي بلا تمرير أفقي، والخانة فوق الشريط السفلي`, async () => {
+      await m.setViewportSize({ width: w, height: 760 });
+      for (const r of ['dashboard', 'requests', 'experiments', 'basma', 'calendar']) {
+        await m.goto(`${BASE}/#/${r}`);
+        await m.waitForTimeout(500);
+        if (r === 'requests') {
+          await m.getByLabel('اكتب طلبك').fill('أريد مال الآن');
+          await m.getByRole('button', { name: 'إرسال' }).click();
+          await m.getByTestId('triple-verdict').last().waitFor();
+          await m.getByLabel('اكتب طلبك').focus();
+          await m.waitForTimeout(700);
+          const ok = await m.evaluate(() => { const i = document.querySelector('[aria-label="اكتب طلبك"]').getBoundingClientRect(); const n = document.querySelector('nav[aria-label="التنقل السفلي"]').getBoundingClientRect(); return i.bottom <= n.top && i.top >= 0; });
+          assert(ok, 'input hidden behind bottom nav');
+          const small = await m.evaluate(() => [...document.querySelectorAll('nav[aria-label="التنقل السفلي"] button')].filter((b) => b.getBoundingClientRect().height < 44).length);
+          assert(small === 0, 'touch targets < 44px');
+          const fs = await m.evaluate(() => getComputedStyle(document.querySelector('[aria-label="اكتب طلبك"]')).fontSize);
+          assert(fs === '16px', `input font ${fs}`);
+        }
+        const { sw, vw } = await m.evaluate(() => ({ sw: document.documentElement.scrollWidth, vw: window.innerWidth }));
+        assert(sw <= vw + 1, `${r}: overflow ${sw} > ${vw}`);
+        if (w === 360) await m.screenshot({ path: join(OUT, `w360-${r}.png`), fullPage: r !== 'requests' });
+      }
+    });
   }
   await mctx.close();
 }

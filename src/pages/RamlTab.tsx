@@ -54,7 +54,7 @@ export default function RamlTab({ question = '' }: { question?: string }) {
   const shield = useMemo(() => (current ? deriveShield(current.mothers.map(figureOf)) : null), [current]);
 
   const save = (mothers: Figure[], extra?: Partial<RamlCast>) => {
-    const c: RamlCast = { id: uid(), at: Date.now(), question: q.trim(), method, mothers: mothers.map(keyOf), ...extra };
+    const c: RamlCast = { id: uid(), at: Date.now(), question: q.trim(), method, mothers: mothers.map(keyOf), judge: keyOf(deriveShield(mothers).judge), ...extra };
     update('casts', (l) => [...l, c]);
     setView(c.id);
     toast({ kind: 'success', title: 'حُفظت الضربة', body: METHOD_LABEL[method] });

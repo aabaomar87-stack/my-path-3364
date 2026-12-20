@@ -1,0 +1,150 @@
+// فهم الطلب العربي (الفصحى واللهجة العمانية) بقواعد محلية شفافة — لا نموذج لغوي ولا إرسال خارجي.
+// يستخرج: الغرض، نوع السؤال، الشخص المعني (من الذاكرة)، الفترة، الاستعجال، الكوكب المسؤول عنه، المحركات، والمصادر.
+import { CATEGORY, classify, normalizeAr, type CategoryId, type Intent } from './requests';
+import { PLANETS, type Planet } from './jafr';
+import type { Person, Settings } from './types';
+import type { Place } from './solar';
+
+export type QType = 'experiment' | 'event' | 'timing' | 'interpret' | 'suitability' | 'influence' | 'planetHour' | 'recast' | 'verify' | 'compareDays' | 'compat' | 'unknown';
+export const QTYPE_LABEL: Record<QType, string> = {
+  experiment: 'طلب تحليل وتجربة جديدة', event: 'سؤال عن احتمال وقوع حدث', timing: 'طلب اختيار توقيت رمزي', interpret: 'طلب تفسير هيئة سابقة',
+  suitability: 'ما يناسبك في هذه الساعة', influence: 'طلب يتعلق بإرادة شخص آخر', planetHour: 'سؤال عن ساعة كوكب', recast: 'إعادة حساب ضربة الرمل السابقة',
+  verify: 'التحقق من مصدر النتيجة', compareDays: 'المقارنة بين يومين', compat: 'دراسة توافق اسمين', unknown: 'طلب غير مفهوم بعد'
+};
+export type Engine = 'jafr' | 'astro' | 'raml';
+export const ENGINE_LABEL: Record<Engine, string> = { jafr: 'الجفر', astro: 'الفلك', raml: 'الرمل' };
+export type PeriodKey = 'now' | 'today' | 'tomorrow' | 'week';
+
+export interface Understanding {
+  text: string;
+  categories: CategoryId[];
+  qtype: QType;
+  person: { name: string; saved: Person | null } | null;
+  period: { key: PeriodKey; label: string; from: number; to: number };
+  urgent: boolean;
+  planet: Planet | null;
+  engines: Engine[];
+  sourceIds: string[];
+  available: string[];
+  missing: string[];
+  intent: Intent;
+}
+
+/** اللهجة العمانية والخليجية ← صيغة موحدة قبل التصنيف */
+const DIALECT: [RegExp, string][] = [
+  [/(^|\s)(ابغى|ابغي|ابغا|ابا|ابى|ودي|بغيت|نبغى|نبغي|ابغاه|بدي)(?=\s|$)/g, '$1اريد'],
+  [/(^|\s)(بيجيني|بيجي|بيجيبني|راح يجيني|بيوصلني)(?=\s|$)/g, '$1سياتيني'],
+  [/(^|\s)(الحين|ذحين|دحين|هالحين|الحينه)(?=\s|$)/g, '$1الان'],
+  [/(^|\s)(باكر|باچر|بكره|بكرا|بكرة)(?=\s|$)/g, '$1غدا'],
+  [/(^|\s)(ايش|شو|وش|ويش)(?=\s|$)/g, '$1ماذا'],
+  [/(^|\s)(يصلحلي|يصلح لي|ينفعني)(?=\s|$)/g, '$1يناسبني'],
+  [/(^|\s)(مب|موب|مو)(?=\s|$)/g, '$1ليس'],
+  [/(^|\s)(بيزات|روبيات)(?=\s|$)/g, '$1فلوس'],
+  [/(^|\s)(اشوف|انشوف)(?=\s|$)/g, '$1التقي']
+];
+export function normalizeDialect(text: string) {
+  let t = ` ${normalizeAr(text).replace(/[،,.؟?!]/g, ' ')} `.replace(/\s+/g, ' ');
+  for (const [re, to] of DIALECT) t = t.replace(re, to);
+  return t.trim();
+}
+
+const STOP = new Set(['الناس', 'الجميع', 'المسؤولين', 'المسوولين', 'المسؤول', 'المدير', 'شخص', 'احد', 'اليوم', 'الان', 'غدا', 'الله', 'نفسي', 'زوجتي', 'زوجي', 'اهلي', 'الاسبوع', 'الحسد', 'العين', 'المال', 'الرزق',
+  'سرعه', 'قوه', 'زياده', 'ذكائي', 'الذكاء', 'القبول', 'الوجاهه', 'الجماع', 'اللقاء', 'هذه', 'هذا', 'الساعه', 'مبلغ', 'فلوس', 'معين', 'معينه', 'شخصين', 'اسم', 'اسمين', 'حبيبتي', 'حبيبي', 'حسابي', 'حسابك', 'امس', 'البارحه', 'اليومين']);
+const PLANET_WORDS: [RegExp, Planet][] = [[/مشتري/, 'jupiter'], [/زهره/, 'venus'], [/مريخ/, 'mars'], [/عطارد/, 'mercury'], [/زحل/, 'saturn'], [/شمس/, 'sun'], [/قمر/, 'moon']];
+
+function findPerson(original: string, norm: string, people: Person[]): { name: string; saved: Person | null } | null {
+  const tokens = norm.split(' ');
+  for (const p of people) {
+    const pn = normalizeAr(p.name.trim().split(/\s+/)[0] ?? '');
+    if (pn.length < 2) continue;
+    if (tokens.some((w) => w === pn || w === `ب${pn}` || w === `و${pn}` || w === `ل${pn}` || w === `مع${pn}`)) return { name: p.name.trim(), saved: p };
+  }
+  const raw = original.replace(/[\u064B-\u065F\u0670\u0640]/g, '');
+  const pats = [
+    /(?:مع|بين)\s+([\u0621-\u064A]{3,})/,
+    /(?:لقاء|لقائي|مقابلة|مقابله|زيارة|زياره|الزواج من|خطبة|خطبه)\s+([\u0621-\u064A]{3,})/,
+    /(?:التقي|ألتقي|اقابل|أقابل|القى|ألقى|اشوف|أشوف|نلتقي)\s+(?:ب)?([\u0621-\u064A]{3,})/,
+    /(?:أريد|اريد|ابغى|أبغى|ودي)\s+([\u0621-\u064A]{3,})\s+(?:تتصل|يتصل|تكلمني|يكلمني|ترجع|يرجع|تحبني|يحبني|تفكر|يفكر|ترد|يرد)/
+  ];
+  for (const re of pats) {
+    const m = raw.match(re);
+    if (!m) continue;
+    let w = m[1];
+    if (/^ب/.test(w) && !/(التقي|ألتقي|اقابل|أقابل|القى|ألقى|اشوف|أشوف|نلتقي)\s+ب/.test(raw) && w.length > 3 && re === pats[2]) w = w.slice(1);
+    if (STOP.has(normalizeAr(w)) || STOP.has(normalizeAr(w).replace(/^ال/, ''))) continue;
+    return { name: w, saved: null };
+  }
+  return null;
+}
+
+function periodOf(key: PeriodKey, now: number, tz: number) {
+  const local = new Date(now + tz * 3600000);
+  const midnight = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + 1) - tz * 3600000;
+  if (key === 'now') return { key, label: 'الآن (الساعات الثلاث القادمة)', from: now, to: now + 3 * 3600000 };
+  if (key === 'tomorrow') return { key, label: 'غداً (من منتصف الليل إلى منتصف الليل)', from: midnight, to: midnight + 86400000 };
+  if (key === 'week') return { key, label: 'الأيام السبعة القادمة', from: now, to: now + 7 * 86400000 };
+  return { key, label: 'اليوم حتى منتصف الليل', from: now, to: midnight };
+}
+
+export function understand(text: string, opts: { people?: Person[]; now?: number; place?: Pick<Place, 'tz' | 'name'>; settings?: Settings } = {}): Understanding {
+  const now = opts.now ?? Date.now();
+  const tz = opts.place?.tz ?? 4;
+  const norm = normalizeDialect(text);
+  const intent = classify(norm);
+  const t = ` ${norm} `;
+  const person = findPerson(text, norm, opts.people ?? []);
+  let categories = intent.categories;
+  let planet: Planet | null = null;
+  for (const [re, p] of PLANET_WORDS) if (new RegExp(`ساعه (لل|ل|ال)?${re.source}`).test(t)) { planet = p; break; }
+
+  let qtype: QType = 'unknown';
+  if (/(اعد|اعاده)( حساب)?.*(ضرب|رمل)/.test(t)) qtype = 'recast';
+  else if (/(تحقق|تاكد|ما مصدر|مصدر هذه|من اين).*(مصدر|نتيجه|النتيجه|الحساب)|مصدر هذه النتيجه/.test(t)) qtype = 'verify';
+  else if (/(الفرق|قارن|مقارنه).*(امس|البارحه)|(امس|البارحه).*(الفرق|قارن)/.test(t)) qtype = 'compareDays';
+  else if (planet && /(متي|متى|اقرب|موعد|وقت)/.test(t)) qtype = 'planetHour';
+  else if (/(ماذا|ما الذي) (يناسبني|افعل|اعمل)|يناسبني (في|ب)?(هذه|هالساعه|الساعه)/.test(t)) qtype = 'suitability';
+  else if (person && /(تتصل|يتصل|تكلمني|يكلمني|ترجع|يرجع|تحبني|يحبني|تفكر|يفكر|ترد علي|يرد علي)/.test(t)) qtype = 'influence';
+  else if (/(فسر|تفسير|ماذا تعني|ما معني|معني).*(هيئه|ضربه|الضربه|شكل|الحاكم|الرمل)/.test(t)) qtype = 'interpret';
+  else if (/^ ?هل |سياتيني|احتمال|ساحصل|راح يصير|هل ممكن|ممكن ا/.test(t)) qtype = 'event';
+  else if (/متي|متى|توقيت|افضل وقت|انسب وقت|اقرب ساعه|موعد/.test(t)) qtype = 'timing';
+  else if (intent.kinds.includes('compat')) qtype = 'compat';
+  else if (intent.kinds.includes('currentHour')) qtype = 'suitability';
+  else if (categories.length) qtype = 'experiment';
+
+  if (qtype === 'influence' && !categories.length) categories = ['love'];
+  if ((qtype === 'event' || qtype === 'experiment') && person && !categories.length) categories = ['love'];
+  if (qtype === 'planetHour') categories = [];
+  const personOut = ['recast', 'verify', 'compareDays', 'planetHour', 'suitability'].includes(qtype) ? null : person;
+
+  const key: PeriodKey = /غدا|الغد/.test(t) ? 'tomorrow' : /اسبوع|الايام القادمه/.test(t) ? 'week' : intent.urgent ? 'now' : qtype === 'timing' ? 'week' : 'today';
+  const engines: Engine[] =
+    qtype === 'suitability' || qtype === 'planetHour' ? ['astro']
+      : qtype === 'recast' || qtype === 'interpret' ? ['raml']
+        : qtype === 'compat' ? ['jafr']
+          : qtype === 'compareDays' ? ['astro', 'jafr']
+            : qtype === 'verify' ? []
+              : categories.length ? ['jafr', 'astro', 'raml'] : [];
+  const sourceIds = Array.from(new Set(categories.flatMap((c) => CATEGORY[c].sourceIds)));
+
+  const s = opts.settings;
+  const available: string[] = [];
+  const missing: string[] = [];
+  if (s) {
+    (s.myTimes.profileName ? available : missing).push('اسمك');
+    (s.myTimes.profileMother ? available : missing).push('اسم أمك');
+    (s.birthDate ? available : missing).push('تاريخ ميلادك');
+    (s.myTimes.birthTime ? available : missing).push('ساعة ميلادك');
+    available.push(`الموقع الحالي: ${opts.place?.name ?? ''}`);
+  }
+  if (personOut) {
+    const person = personOut;
+    if (person.saved) {
+      available.push(`${person.name} (من الذاكرة)`);
+      if (person.saved.mother) available.push(`اسم أم ${person.name}`); else missing.push(`اسم أم ${person.name}`);
+      if (!person.saved.birthDate) missing.push(`ميلاد ${person.name} (لن يُفترض)`);
+    } else missing.push(`بيانات ${person.name} — أضفه في «حسابي ← الأشخاص»`);
+  }
+  return { text, categories, qtype, person: personOut, period: periodOf(key, now, tz), urgent: intent.urgent, planet, engines, sourceIds, available, missing, intent: { ...intent, categories } };
+}
+
+export const planetLabel = (p: Planet) => `${PLANETS[p].glyph} ${PLANETS[p].name}`;

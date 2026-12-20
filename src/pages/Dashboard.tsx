@@ -15,7 +15,8 @@ import { currentHour, personalPlanets, PLANETS } from '../lib/jafr';
 import { hm, placeNow } from '../lib/solar';
 import { CATEGORY, dailyPlan, type CategoryId } from '../lib/requests';
 import { MANSIONS, moonMansionNow } from '../lib/sky';
-import { Layers } from 'lucide-react';
+import { History, Layers } from 'lucide-react';
+import { VERDICT_LABEL, type Verdict } from '../lib/triple';
 import { NowAction } from './Basma';
 
 function ProfileCard() {
@@ -49,7 +50,7 @@ function NowStrip({ go }: { go: (r: RouteId) => void }) {
     <button onClick={() => go('times')} data-testid="now-strip" className="card flex w-full flex-wrap items-center gap-3 text-right transition hover:border-gold/40">
       <span className="flex h-12 w-12 items-center justify-center rounded-2xl border font-display text-3xl" style={{ color: P.color, borderColor: `${P.color}55`, background: `${P.color}18` }}>{P.glyph}</span>
       <div className="min-w-0 flex-1">
-        <div className="text-[11px] text-muted">أوقاتي · {place.name} · حتى {hm(cur.hour.end - cur.offset)}</div>
+        <div className="text-[11px] text-muted" data-testid="now-place">{place.name} · يوم {PLANETS[cur.pd.ruler].name} · حتى {hm(cur.hour.end - cur.offset)}</div>
         <div className="font-bold">ساعة {P.name}{mine && <span className="chip mr-2 border-gold/40 text-gold">ساعتك</span>}</div>
         <div className="truncate text-xs text-emerald">{P.practical}</div>
         <div className="text-[11px] text-muted" data-testid="hour-left">تتبقى {Math.max(1, Math.round(cur.minutesLeft))} دقيقة{cur.next ? ` ثم ساعة ${PLANETS[cur.next.planet].name}` : ''}</div>
@@ -65,10 +66,29 @@ function AskBox({ go }: { go: (r: RouteId) => void }) {
   const send = (text: string) => { if (!text.trim()) return; sessionStorage.setItem('mp-ask-pending', text.trim()); go('requests'); };
   return (
     <form className="card flex flex-wrap items-center gap-2" data-testid="home-ask" onSubmit={(e) => { e.preventDefault(); send(q); }}>
-      <input aria-label="طلبك اليوم" className="input min-w-[12rem] flex-1" placeholder="اكتب طلبك: أريد مالاً الآن، أريد القبول…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input aria-label="طلبك اليوم" enterKeyHint="send" onFocus={(e) => { const el = e.currentTarget; window.setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300); }} className="input min-w-0 flex-1" placeholder="اكتب طلبك: أريد مالاً الآن، أريد القبول…" value={q} onChange={(e) => setQ(e.target.value)} />
       <button className="btn-gold" type="submit"><Layers className="ml-1 inline h-4 w-4" />تحليل ثلاثي</button>
       <span className="w-full text-[11px] text-muted">جفر + فلك + رمل بقواعد معروضة · القمر الآن في منزلة {MANSIONS[m.index]}</span>
     </form>
+  );
+}
+
+function RecentAnalyses({ go }: { go: (r: RouteId) => void }) {
+  const { data } = useStore();
+  const list = [...data.analyses].sort((a, b) => b.at - a.at).slice(0, 3);
+  if (!list.length) return null;
+  return (
+    <button onClick={() => go('experiments')} data-testid="recent-analyses" className="card w-full text-right transition hover:border-gold/40">
+      <div className="mb-2 flex items-center gap-2 text-sm font-bold"><History className="h-4 w-4 text-gold" />آخر التحليلات</div>
+      <ul className="space-y-1">
+        {list.map((a) => (
+          <li key={a.id} className="flex items-center justify-between gap-2 rounded-xl border border-line/15 px-3 py-1.5 text-[13px]">
+            <span className="min-w-0 truncate">{a.question}</span>
+            <span className="shrink-0 text-[11px] text-muted">{VERDICT_LABEL[a.verdict as Verdict] ?? a.verdict}</span>
+          </li>
+        ))}
+      </ul>
+    </button>
   );
 }
 
@@ -176,14 +196,15 @@ export default function Dashboard({ go }: { go: (r: RouteId) => void }) {
         </div>
       </section>
 
+      <NowStrip go={go} />
+      <AskBox go={go} />
+      <RecentAnalyses go={go} />
+      <TodayRequests go={go} />
+      <NowAction compact go={go} />
+
       <ProfileCard />
 
       <NumberTiles onSelect={(k) => go(k)} />
-
-      <NowStrip go={go} />
-      <AskBox go={go} />
-      <NowAction compact go={go} />
-      <TodayRequests go={go} />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card title="إنجاز اليوم" icon={<TrendingUp className="h-5 w-5" />}>

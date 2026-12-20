@@ -21,6 +21,7 @@ const MyTimes = lazy(() => import('./pages/MyTimes'));
 const Adhkar = lazy(() => import('./pages/Adhkar'));
 const Requests = lazy(() => import('./pages/Requests'));
 const Basma = lazy(() => import('./pages/Basma'));
+const Experiments = lazy(() => import('./pages/Experiments'));
 
 function readRoute(): RouteId {
   const h = window.location.hash.replace(/^#\/?/, '') as RouteId;
@@ -87,6 +88,15 @@ export default function App() {
         toast({ kind: 'reminder', title: e.title, body: e.body });
         void showSystemNotification(e.title, e.body, e.key);
       }
+      // تنبيهات التوقيت المختار من «التحليل» (تُطلق محلياً خلال 10 دقائق من حلولها)
+      const nowMs = Date.now();
+      for (const a of dataRef.current.alerts ?? []) {
+        if (nowMs >= a.at && nowMs <= a.at + 10 * 60000 && !isFired(`mpa-${a.id}`)) {
+          try { localStorage.setItem(`mpa-${a.id}`, '1'); } catch { /* ignore */ }
+          toast({ kind: 'reminder', title: a.title, body: a.body });
+          void showSystemNotification(a.title, a.body, a.id);
+        }
+      }
     };
     tick();
     const id = window.setInterval(tick, 20000);
@@ -117,6 +127,7 @@ export default function App() {
       case 'adhkar': return <Adhkar />;
       case 'requests': return <Requests />;
       case 'basma': return <Basma go={go} />;
+      case 'experiments': return <Experiments go={go} />;
       default: return <Dashboard go={go} />;
     }
   })();
