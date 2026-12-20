@@ -11,67 +11,80 @@ export type AimId = 'money' | 'help' | 'approval' | 'official' | 'promotion' | '
 /** نوع الغرض يحدد قراءة أشكال الرمل: تحصيل / وصل / داخلي / حفظ / حركة */
 export type AimKind = 'obtain' | 'connect' | 'inner' | 'protect' | 'move';
 
-interface AimDef { label: string; kind: AimKind; now: string[]; at: string[]; why: string; ref: string }
+interface Dhikr { text: string; source: string }
+interface AimDef { label: string; kind: AimKind; now: string[]; at: string[]; why: string; ref: string; dhikr?: Dhikr[] }
+const SHARH: Dhikr = { text: 'رَبِّ اشْرَحْ لِي صَدْرِي ۝ وَيَسِّرْ لِي أَمْرِي ۝ وَاحْلُلْ عُقْدَةً مِّن لِّسَانِي ۝ يَفْقَهُوا قَوْلِي', source: 'طه 25–28' };
+const SAHL: Dhikr = { text: 'اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا', source: 'ابن حبان في صحيحه' };
 export const AIMS: Record<Exclude<AimId, 'general'>, AimDef> = {
   money: {
     label: 'طلب مبلغ مالي', kind: 'obtain',
     now: ['حدّد المبلغ بدقة وسببه، وموعد ردّه إن كان قرضاً، واكتبه في جملتين.', 'اختر وسيلة الطلب: لقاء أو اتصال، لا رسالة طويلة.'],
     at: ['اطلب صراحةً وبأدب، واذكر المبلغ والموعد، واترك للطرف الآخر حرية الاعتذار دون إلحاح.', 'إن كان قرضاً فاكتبه وأشهد عليه.'],
-    why: 'الطلب المحدد الواضح أسهل قبولاً من الطلب العام، وكتابة الدين أمر قرآني.', ref: 'البقرة 282 (كتابة الدين)'
+    why: 'الطلب المحدد الواضح أسهل قبولاً من الطلب العام، وكتابة الدين أمر قرآني.', ref: 'البقرة 282 (كتابة الدين)',
+    dhikr: [SAHL]
   },
   help: {
     label: 'طلب مساعدة', kind: 'obtain',
     now: ['حدّد المساعدة المطلوبة بخطوة واحدة واضحة ووقت تقريبي.', 'فكّر بما تستطيع تقديمه في المقابل أو لاحقاً.'],
     at: ['اطلب المساعدة مباشرة، واقترح خطوة صغيرة محددة، واشكره أيّاً كان ردّه.'],
-    why: 'الطلب الصغير المحدد يسهّل على الطرف الآخر القرار.', ref: 'حديث «والله في عون العبد ما كان العبد في عون أخيه» — مسلم'
+    why: 'الطلب الصغير المحدد يسهّل على الطرف الآخر القرار.', ref: 'حديث «والله في عون العبد ما كان العبد في عون أخيه» — مسلم',
+    dhikr: [SAHL, SHARH]
   },
   approval: {
     label: 'الحصول على موافقة', kind: 'obtain',
     now: ['اكتب ما تطلب الموافقة عليه، وفائدته للطرف الآخر، والبديل المقبول لك إن رُفض.', 'جهّز ما يُطمئن (مستند، مثال، مدة تجربة).'],
     at: ['اعرض الطلب مختصراً مع الفائدة المشتركة، واستمع للاعتراض كاملاً قبل الرد، واقبل القرار.'],
-    why: 'الموافقة قرار الطرف الآخر وحده؛ الممكن لك هو وضوح العرض وحسن التوقيت.', ref: 'دعاء موسى عليه السلام — طه 25–28'
+    why: 'الموافقة قرار الطرف الآخر وحده؛ الممكن لك هو وضوح العرض وحسن التوقيت.', ref: 'دعاء موسى عليه السلام — طه 25–28',
+    dhikr: [SHARH, SAHL]
   },
   official: {
     label: 'مقابلة مسؤول', kind: 'obtain',
     now: ['احجز موعداً عبر القناة الرسمية، وجهّز طلبك في ثلاث نقاط والمستندات.', 'اعرف اسم المسؤول ومنصبه وصلاحيته في طلبك.'],
     at: ['ابدأ بالتحية والسبب، واعرض الطلب ومستنداته، واختم بسؤال عن الخطوة التالية وموعدها.'],
-    why: 'المسؤول يقرر بما يُعرض عليه؛ الإعداد والاختصار يزيدان فرصة الفهم.', ref: 'الإسراء 80 «وَاجْعَل لِّي مِن لَّدُنكَ سُلْطَانًا نَّصِيرًا»'
+    why: 'المسؤول يقرر بما يُعرض عليه؛ الإعداد والاختصار يزيدان فرصة الفهم.', ref: 'الإسراء 80 «وَاجْعَل لِّي مِن لَّدُنكَ سُلْطَانًا نَّصِيرًا»',
+    dhikr: [{ text: 'رَبِّ أَدْخِلْنِي مُدْخَلَ صِدْقٍ وَأَخْرِجْنِي مُخْرَجَ صِدْقٍ وَاجْعَل لِّي مِن لَّدُنكَ سُلْطَانًا نَّصِيرًا', source: 'الإسراء 80' }]
   },
   promotion: {
     label: 'طلب ترقية', kind: 'obtain',
     now: ['اجمع إنجازاتك بالأرقام والتواريخ في صفحة واحدة.', 'حدّد المسؤولية التي تطلبها وما ستضيفه فيها.'],
     at: ['اطلب لقاءً مع مسؤولك، واعرض الإنجاز ثم الطلب، واسأل عمّا ينقصك إن لم يكن الآن.'],
-    why: 'قرار الترقية يُبنى على ما يُعرض من أثر؛ والسؤال عن الناقص يحوّل الرفض إلى خطة.', ref: 'دعاء «رب زدني علماً» — طه 114'
+    why: 'قرار الترقية يُبنى على ما يُعرض من أثر؛ والسؤال عن الناقص يحوّل الرفض إلى خطة.', ref: 'دعاء «رب زدني علماً» — طه 114',
+    dhikr: [{ text: 'رَبِّ زِدْنِي عِلْمًا', source: 'طه 114' }, SAHL]
   },
   reconcile: {
     label: 'المصالحة', kind: 'connect',
     now: ['حدّد ما يخصّك من الخطأ واعتذر عنه دون شرط.', 'لا تفتح الحساب القديم ولا تطلب اعترافاً مقابلاً.'],
     at: ['ابدأ بالسلام وكلمة طيبة قصيرة، واقترح لقاءً هادئاً، واحترم إن طلب وقتاً.'],
-    why: 'البدء بالسلام فضيلة ثابتة، والمصالحة لا تُفرض.', ref: 'حديث «وخيرهما الذي يبدأ بالسلام» — البخاري ومسلم؛ الحجرات 10'
+    why: 'البدء بالسلام فضيلة ثابتة، والمصالحة لا تُفرض.', ref: 'حديث «وخيرهما الذي يبدأ بالسلام» — البخاري ومسلم؛ الحجرات 10',
+    dhikr: [{ text: 'رَبَّنَا اغْفِرْ لَنَا وَلِإِخْوَانِنَا الَّذِينَ سَبَقُونَا بِالْإِيمَانِ وَلَا تَجْعَلْ فِي قُلُوبِنَا غِلًّا لِّلَّذِينَ آمَنُوا', source: 'الحشر 10' }]
   },
   meet: {
     label: 'التواصل واللقاء', kind: 'connect',
     now: ['أرسل رسالة قصيرة لطيفة تقترح فيها موعداً ومكاناً، واترك له حرية الاختيار.'],
     at: ['التزم بالموعد، وابدأ بما يهمّه هو، ولا تُطل.'],
-    why: 'المبادرة منك، والقبول منه؛ لا يعرف الحساب رغبته.', ref: 'حديث «الكلمة الطيبة صدقة» — البخاري ومسلم'
+    why: 'المبادرة منك، والقبول منه؛ لا يعرف الحساب رغبته.', ref: 'حديث «الكلمة الطيبة صدقة» — البخاري ومسلم',
+    dhikr: [SAHL, SHARH]
   },
   intimacy: {
     label: 'المودة والعلاقة الحميمة', kind: 'connect',
     now: ['تواصل مع الشخص بلطف، واقترح اللقاء، واحترم رغبته وموافقته.', 'في علاقة مشروعة وبرضا الطرفين فقط.'],
     at: ['تهيئة المكان، والطيب، والكلام الطيب، والملاطفة قبل كل شيء.', 'الدعاء الوارد عند إتيان الأهل.'],
-    why: 'الرضا المتبادل شرط، ولا يُستدل بأي حساب على رغبة الطرف الآخر.', ref: 'دعاء «بسم الله، اللهم جنّبنا الشيطان وجنّب الشيطان ما رزقتنا» — البخاري ومسلم'
+    why: 'الرضا المتبادل شرط، ولا يُستدل بأي حساب على رغبة الطرف الآخر.', ref: 'دعاء «بسم الله، اللهم جنّبنا الشيطان وجنّب الشيطان ما رزقتنا» — البخاري ومسلم',
+    dhikr: [{ text: 'بِسْمِ اللَّهِ، اللَّهُمَّ جَنِّبْنَا الشَّيْطَانَ، وَجَنِّبِ الشَّيْطَانَ مَا رَزَقْتَنَا', source: 'البخاري ومسلم — عند إتيان الأهل' }, { text: 'رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا', source: 'الفرقان 74' }]
   },
   negotiate: {
     label: 'التفاوض والإقناع', kind: 'obtain',
     now: ['حدّد حدّك الأدنى والأعلى، وما يمكنك التنازل عنه.', 'جهّز حجتين واضحتين ورقماً واحداً.'],
     at: ['ابدأ بما تتفقان عليه، ثم اعرض طلبك، واسأل عن حاجته هو، ولا تقبل تحت ضغط الوقت.'],
-    why: 'التفاوض يُكسب بالإعداد ومعرفة البدائل.', ref: 'دعاء موسى عليه السلام — طه 25–28'
+    why: 'التفاوض يُكسب بالإعداد ومعرفة البدائل.', ref: 'دعاء موسى عليه السلام — طه 25–28',
+    dhikr: [SHARH]
   },
   rights: {
     label: 'استرداد الحق', kind: 'obtain',
     now: ['اجمع المستندات والتواريخ والشهود، واكتب مطالبتك بمبلغ أو أمر محدد.'],
     at: ['طالب بهدوء وكتابةً، وحدّد مهلة معقولة؛ وإن رُفض فالقنوات الرسمية (جهة العمل، الصلح، المحكمة).'],
-    why: 'الحق يُسترد بالبيّنة والقنوات النظامية، لا بالقطيعة.', ref: 'حديث «البيّنة على المدعي» — البيهقي (أصله في الصحيحين)'
+    why: 'الحق يُسترد بالبيّنة والقنوات النظامية، لا بالقطيعة.', ref: 'حديث «البيّنة على المدعي» — البيهقي (أصله في الصحيحين)',
+    dhikr: [{ text: 'حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ', source: 'آل عمران 173' }]
   },
   status: {
     label: 'القبول والوجاهة', kind: 'obtain',
@@ -96,7 +109,7 @@ const AIM_PATTERNS: [AimId, RegExp][] = [
   ['help', /مساعد|يساعد|(^|\s)عون|يعين/],
   ['negotiate', /تفاوض|اقناع|اقنع/],
   ['money', /(^|\s)(ال|ب|و|وال|بال)?(مال|مالا|مالي|مبلغ|مبلغا|ماليا|فلوس|بيزات|قرض|سلف|سلفه)(\s|$)/],
-  ['meet', /لقاء|القاء|اقابل|التقي|اشوف|يتصل|تواصل/],
+  ['meet', /لقاء|القاء|اقابل|التقي|اشوف|يتصل|تتصل|اتصال|تواصل|يكلمني|تكلمني|يرد علي|ترد علي/],
   ['status', /قبول|وجاه|هيبه/]
 ];
 
@@ -114,6 +127,13 @@ export function detectAim(text: string, cats: CategoryId[], hasPerson: boolean):
   if (c === 'reconcile') return 'reconcile';
   if (c === 'rights') return 'rights';
   return 'general';
+}
+
+/** كل الأغراض المذكورة في الطلب (مثل «الجماع أو اتصال من …»)، الأول هو الأساسي */
+export function detectAims(text: string, cats: CategoryId[], hasPerson: boolean): AimId[] {
+  const t = normalizeAr(text);
+  const out = AIM_PATTERNS.filter(([id, re]) => re.test(t) && !((id === 'money' || id === 'meet') && !hasPerson)).map(([id]) => id);
+  return out.length ? out : [detectAim(text, cats, hasPerson)];
 }
 
 // ———————————— قراءة أشكال الرمل بحسب نوع الغرض ————————————
@@ -156,6 +176,10 @@ export interface Interpretation {
   whyAction: string;
   ref: string;
   dua: { text: string; source: string; count: string }[];
+  /** أغراض أخرى في الطلب نفسه، لكل منها إجراءاته */
+  also: { aim: AimId; label: string; now: string[]; at: string[]; ref: string }[];
+  /** الحسبة المطلوبة للأمر خطوة خطوة (حساب لا حكم) */
+  calc: { label: string; value: string }[];
   engines: { jafr: string; astro: string; raml: string };
   jafr: { what: string; value: string; why: string; relation: string; rule: string; meaning: string }[];
   astro: { whyPlanet: string; hour: string; met: string[]; unmet: string[]; alternative: string; activity: string };
@@ -203,6 +227,7 @@ export function interpret(t: TripleResult, x: InterpretCtx): Interpretation {
   // العبارات المفهومة
   const statuses: string[] = [];
   if (x.qtype === 'event') statuses.push('لا يمكن تحديد وقوع الحدث من الحسابات.');
+  if (x.qtype === 'influence') statuses.push(`لا يمكن جعل ${who ?? 'أحد'} يتصل أو يرغب؛ المعروض توقيت لمبادرتك أنت.`);
   if (nowFit === 'yes') statuses.push(x.sourced ? 'الوقت الحالي مرتبط رمزيًا بالغرض وفق المصدر.' : 'الوقت الحالي مرتبط رمزيًا بالغرض في الموروث المنسوب (لم تُراجَع الصفحة).');
   if (nowFit === 'partial' || t.verdict === 'partial') statuses.push('يوجد توافق رمزي جزئي.');
   if (t.verdict === 'conflict') statuses.push('توجد دلالات تراثية متعارضة.');
@@ -251,7 +276,7 @@ export function interpret(t: TripleResult, x: InterpretCtx): Interpretation {
     meaning: `لا يدل هذا العدد على رغبة ${j.other.label} أو قراره. ${noRule}`
   });
   if (j.joint) jafr.push({
-    what: 'المجموع المشترك والفرق', value: `${j.joint.total} ← ${j.joint.reduce.join(' ← ')} · الفرق ${j.joint.diff}`,
+    what: 'المجموع المشترك والفرق', value: `${j.joint.reduce.join(' ← ')} · الفرق ${j.joint.diff}`,
     why: 'يجمع بعض المصنفين عددي الطرفين ويختزلونه لقراءة صلة بينهما.',
     relation: `صلة الطرفين في غرض «${aimLabel}».`,
     rule: 'جمع واختزال بجمع الأرقام — حساب.',
@@ -282,13 +307,26 @@ export function interpret(t: TripleResult, x: InterpretCtx): Interpretation {
   // ماذا أفعل؟
   const doNow = def ? def.now : c.practice.slice(0, 2);
   const doAt = def ? def.at : [`ابدأ في الساعة المختارة بالخطوة العملية الأهم: ${c.practice[0] ?? 'ما يخدم الغرض مباشرة'}`];
-  const dua = c.duas.map((d) => { const n = statedCount(d.text, d.source); return { text: d.text, source: d.source, count: n ? `العدد الوارد: ${n}` : 'لم يرد عدد محدد في المصدر' }; });
+  const others = detectAims(x.text, x.categories, !!who).filter((id) => id !== aim && id !== 'general') as Exclude<AimId, 'general'>[];
+  const also = others.map((id) => ({ aim: id, label: AIMS[id].label, now: AIMS[id].now, at: AIMS[id].at, ref: AIMS[id].ref }));
+  const seen = new Set<string>();
+  const dua = [...(def?.dhikr ?? []), ...others.flatMap((id) => AIMS[id].dhikr ?? []), ...c.duas]
+    .filter((d) => (seen.has(d.text) ? false : (seen.add(d.text), true)))
+    .map((d) => { const n = statedCount(d.text, d.source); return { text: d.text, source: d.source, count: n ? `العدد الوارد: ${n}` : 'لم يرد عدد محدد في المصدر' }; });
+  const calc: Interpretation['calc'] = [];
+  calc.push({ label: `اسمك${j.self?.mother ? ' + اسم أمك' : ''} (الجُمَّل ${j.school})`, value: j.self ? `${j.self.steps} = ${(j.personalReduce ?? [j.self.total]).join(' ← ')}` : mine ? String(mine) : 'غير محسوب: أدخل اسمك واسم أمك في الملف الشخصي' });
+  if (who) calc.push({ label: `اسم ${who}${j.other?.mother ? ' + اسم أمها/أمه' : ''}`, value: j.other ? `${j.other.steps} = ${j.other.total}${j.other.mother ? '' : ' (الاسم وحده؛ أضف اسم الأم لحساب أدق)'}` : `غير محسوب: احفظ ${who} في «الأشخاص» ليُحسب` });
+  if (j.joint) calc.push({ label: 'المجموع المشترك ← الاختزال · الفرق', value: `${j.joint.reduce.join(' ← ')} · الفرق ${j.joint.diff}` });
+  if (j.purpose) calc.push({ label: `كلمة الغرض «${j.purpose.word}»`, value: String(j.purpose.value) });
+  calc.push({ label: 'كواكب الغرض', value: `${c.planets.map(P).join('، ')} — ساعاتها هي التوقيت المختار` });
+  calc.push({ label: 'شروط القمر والاختيار', value: `${met.length} من ${a.checks.length} متحققة الآن${unmet.length ? ` (الناقص: ${a.checks.filter((k) => !k.ok).map((k) => k.label.split(' (')[0]).slice(0, 2).join('؛ ')})` : ''}` });
+  calc.push({ label: `الرمل (بيوت ${c.houses.join('، ')})`, value: raml ? raml.summary : 'لم يُضرب بعد — اضربه من «الحكم المجمّع» أو «لوحة الرمل»' });
 
   return {
     aim, aimLabel, kind, purpose, headline, statuses, meaning,
     now: { fit: nowFit, text: nowText }, timing, whyTiming,
     doNow, doAt, whyAction: def?.why ?? `إرشادات «${c.title}» العملية؛ لا تعارض أي حكم رمزي.`, ref: def?.ref ?? (c.duas[0] ? c.duas[0].source : 'لم تُراجَع الصفحة'),
-    dua, engines: { jafr: jafrLine, astro: astroLine, raml: ramlLine }, jafr,
+    dua, also, calc, engines: { jafr: jafrLine, astro: astroLine, raml: ramlLine }, jafr,
     astro: {
       whyPlanet: `${c.planets.map(P).join(' و')} ${c.planets.length > 1 ? 'منسوبان' : 'منسوب'} إلى «${c.title}»: ${c.planetWhy}`,
       hour: nowText, met, unmet,

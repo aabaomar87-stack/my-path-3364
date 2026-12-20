@@ -155,3 +155,44 @@ describe('حدود وأمان', () => {
     for (const d of ip.dua) expect(d.count === 'لم يرد عدد محدد في المصدر' || d.count.startsWith('العدد الوارد')).toBe(true);
   });
 });
+
+describe('الجماع أو الاتصال من شخص: التعليمات والأذكار والحسبة', () => {
+  it('«الجماع ولا اتصال من …»: غرضان، لكل منهما إجراءاته', () => {
+    const { u, ip } = run('اريد الجماع ولا اتصال من خديجة');
+    expect(u.aim).toBe('intimacy');
+    expect(ip.also.map((a) => a.aim)).toContain('meet');
+    expect(ip.also[0].now.join()).toContain('رسالة قصيرة');
+  });
+  it('«اتصال من …» يُفهم تواصلاً، و«تتصل فيني» تأثير في الغير مع توجيه لمبادرتك', () => {
+    expect(run('أريد اتصال من خديجة').u.aim).toBe('meet');
+    const { u, ip } = run('ابغى خديجة تتصل فيني');
+    expect(u.qtype).toBe('influence');
+    expect(ip.statuses.join()).toContain('لا يمكن جعل خديجة يتصل');
+    expect(ip.doNow.join()).toContain('رسالة');
+  });
+  it('الأذكار: ذكر الجماع الوارد وذكر التيسير، بمخرّجها وبلا عدد مخترع', () => {
+    const { ip } = run('اريد الجماع ولا اتصال من خديجة');
+    const all = ip.dua.map((d) => d.text).join(' ');
+    expect(all).toContain('جَنِّبْنَا الشَّيْطَانَ');
+    expect(all).toContain('لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا');
+    for (const d of ip.dua) expect(d.source.length).toBeGreaterThan(2);
+    expect(ip.dua.every((d) => d.count === 'لم يرد عدد محدد في المصدر')).toBe(true);
+    expect(new Set(ip.dua.map((d) => d.text)).size).toBe(ip.dua.length);
+  });
+  it('الحسبة خطوة خطوة: اسمك، اسمها، المشترك، كلمة الغرض، الكواكب، الشروط، الرمل', () => {
+    const { ip } = run('اريد الجماع مع خديجة اليوم');
+    const labels = ip.calc.map((c) => c.label).join('|');
+    expect(labels).toContain('اسمك + اسم أمك');
+    expect(labels).toContain('اسم خديجة');
+    expect(labels).toContain('المجموع المشترك');
+    expect(labels).toContain('كلمة الغرض');
+    expect(labels).toContain('كواكب الغرض');
+    expect(labels).toContain('شروط القمر');
+    expect(labels).toContain('الرمل');
+    expect(ip.calc[0].value).toContain('227');
+  });
+  it('الشخص غير المحفوظ: لا تُخترع أعداده', () => {
+    const { ip } = run('أريد اتصال من زينب');
+    expect(ip.calc.find((c) => c.label.startsWith('اسم زينب'))!.value).toContain('غير محسوب');
+  });
+});

@@ -672,6 +672,21 @@ await step('الجواب المباشر: تغيير الغرض مع الشخص �
   await x.getByTestId('da-engines').waitFor();
   await page.screenshot({ path: join(OUT, 'desktop-direct-answer.png') });
 });
+await step('«الجماع ولا اتصال من خديجة»: التعليمات والأذكار والحسبة المطلوبة', async () => {
+  const n = await page.getByTestId('answer').count();
+  await ask('اريد الجماع ولا اتصال من خديجة');
+  const a = page.getByTestId('answer').nth(n);
+  const da = a.getByTestId('direct-answer');
+  await da.waitFor();
+  assert((await da.getByTestId('da-do-now').textContent()).includes('احترم رغبته وموافقته'), 'intimacy consent');
+  assert((await da.getByTestId('da-also').textContent()).includes('التواصل واللقاء'), 'second purpose');
+  const duas = await da.getByTestId('da-dua-item').allTextContents();
+  assert(duas.some((d) => d.includes('جَنِّبْنَا الشَّيْطَانَ') && d.includes('البخاري')) && duas.some((d) => d.includes('لَا سَهْلَ')), duas.join(' / '));
+  const calc = await da.getByTestId('da-calc').textContent();
+  assert(['اسمك', 'اسم خديجة', 'المجموع المشترك', 'كلمة الغرض', 'كواكب الغرض', 'شروط القمر', 'الرمل', 'التوقيت المختار'].every((k) => calc.includes(k)), calc);
+  assert(!/\d%|٪/.test(calc), 'no percentages');
+  await da.getByTestId('da-calc').screenshot({ path: join(OUT, 'desktop-calc.png') });
+});
 await step('إلزامي 5: العين والحسد بلا تشخيص ولا اتهام', async () => {
   const a = await ask('هل أنا مصاب بالعين أو الحسد؟');
   assert((await a.getByTestId('u-qtype').textContent()).includes('احتمال وقوع'), 'event');

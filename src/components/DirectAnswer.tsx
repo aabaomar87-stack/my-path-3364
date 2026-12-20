@@ -1,5 +1,5 @@
 // الجواب المباشر: النتيجة أولاً (الغرض، الخلاصة، معناها، الوقت الآن، أقرب توقيت، ماذا أفعل؟)، ثم ملخص المحركات الثلاثة.
-import { Bell, CheckCircle2, CircleAlert, CircleSlash, Compass, ListChecks, Sparkles } from 'lucide-react';
+import { Bell, Calculator, CheckCircle2, CircleAlert, CircleSlash, Compass, ListChecks, Sparkles } from 'lucide-react';
 import type { Interpretation } from '../lib/interpret';
 import { PLANETS } from '../lib/jafr';
 import { dayLabel, fmtLeft, fmtT, PlanetChip } from './AnalysisView';
@@ -64,8 +64,30 @@ export default function DirectAnswer({ r, tz, tick, view, setView, onAlert }: {
         <ul className="list-disc space-y-0.5 pr-5 text-[13px]" data-testid="da-do-now">{r.doNow.map((x) => <li key={x}>{x}</li>)}</ul>
         <div className="mt-2 text-[12px] font-bold">عند حلول التوقيت{tm ? ` (ساعة ${PLANETS[tm.planet].name})` : ''}</div>
         <ul className="list-disc space-y-0.5 pr-5 text-[13px]" data-testid="da-do-at">{r.doAt.map((x) => <li key={x}>{x}</li>)}</ul>
-        {r.dua[0] && <p className="mt-2 font-display leading-loose" data-testid="da-dua">{r.dua[0].text} <span className="text-[11px] text-gold">— {r.dua[0].source}</span> <span className="text-[11px] text-muted">· {r.dua[0].count}</span></p>}
         <p className="mt-1 text-[12px] text-muted"><b className="text-ink">لماذا؟</b> {r.whyAction} <span data-testid="da-ref">المرجع: {r.ref}.</span></p>
+        {r.also.map((a) => (
+          <div key={a.aim} className="mt-3 border-t border-emerald/20 pt-2" data-testid="da-also">
+            <div className="text-[12px] font-bold">وإن كان غرضك {a.label}:</div>
+            <ul className="list-disc space-y-0.5 pr-5 text-[13px]">{[...a.now, ...a.at].map((x) => <li key={x}>{x}</li>)}</ul>
+            <div className="text-[11px] text-muted">المرجع: {a.ref}.</div>
+          </div>
+        ))}
+        {r.dua.length > 0 && (
+          <div className="mt-3 border-t border-emerald/20 pt-2" data-testid="da-dua">
+            <div className="text-[12px] font-bold">الأذكار والأدعية</div>
+            {r.dua.map((d) => <p key={d.text} className="mt-1 font-display leading-loose" data-testid="da-dua-item">{d.text} <span className="text-[11px] text-gold">— {d.source}</span> <span className="text-[11px] text-muted">· {d.count}</span></p>)}
+            <p className="text-[11px] text-muted">لا عدد تكرار إلا ما ورد في النص؛ قيمة الاسم بالجُمَّل ليست عدد ذكر.</p>
+          </div>
+        )}
+      </div>
+
+      <div className="rounded-xl border border-line/20 p-3" data-testid="da-calc">
+        <h3 className="text-[13px] font-bold"><Calculator className="ml-1 inline h-4 w-4 text-gold" />الحسبة المطلوبة للأمر</h3>
+        <ol className="mt-1 space-y-1 text-[12px]">
+          {r.calc.map((x, i) => <li key={x.label} className="flex gap-2"><span className="text-gold">{i + 1}.</span><span><span className="text-muted">{x.label}: </span><b dir="auto">{x.value}</b></span></li>)}
+          {tm && <li className="flex gap-2"><span className="text-gold">{r.calc.length + 1}.</span><span><span className="text-muted">التوقيت المختار: </span><b>ساعة {PLANETS[tm.planet].name} <span dir="ltr">{fmtT(tm.start, tz)}–{fmtT(tm.end, tz)}</span> {dayLabel(tm.start, tz, tick)}</b></span></li>}
+        </ol>
+        <p className="mt-1 text-[11px] text-muted">الحسبة حساب قابل للتحقق يحدد توقيت مبادرتك؛ لا تحدد رغبة أحد ولا قراره، ولا يُبنى على الأعداد حكم بلا نص في مكتبتك.</p>
       </div>
 
       <div data-testid="da-engines">
