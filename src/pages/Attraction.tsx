@@ -9,9 +9,11 @@ import { attractionPlan, BELIEF, checkAffirmation, journalStats, KIND_LABEL, TEC
 import { CATEGORIES, CATEGORY, type CategoryId } from '../lib/requests';
 import { addDays, formatGregorian } from '../lib/dates';
 import { uid } from '../lib/crypto';
-import type { IntentionEntry } from '../lib/types';
+import type { IntentionEntry, PracticeProgram } from '../lib/types';
+import SessionTimer from '../components/SessionTimer';
+import { PROGRAMS_TAB_KEY } from '../components/UsageCard';
 
-type Tab = 'today' | 'exercises' | 'communication' | 'log' | 'science';
+type Tab = 'today' | 'programs' | 'exercises' | 'communication' | 'log' | 'science';
 
 const blank = (date: string): IntentionEntry => ({ id: '', date, wish: '', outcome: '', obstacle: '', plan: '', step: '', done: false, visualized: false, affirmation: '', note: '', createdAt: 0 });
 
@@ -154,6 +156,54 @@ function ValuesWriter() {
   );
 }
 
+function ProgramsTab() {
+  const { data, today, update } = useStore();
+  const [run, setRun] = useState<string | null>(null);
+  const list = [...data.programs].sort((a, b) => b.createdAt - a.createdAt);
+  const patch = (id: string, f: (p: PracticeProgram) => PracticeProgram) => update('programs', (l) => l.map((p) => (p.id === id ? f(p) : p)));
+  if (!list.length) return <Empty text="لا برامج محفوظة. أنشئ برنامجاً من «بطاقة الاستخدام» في نتيجة أي طلب أو تحليل." />;
+  return (
+    <div className="space-y-3" data-testid="programs">
+      {list.map((p) => {
+        const week = p.sessions.filter((x) => x.date > addDays(today, -7));
+        const days = new Set(p.sessions.map((x) => x.date));
+        let streak = 0;
+        for (let d = days.has(today) ? today : addDays(today, -1); days.has(d); d = addDays(d, -1)) streak++;
+        const total = p.segments.reduce((a, x) => a + x.minutes, 0);
+        return (
+          <Card key={p.id} title={<span data-testid="program-title">{p.title}</span>}>
+            <div className="space-y-2 text-[13px]" data-testid="program-item">
+              <div><b>النية: </b>{p.intention}</div>
+              <ul className="list-disc pr-4">{p.segments.map((x, i) => <li key={i}>{x.title}: {x.minutes} د <span className="text-[11px] text-muted">({x.from})</span></li>)}</ul>
+              <div className="text-[12px]">الأهداف ({p.goals.length}): {p.goals.join(' · ')}</div>
+              <div className="text-[12px]">الخطوات ({p.steps.length}): {p.steps.join(' · ')}</div>
+              <div className="text-[11px] text-muted">{total} دقيقة · {p.frequency}</div>
+              <div className="grid grid-cols-3 gap-2 text-center text-[12px]" data-testid="program-stats">
+                <div><div className="font-display text-xl text-gold">{p.sessions.length}</div>جلسات</div>
+                <div><div className="font-display text-xl text-gold">{week.filter((x) => x.completed).length}/7</div>مكتملة هذا الأسبوع</div>
+                <div><div className="font-display text-xl text-gold">{streak}</div>أيام متتالية</div>
+              </div>
+              {run === p.id ? (
+                <SessionTimer segments={p.segments} speed={Number(sessionStorage.getItem('mp-timer-speed')) || 1} onClose={() => setRun(null)}
+                  onDone={(minutes, completed) => patch(p.id, (x) => ({ ...x, sessions: [...x.sessions, { at: Date.now(), date: today, minutes, completed }] }))} />
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <button className="btn-gold min-h-[44px] px-3 text-xs" onClick={() => setRun(p.id)} data-testid="program-start">ابدأ جلسة</button>
+                  <button className="btn-ghost min-h-[44px] px-3 text-xs" onClick={() => patch(p.id, (x) => ({ ...x, active: !x.active }))}>{p.active ? 'إيقاف البرنامج' : 'تفعيل'}</button>
+                  <button className="btn-ghost min-h-[44px] px-2" aria-label="حذف البرنامج" onClick={async () => { if (await confirmAction('حذف هذا البرنامج وجلساته؟')) update('programs', (l) => l.filter((x) => x.id !== p.id)); }}><Trash2 className="h-4 w-4" /></button>
+                </div>
+              )}
+              {p.sessions.length > 0 && <details><summary className="cursor-pointer text-[12px] text-gold">سجل الجلسات</summary>
+                <ul className="text-[12px]">{[...p.sessions].reverse().slice(0, 30).map((x) => <li key={x.at}>{formatGregorian(x.date)} · {x.minutes} د · {x.completed ? 'مكتملة' : 'أُنهيت مبكراً'}</li>)}</ul></details>}
+              <p className="text-[11px] text-muted">مدد المقاطع رمزية مأخوذة من أرقام أعدادك، لا قاعدة جفرية مأثورة.</p>
+            </div>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+
 function LogTab() {
   const { data, today, update } = useStore();
   const st = journalStats(data.intentions, today, addDays);
@@ -208,12 +258,13 @@ function ScienceTab() {
 }
 
 export default function Attraction() {
-  const [tab, setTab] = useState<Tab>('today');
+  const [tab, setTab] = useState<Tab>(() => { const t = sessionStorage.getItem(PROGRAMS_TAB_KEY) as Tab | null; sessionStorage.removeItem(PROGRAMS_TAB_KEY); return t ?? 'today'; });
   return (
     <div className="space-y-4">
       <PageHeader eyebrow="وحدة مستقلة" title="النية والجذب" subtitle="النية والتصور والثقة والتواصل وخطوات يومية قابلة للتنفيذ — مع الفصل بين «قانون الجذب» معتقداً شائعاً والأساليب النفسية المدروسة." />
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: 'today', label: 'نية اليوم', icon: <Compass className="h-4 w-4" /> },
+        { id: 'programs', label: 'برامجي', icon: <ListChecks className="h-4 w-4" /> },
         { id: 'exercises', label: 'التمارين', icon: <Wind className="h-4 w-4" /> },
         { id: 'communication', label: 'التواصل والحضور', icon: <HeartHandshake className="h-4 w-4" /> },
         { id: 'log', label: 'السجل', icon: <ListChecks className="h-4 w-4" /> },
@@ -235,6 +286,7 @@ export default function Attraction() {
           <div className="mt-3"><AttractionPlan cat="love" compact /></div>
         </Card>
       )}
+      {tab === 'programs' && <ProgramsTab />}
       {tab === 'log' && <LogTab />}
       {tab === 'science' && <ScienceTab />}
     </div>

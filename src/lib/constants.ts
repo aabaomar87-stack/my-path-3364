@@ -155,6 +155,6 @@ export function emptyData(): AppData {
   return {
     settings: defaultSettings(),
     growth: [], sessions: [], ratings: [], goals: [], tasks: [], reviews: [],
-    finance: [], savingGoals: [], logs: [], events: [], cycles: [], adhkar: [], experiments: [], excerpts: [], casts: [], people: [], analyses: [], alerts: [], activeGoals: [], wishes: [], ghayaNotes: [], intentions: []
+    finance: [], savingGoals: [], logs: [], events: [], cycles: [], adhkar: [], experiments: [], excerpts: [], casts: [], people: [], analyses: [], alerts: [], activeGoals: [], wishes: [], ghayaNotes: [], intentions: [], programs: []
   };
 }

@@ -16,6 +16,7 @@ import { currentSky, MANSIONS } from '../lib/sky';
 import { HeritageCard, natalLotInput } from '../components/HeritageCard';
 import GhayaReport from '../components/GhayaReport';
 import AttractionPlan from '../components/AttractionPlan';
+import UsageCard from '../components/UsageCard';
 import { CATEGORY } from '../lib/requests';
 import { AIMS } from '../lib/interpret';
 import { abjadValue, digitReduce, DEFAULT_ABJAD } from '../lib/abjad';
@@ -164,6 +165,7 @@ export function WishResult({ w, onPatch, onSave, saved }: { w: Wish; onPatch: (p
   const cur = currentHour(pn.iso, pn.minutes, place, calcOpts(s));
   const sky = useMemo(() => currentSky(new Date(minute), place), [minute, place.lat, place.lon]); // eslint-disable-line react-hooks/exhaustive-deps
   const natal = useMemo(() => natalLotInput(s), [s.birthDate, s.myTimes.birthTime, s.myTimes.birthPlaceId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const purposeWord = useMemo(() => understand(w.text, { people: data.people }).purposeWord, [w.text, data.people]);
   const choose = (x: Work) => onPatch({ workId: x.id, workTitle: x.title, workSource: x.source });
   const range = periodRange(w, minute, place.tz);
   const list = (title: string, items: Work[], id: string) => items.length ? (
@@ -185,6 +187,7 @@ export function WishResult({ w, onPatch, onSave, saved }: { w: Wish; onPatch: (p
         <Answers r={r} w={work} tz={place.tz} tick={tick} />
         <WorkSheet w={work} purpose={r.purpose} jafr={jafr} tz={place.tz} tick={tick} chosen />
       </>) : <p data-testid="wish-none">لم أجد عملاً موثقاً لهذا الغرض.</p>}
+      <UsageCard cat={r.category ?? undefined} purposeWord={purposeWord} otherName={w.personName || undefined} otherMother={w.mother || undefined} wishId={w.id || undefined} title={w.text} />
       <p className="text-[12px] text-muted" data-testid="wish-note"><BookMarked className="ml-1 inline h-3.5 w-3.5" />{r.note}</p>
       {onSave && <button className="btn-gold min-h-[48px] w-full" onClick={onSave} data-testid="wish-save">{saved ? 'حفظ التعديلات' : 'احفظ الطلب وتابعه'}</button>}
 

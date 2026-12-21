@@ -246,6 +246,7 @@ export interface AppData {
   wishes: Wish[];
   ghayaNotes: GhayaNote[];
   intentions: IntentionEntry[];
+  programs: PracticeProgram[];
 }
 
 /** طلب من «طلباتي»: الغرض والشخص (اختياري) والفترة، والعمل المختار ومتابعته */
@@ -413,4 +414,21 @@ export interface IntentionEntry {
   category?: string;
   wishId?: string;
   createdAt: number;
+}
+
+/** برنامج يومي محفوظ من «بطاقة الاستخدام» وجلساته */
+export interface PracticeProgram {
+  id: string;
+  createdAt: number;
+  title: string;
+  category?: string;
+  wishId?: string;
+  numbers: { label: string; value: number; how: string }[];
+  intention: string;
+  segments: { title: string; minutes: number; text: string; from: string }[];
+  goals: string[];
+  steps: string[];
+  frequency: string;
+  active: boolean;
+  sessions: { at: number; date: string; minutes: number; completed: boolean }[];
 }
