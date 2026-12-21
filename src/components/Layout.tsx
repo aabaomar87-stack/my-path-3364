@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { BarChart3, BookOpen, CalendarDays, Flame, Gem, LayoutDashboard, Menu, Moon, Scale, Settings, Sun, Target, Wallet, X, Lock, Sunrise, HandHeart, Sparkles, Fingerprint, ListChecks, CloudCheck, CloudAlert, Loader2, FlaskConical } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarDays, Flame, Gem, LayoutDashboard, Menu, Moon, Scale, Settings, Sun, Target, Wallet, X, Lock, Sunrise, HandHeart, Sparkles, Fingerprint, ListChecks, CloudCheck, CloudAlert, Loader2, FlaskConical, Compass } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { APP_NAME, SLOGAN } from '../lib/constants';
 
-export type RouteId = 'wishes' | 'ghaya' | 'basma' | 'experiments' | 'times' | 'adhkar' | 'requests' | 'dashboard' | 'gift' | 'life' | 'luck' | 'calendar' | 'challenge' | 'records' | 'reports' | 'settings';
+export type RouteId = 'wishes' | 'ghaya' | 'attraction' | 'basma' | 'experiments' | 'times' | 'adhkar' | 'requests' | 'dashboard' | 'gift' | 'life' | 'luck' | 'calendar' | 'challenge' | 'records' | 'reports' | 'settings';
 
 export const NAV: { id: RouteId; label: string; short: string; icon: typeof Gem }[] = [
   { id: 'dashboard', label: 'لوحة التحكم', short: 'الرئيسية', icon: LayoutDashboard },
@@ -12,6 +12,7 @@ export const NAV: { id: RouteId; label: string; short: string; icon: typeof Gem 
   { id: 'luck', label: 'الحظ 4 · الأهداف', short: 'الحظ 4', icon: Target },
   { id: 'wishes', label: 'طلباتي', short: 'طلباتي', icon: ListChecks },
   { id: 'ghaya', label: 'غاية الحكيم · المنافع', short: 'غاية الحكيم', icon: BookOpen },
+  { id: 'attraction', label: 'النية والجذب', short: 'النية والجذب', icon: Compass },
   { id: 'requests', label: 'التحليل الشامل', short: 'التحليل', icon: Sparkles },
   { id: 'experiments', label: 'الأشخاص والتجارب', short: 'الأشخاص والتجارب', icon: FlaskConical },
   { id: 'basma', label: 'الملف الشخصي · بصمتي', short: 'الملف الشخصي', icon: Fingerprint },

@@ -21,6 +21,7 @@ import ActiveGoals from '../components/ActiveGoals';
 import ActiveWishes from '../components/ActiveWishes';
 import GhayaToday from '../components/GhayaToday';
 import HourAdhkar from '../components/HourAdhkar';
+import IntentionToday from '../components/IntentionToday';
 
 function ProfileCard() {
   const { data, setSettings } = useStore();
@@ -180,6 +181,7 @@ export default function Dashboard({ go }: { go: (r: RouteId) => void }) {
       <AskBox go={go} />
       <NowGuidance go={go} />
       <HourAdhkar compact onOpen={() => go('adhkar')} />
+      <IntentionToday onOpen={() => go('attraction')} />
       <ActiveGoals go={go} />
       <RecentAnalyses go={go} />
       <TodayRequests go={go} />

@@ -245,6 +245,7 @@ export interface AppData {
   activeGoals: ActiveGoal[];
   wishes: Wish[];
   ghayaNotes: GhayaNote[];
+  intentions: IntentionEntry[];
 }
 
 /** طلب من «طلباتي»: الغرض والشخص (اختياري) والفترة، والعمل المختار ومتابعته */
@@ -393,3 +394,23 @@ export type CollectionKey = Exclude<keyof AppData, 'settings'>;
 
 /** مفضلة وملاحظات بحثية على «غاية الحكيم» */
 export interface GhayaNote { id: string; ref: string; image?: number; text: string; note: string; at: number }
+
+/** سجل النية اليومي (وحدة «النية والجذب»): العزم بصيغة WOOP وخطوة اليوم والمتابعة */
+export interface IntentionEntry {
+  id: string;
+  date: string; // YYYY-MM-DD
+  wish: string; // الرغبة/النية
+  outcome: string;
+  obstacle: string;
+  plan: string; // إذا… فإن…
+  step: string; // خطوة اليوم
+  done: boolean;
+  visualized: boolean;
+  affirmation: string;
+  moodBefore?: number; // 1–10
+  moodAfter?: number;
+  note: string;
+  category?: string;
+  wishId?: string;
+  createdAt: number;
+}

@@ -868,6 +868,46 @@ await step('أذكار الساعة: في الرئيسية وفي صفحة ال�
   assert(/البخاري|مسلم|الترمذي|أبو داود|النسائي|ابن |:/.test(dua), 'dua has source: ' + dua);
   await page.screenshot({ path: join(OUT, 'desktop-hour-adhkar.png'), fullPage: false });
 });
+await step('طلب الجماع مع شخص: المقصد، شرط الرضا، النصوص، تمارين النية، الحدود، ثم سجل النية', async () => {
+  await page.goto(`${BASE}/#/wishes`);
+  await page.getByRole('tab', { name: 'طلب جديد' }).click();
+  await page.getByLabel('ماذا تريد').fill('أريد الجماع مع فاطمة');
+  await page.getByLabel('اسم الشخص').fill('فاطمة');
+  await page.getByTestId('wish-run').click();
+  await page.getByTestId('wish-intent').waitFor();
+  const intent = await page.getByTestId('wish-intent').textContent();
+  assert(intent.includes('الحميمة'), 'intent: ' + intent);
+  const consent = await page.getByTestId('wish-attraction').getByTestId('attraction-consent').textContent();
+  assert(consent.includes('بالغين') && consent.includes('لا حساب ولا طلسم'), 'consent');
+  assert((await page.getByTestId('wish-attraction').getByTestId('attraction-belief').textContent()).includes('غير مثبت'), 'belief label');
+  assert(await page.getByTestId('wish-ghaya').count() === 1, 'ghaya section');
+  assert((await page.getByTestId('wish-limits').textContent()).includes('لا شيء هنا يضمن'), 'limits');
+  assert(await page.getByTestId('wish-details').count() === 1, 'calc details');
+  await page.getByTestId('wish-attraction').getByTestId('attraction-start').click();
+  await page.waitForURL(/#\/attraction/);
+  await page.getByTestId('intention-form').waitFor();
+  assert((await page.getByTestId('intention-wish').inputValue()).includes('فاطمة'), 'prefilled wish');
+  await page.getByTestId('intention-aff').fill('فاطمة سيحبني');
+  assert((await page.getByTestId('intention-aff-warn').textContent()).includes('إرادة شخص آخر'), 'aff warn');
+  await page.getByTestId('intention-aff').fill('أنا أعبّر عن مودتي بلطف');
+  await page.getByTestId('intention-step').fill('أسأل عن رغبتها بلطف');
+  await page.getByTestId('intention-save').click();
+  await page.getByTestId('intention-item').first().waitFor();
+  await page.getByTestId('intention-done').first().check();
+  await page.getByRole('tab', { name: 'السجل' }).click();
+  assert((await page.getByTestId('intention-stats').textContent()).includes('1/1'), 'stats');
+  await page.getByRole('tab', { name: 'التمارين' }).click();
+  await page.getByTestId('breath-start').click();
+  await page.waitForTimeout(1200);
+  assert(/شهيق|زفير/.test(await page.getByTestId('breath-phase').textContent()), 'breath');
+  await page.getByTestId('guided-start').click();
+  assert((await page.getByTestId('guided-step').textContent()).startsWith('1/'), 'guided');
+  await page.getByRole('tab', { name: 'العلم والمعتقد' }).click();
+  assert((await page.getByTestId('attraction-science').textContent()).includes('Gollwitzer'), 'science refs');
+  await page.screenshot({ path: join(OUT, 'desktop-attraction.png'), fullPage: false });
+  await page.goto(`${BASE}/#/dashboard`);
+  assert((await page.getByTestId('intention-home').textContent()).includes('أسأل عن رغبتها بلطف'), 'home intention');
+});
 await step('غاية الحكيم: بطاقة الرئيسية، البحث بالغرض، الأمثلة التسعة، الحماية، النص الكامل، المفضلة', async () => {
   await page.goto(`${BASE}/#/dashboard`);
   await page.getByTestId('ghaya-today').waitFor();
@@ -1080,7 +1120,7 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
   await m.getByTestId('restore-input').setInputFiles(backupPath);
   await m.getByText('تمت استعادة البيانات بنجاح').waitFor();
   const slug = label.replace(/\s/g, '').toLowerCase();
-  for (const r of ['ghaya', 'basma', 'experiments', 'requests', 'times', 'adhkar', 'dashboard', 'gift', 'life', 'luck', 'calendar', 'challenge', 'records', 'reports', 'settings']) {
+  for (const r of ['ghaya', 'attraction', 'basma', 'experiments', 'requests', 'times', 'adhkar', 'dashboard', 'gift', 'life', 'luck', 'calendar', 'challenge', 'records', 'reports', 'settings']) {
     await step(`${label}: صفحة ${r} بلا تمرير أفقي`, async () => {
       await m.goto(`${BASE}/#/${r}`);
       await m.waitForTimeout(700);

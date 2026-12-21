@@ -26,6 +26,7 @@ const Basma = lazy(() => import('./pages/Basma'));
 const Experiments = lazy(() => import('./pages/Experiments'));
 const Wishes = lazy(() => import('./pages/Wishes'));
 const Ghaya = lazy(() => import('./pages/Ghaya'));
+const Attraction = lazy(() => import('./pages/Attraction'));
 
 function readRoute(): RouteId {
   const h = window.location.hash.replace(/^#\/?/, '') as RouteId;
@@ -141,6 +142,7 @@ export default function App() {
       case 'experiments': return <Experiments go={go} />;
       case 'wishes': return <Wishes go={go} />;
       case 'ghaya': return <Ghaya />;
+      case 'attraction': return <Attraction />;
       default: return <Dashboard go={go} />;
     }
   })();

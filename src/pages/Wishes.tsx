@@ -14,6 +14,10 @@ import { placeNow } from '../lib/solar';
 import { currentHour, PLANETS } from '../lib/jafr';
 import { currentSky, MANSIONS } from '../lib/sky';
 import { HeritageCard, natalLotInput } from '../components/HeritageCard';
+import GhayaReport from '../components/GhayaReport';
+import AttractionPlan from '../components/AttractionPlan';
+import { CATEGORY } from '../lib/requests';
+import { AIMS } from '../lib/interpret';
 import { abjadValue, digitReduce, DEFAULT_ABJAD } from '../lib/abjad';
 import { understand } from '../lib/understand';
 import { ramlPart, SIGNAL_LABEL } from '../lib/triple';
@@ -132,6 +136,21 @@ function RamlBox({ w, cat, onCast }: { w: Wish; cat: WorksResult['category']; on
   );
 }
 
+/** المقصد الذي فهمه التطبيق والبيانات المتوفرة والناقصة */
+function IntentBox({ w, cat }: { w: Wish; cat: WorksResult['category'] }) {
+  const { data } = useStore();
+  const u = useMemo(() => understand(w.text, { people: data.people }), [w.text, data.people]);
+  const aim = u.aim !== 'general' ? AIMS[u.aim].label : null;
+  const have = [w.personName && `اسم الشخص (${w.personName})`, w.mother && 'اسم أمه', w.birthDate && 'ميلاده', data.settings.myTimes.profileName && 'اسمك', data.settings.myTimes.profileMother && 'اسم أمك'].filter(Boolean) as string[];
+  const need = cat && ['love', 'intimacy', 'reconcile'].includes(cat) && !w.personName ? ['اسم الشخص (اختياري لحساب الطرفين)'] : [];
+  return (
+    <div className="rounded-xl border border-line/30 p-2 text-[12px]" data-testid="wish-intent">
+      <div><b className="text-gold">المقصد الذي فهمه التطبيق: </b><span data-testid="wish-intent-cat">{cat ? CATEGORY[cat].title : 'لم يتحدد باب'}</span>{aim ? ` · ${aim}` : ''}{u.relation ? ` · العلاقة: ${u.relation}` : ''}</div>
+      <div className="text-muted">المتوفر: {have.join('، ') || '—'}{need.length ? ` · يفيد إضافة: ${need.join('، ')}` : ''}</div>
+    </div>
+  );
+}
+
 /** النتيجة الكاملة لطلب (محفوظ أو مسودة) */
 export function WishResult({ w, onPatch, onSave, saved }: { w: Wish; onPatch: (p: Partial<Wish>) => void; onSave?: () => void; saved?: boolean }) {
   const { data } = useStore();
@@ -156,6 +175,7 @@ export function WishResult({ w, onPatch, onSave, saved }: { w: Wish; onPatch: (p
   return (
     <section className="card scroll-mt-20 space-y-3 border-gold/50" data-testid="wish-result" aria-label="نتيجة الطلب">
       <h2 className="font-display text-lg text-gold"><Wand2 className="ml-1 inline h-5 w-5" />{r.purpose}</h2>
+      <IntentBox w={w} cat={r.category} />
       <div className="text-[11px] text-muted">الفترة: {PERIOD_LABEL[w.period]} ({dayLabel(range.start, place.tz, tick)} <span dir="ltr">{fmtT(range.start, place.tz)}</span> ← {dayLabel(range.end - 60000, place.tz, tick)} <span dir="ltr">{fmtT(range.end - 60000, place.tz)}</span>)</div>
       {r.coerciveRequest && (
         <div className="rounded-xl border border-danger/30 bg-danger/5 p-2 text-[12px]" data-testid="wish-coercive"><ShieldAlert className="ml-1 inline h-4 w-4 text-danger" />
@@ -211,6 +231,25 @@ export function WishResult({ w, onPatch, onSave, saved }: { w: Wish; onPatch: (p
         <summary className="flex min-h-[44px] cursor-pointer items-center text-[13px] font-bold text-gold">على قاعدة كتب الأحكام: المستولي على الحاجة (القبيصي) والنقد</summary>
         <div className="mt-2"><HeritageCard cat={r.category} at={minute} place={place} natal={natal} /></div>
       </details>
+      <details className="rounded-xl border border-line/20 p-2" data-testid="wish-ghaya">
+        <summary className="flex min-h-[44px] cursor-pointer items-center text-[13px] font-bold text-gold">النصوص التراثية المرتبطة بالمقصد: غاية الحكيم (النص والصورة والصفحة والحدود)</summary>
+        <div className="mt-2"><GhayaReport text={w.text} place={place} at={minute} /></div>
+      </details>
+      <details open className="rounded-xl border border-gold/30 p-2" data-testid="wish-attraction">
+        <summary className="flex min-h-[44px] cursor-pointer items-center text-[13px] font-bold text-gold">تمارين النية والجذب والخطوات العملية</summary>
+        <div className="mt-2"><AttractionPlan cat={r.category ?? undefined} personName={w.personName} wishId={w.id || undefined} /></div>
+      </details>
+      <div className="rounded-xl border border-line/20 p-2 text-[12px]" data-testid="wish-limits">
+        <div className="font-bold text-gold">المصادر وحدود التحقق</div>
+        <ul className="list-disc pr-4">
+          <li>الجفر: حساب عددي صحيح بالمدرسة المختارة؛ لا يدل على نتيجة ولا على رغبة أحد ما لم يرد نص بقاعدة في مكتبتك.</li>
+          <li>الفلك: حساب فلكي لموقعك ووقتك (يُعاد عند كل طلب)؛ نسبة الكوكب إلى الغرض اصطلاح تراثي، وقواعده منقولة بصفحاتها في «الأصول».</li>
+          <li>الرمل: محاكاة حاسوبية ودلالة رمزية، لا معرفة بالمستقبل ولا بمشاعر الآخرين.</li>
+          <li>غاية الحكيم: نص تاريخي بصورة صفحته؛ دعاويه في التأثير غير مثبتة ولا تُحوَّل إلى عمل.</li>
+          <li>تمارين النية: أساليب نفسية مدروسة بمراجعها؛ «قانون الجذب» نفسه معتقد غير مثبت.</li>
+          <li>لا شيء هنا يضمن نتيجة أو يؤثر في إرادة شخص آخر.</li>
+        </ul>
+      </div>
     </section>
   );
 }

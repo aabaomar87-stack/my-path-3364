@@ -1,5 +1,6 @@
 // عرض التحليل بترتيب الجوال: فهم الطلب ← الخلاصة ← التوقيت المختار ← الجفر ← الفلك ← الرمل ← المقارنة ← النصوص ← حفظ التجربة.
 // كل الحساب محلي؛ لا تنبؤ بإرادة أحد، ولا نسب، ولا نص تراثي مختلق.
+import AttractionPlan from './AttractionPlan';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Bell, BookOpenText, CalendarClock, Check, ChevronDown, Dice5, FlaskConical, GitCompareArrows, Layers, Minus, Plus, Repeat2, ShieldAlert, ShieldCheck, Sparkles, Target, UserPlus, X } from 'lucide-react';
 import { useStore } from '../store/AppStore';
@@ -452,6 +453,10 @@ function FullAnalysis({ u, question, analysisId, at, onLog, onPlan, onRaml }: { 
             </div>
           );
         })}
+        <details className="mt-2 rounded-xl border border-gold/30 p-2" data-testid="analysis-attraction">
+          <summary className="flex min-h-[44px] cursor-pointer items-center text-[13px] font-bold text-gold">تمارين النية والجذب لهذا الغرض</summary>
+          <div className="mt-2"><AttractionPlan cat={cat} personName={u.person?.name} compact /></div>
+        </details>
       </Section>
 
       {/* ١١ · الدعاء */}
