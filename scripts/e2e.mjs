@@ -590,6 +590,28 @@ await step('بصمتي: الساعة الآن والفعل المناسب حسب
   await go('dashboard');
   await page.getByTestId('now-guidance').waitFor();
 });
+await step('اسمي ووردي الشخصي: التحليل والبحث العميق ومصفوفة الشروط والمصادر', async () => {
+  await go('myname');
+  await page.getByTestId('wird-analysis').first().waitFor();
+  assert(await page.getByTestId('wird-analysis').count() >= 2, 'targets');
+  await page.getByTestId('wird-cats').getByRole('button', { name: 'الرزق والمال' }).click();
+  await page.getByTestId('wird-deep').click();
+  await page.getByRole('tab', { name: 'الأسماء الموافقة' }).click();
+  await page.getByTestId('wird-report').first().waitFor({ timeout: 20000 });
+  assert((await page.getByTestId('wird-checked').first().textContent()).includes('فُحصت'), 'checked');
+  assert(await page.getByTestId('wird-cand').count() > 0, 'candidates');
+  await page.getByRole('tab', { name: 'التوافق الشامل' }).click();
+  const mx = await page.getByTestId('wird-matrix').first().textContent();
+  assert(mx.includes('غير قابل للتحقق لعدم اكتمال القاعدة') && mx.includes('غير مطلوب وفق المنهج المعتمد'), 'matrix');
+  assert((await page.getByTestId('wird-verdict').first().textContent()).includes('لم يكتمل'), 'verdict');
+  await page.getByRole('tab', { name: 'البسط والتكسير' }).click();
+  assert((await page.getByTestId('wird-taksir').textContent()).includes('ا ع ل م ب ر ر و'), 'mazj');
+  await page.getByRole('tab', { name: 'المصادر والتحقيقات' }).click();
+  const src = await page.getByTestId('wird-sources').textContent();
+  assert(['ص165', 'ص228', 'ص547', 'ص51'].every((x) => src.includes(x)) && src.includes('لم يُدرس'), 'sources');
+  assert((await page.getByTestId('wird-note').textContent()).includes('ليست عدد التلاوة'), 'note');
+  await page.screenshot({ path: join(OUT, 'desktop-myname.png'), fullPage: true });
+});
 await step('لوحة التحكم: «طلباتي اليوم» والعدّ التنازلي', async () => {
   await go('dashboard');
   await page.getByTestId('today-requests').waitFor();
