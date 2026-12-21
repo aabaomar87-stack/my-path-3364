@@ -30,6 +30,8 @@ export interface Settings {
   onboarded: boolean;
   myTimes: MyTimesSettings;
   requests: RequestSettings;
+  /** الرئيسية: عرض كل الأقسام (الافتراضي المبسط) */
+  homeFull?: boolean;
   hijri: import('./hijri').HijriSettings;
 }
 

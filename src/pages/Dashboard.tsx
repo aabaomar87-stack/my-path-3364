@@ -20,8 +20,8 @@ import { NowGuidance, Observatory } from '../components/Observatory';
 import ActiveGoals from '../components/ActiveGoals';
 import ActiveWishes from '../components/ActiveWishes';
 import GhayaToday from '../components/GhayaToday';
-import HourAdhkar from '../components/HourAdhkar';
 import IntentionToday from '../components/IntentionToday';
+import HomeSimple from '../components/HomeSimple';
 
 function ProfileCard() {
   const { data, setSettings } = useStore();
@@ -152,6 +152,8 @@ export default function Dashboard({ go }: { go: (r: RouteId) => void }) {
 
   return (
     <div className="stagger space-y-4">
+      <HomeSimple go={go} />
+      {s.homeFull && <>
       <Observatory go={go} />
       {/* البطاقة الترحيبية */}
       <section className="card relative overflow-hidden">
@@ -180,7 +182,6 @@ export default function Dashboard({ go }: { go: (r: RouteId) => void }) {
       <GhayaToday onOpen={() => { sessionStorage.setItem('mp-ghaya-tab', 'now'); go('ghaya'); }} onSearch={() => { sessionStorage.setItem('mp-ghaya-tab', 'search'); go('ghaya'); }} />
       <AskBox go={go} />
       <NowGuidance go={go} />
-      <HourAdhkar compact onOpen={() => go('adhkar')} />
       <IntentionToday onOpen={() => go('attraction')} />
       <ActiveGoals go={go} />
       <RecentAnalyses go={go} />
@@ -279,6 +280,7 @@ export default function Dashboard({ go }: { go: (r: RouteId) => void }) {
       </div>
 
       <p className="px-2 text-center text-[11px] leading-relaxed text-muted">{SLOGAN} — {DISCLAIMER}</p>
+      </>}
     </div>
   );
 }

@@ -17,6 +17,7 @@ import { HeritageCard, natalLotInput } from '../components/HeritageCard';
 import GhayaReport from '../components/GhayaReport';
 import AttractionPlan from '../components/AttractionPlan';
 import UsageCard from '../components/UsageCard';
+import { WISH_TEXT_KEY } from '../components/HomeSimple';
 import { CATEGORY } from '../lib/requests';
 import { AIMS } from '../lib/interpret';
 import { abjadValue, digitReduce, DEFAULT_ABJAD } from '../lib/abjad';
@@ -262,6 +263,14 @@ function NewWish({ onSaved, initial }: { onSaved: (id: string) => void; initial?
   const toast = useToast();
   const s = data.settings;
   const [f, setF] = useState<Wish>(initial ?? blankWish());
+  // من خانة «طلباتي» في الرئيسية: يُملأ الطلب ويُعرض مباشرة
+  useEffect(() => {
+    const t = sessionStorage.getItem(WISH_TEXT_KEY);
+    if (!t || initial) return;
+    sessionStorage.removeItem(WISH_TEXT_KEY);
+    setF((x) => ({ ...x, text: t }));
+    setShown({ ...blankWish(), text: t });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [shown, setShown] = useState<Wish | null>(null);
   const [savePerson, setSavePerson] = useState(false);
   // على الهاتف تظهر النتيجة تحت النموذج: يُنتقل إليها مباشرة حتى لا يبدو أن شيئاً لم يُفتح
@@ -451,6 +460,7 @@ export default function Wishes({ go }: { go: (r: RouteId) => void }) {
     const id = sessionStorage.getItem('mp-wish-open');
     if (id) { sessionStorage.removeItem('mp-wish-open'); setTab('active'); setOpen(id); setTimeout(() => document.querySelector(`[data-wish="${id}"]`)?.scrollIntoView({ block: 'start' }), 300); }
     if (sessionStorage.getItem('mp-wish-new')) { sessionStorage.removeItem('mp-wish-new'); setTab('new'); }
+    if (sessionStorage.getItem(WISH_TEXT_KEY)) setTab('new');
   }, []);
   const wishes = data.wishes ?? [];
   const active = wishes.filter((w) => w.status === 'active').sort((a, b) => b.createdAt - a.createdAt);

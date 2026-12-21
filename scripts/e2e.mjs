@@ -49,9 +49,35 @@ if (ACCESS_KEY) {
     await page.getByText('مفتاح غير صحيح').waitFor();
     await passGate(page);
     await page.reload();
-    await page.getByText('رقم الهبة').first().waitFor(); // يُتذكّر على الجهاز
+    await page.getByTestId('hour-now').waitFor(); // يُتذكّر على الجهاز
   });
 }
+await step('الرئيسية المبسطة: الساعة الكوكبية وأذكارها وخانة طلباتي، والبقية مخفية', async () => {
+  await page.goto(BASE);
+  await page.getByTestId('hour-now').waitFor();
+  assert(/ساعة (الشمس|القمر|المريخ|عطارد|المشتري|الزهرة|زحل)/.test(await page.getByTestId('hour-now-planet').textContent()), 'planet name');
+  const l1 = await page.getByTestId('hour-now-left').textContent();
+  await page.waitForTimeout(1100);
+  assert(l1 !== await page.getByTestId('hour-now-left').textContent(), 'countdown not ticking');
+  await page.getByTestId('hour-adhkar').waitFor();
+  assert(await page.getByTestId('hour-dhikr').count() >= 1, 'time dhikr');
+  await page.getByTestId('home-wish').waitFor();
+  assert(await page.getByTestId('clock').count() === 0, 'full dashboard shown by default');
+  assert(await page.getByText('رقم الهبة').count() === 0, 'number tiles shown by default');
+  await page.screenshot({ path: join(OUT, 'desktop-home-simple.png'), fullPage: true });
+  await page.locator('#home-wish-input').fill('أبغى الرزق يزيد');
+  await page.getByTestId('home-wish-send').click();
+  await page.waitForURL(/#\/wishes/);
+  const r = page.getByTestId('wish-result');
+  await r.waitFor();
+  assert((await r.textContent()).includes('الرزق'), 'wish result for rizq');
+  await page.goto(BASE);
+  await page.getByTestId('home-more').click();
+  await page.getByTestId('clock').waitFor();
+  await page.waitForTimeout(800); // الحفظ مؤجل 250 ms
+  await page.reload();
+  await page.getByTestId('clock').waitFor(); // الاختيار يُتذكّر
+});
 await step('تحميل لوحة التحكم واتجاه RTL', async () => {
   await page.goto(BASE);
   await page.getByText('رقم الهبة').first().waitFor();
