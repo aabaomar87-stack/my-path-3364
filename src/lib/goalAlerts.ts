@@ -6,6 +6,8 @@ import { calcOpts, placeOf } from './mytimes';
 import { placeNow } from './solar';
 import type { AppData } from './types';
 import { ACTIVITIES } from './guidance';
+import { hoursAhead } from './requests';
+import { readAbs } from './hourKB';
 
 export interface DueAlert { key: string; title: string; body: string; sysTitle: string; sysBody: string }
 const GRACE = 10 * 60000;
@@ -49,6 +51,26 @@ export function dueGoalAlerts(data: AppData, now: number, wasFired: (k: string) 
         const title = `بدأت ساعة ${PLANETS[cur.hour.planet].name} · باقٍ ${Math.round(cur.minutesLeft)} د`;
         const body = [acts.length ? `يناسبها: ${acts.join('، ')}` : '', cur.next ? `ثم ساعة ${PLANETS[cur.next.planet].name}` : ''].filter(Boolean).join(' · ');
         out.push({ key, title, body, sysTitle: title, sysBody: body });
+      }
+    }
+  }
+  const bcats = (s.requests.benefitCats ?? []).filter((c) => CATEGORY[c as CategoryId]) as CategoryId[];
+  if (bcats.length) {
+    // ساعات الغرض بنص المصدر: قبلها بدقائق، وعند بدايتها
+    const lead = (s.requests.benefitBefore ?? 10) * 60000;
+    for (const h of hoursAhead(place, s, now - GRACE, 2)) {
+      const cats = readAbs(h).specific.filter((c) => bcats.includes(c));
+      if (!cats.length) continue;
+      const title = cats.map((c) => CATEGORY[c].title).join('، ');
+      const marks: [string, number, string][] = [];
+      if (lead > 0) marks.push(['pre', h.start - lead, `بعد ${Math.round(lead / 60000)} د: ساعة ${PLANETS[h.planet].name} — ${title}`]);
+      if (s.requests.benefitDuring !== false) marks.push(['in', h.start, `بدأت ساعة ${PLANETS[h.planet].name} — ${title}`]);
+      for (const [kind, at, t] of marks) {
+        if (now < at || now > at + GRACE) continue;
+        const key = `mpb-${kind}-${h.start}`;
+        if (wasFired(key)) continue;
+        const body = 'بنص المصدر في دليل الساعات · دلالة تراثية لا ضمان';
+        out.push({ key, title: t, body, ...privacyText(priv, t, body, 'تنبيه من دليل الساعات') });
       }
     }
   }

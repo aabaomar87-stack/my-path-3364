@@ -46,6 +46,10 @@ export interface RequestSettings {
   hourEndBefore: number;
   /** إشعار عند بداية كل ساعة كوكبية (بديل البطاقة على أندرويد) */
   hourStartAlert?: boolean;
+  /** تنبيهات ساعات الغرض بنص المصدر (hourKB): الأبواب، والدقائق قبلها (0 = بلا تنبيه مسبق)، والتنبيه عند بدايتها */
+  benefitCats?: string[];
+  benefitBefore?: number;
+  benefitDuring?: boolean;
   /** عرض النتيجة: مبسط (افتراضي) أو متقدم */
   view?: 'simple' | 'advanced';
 }

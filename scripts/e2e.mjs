@@ -59,6 +59,16 @@ await step('الرئيسية المبسطة: الساعة الكوكبية وأ�
   const l1 = await page.getByTestId('hour-now-left').textContent();
   await page.waitForTimeout(1100);
   assert(l1 !== await page.getByTestId('hour-now-left').textContent(), 'countdown not ticking');
+  // ماذا يناسبني الآن: المنافع العامة، ونص المصدرين للساعة بعينها بصفحته، والتالية
+  assert((await page.getByTestId('hour-general').textContent()).includes('المنافع العامة'), 'general benefits');
+  const src = await page.getByTestId('hour-src').textContent();
+  assert(/ص\d+/.test(src) && /البوني|الأدهمي/.test(src), 'source text with page');
+  assert(await page.getByTestId('hour-src-item').count() + await page.getByTestId('hour-hidden').count() >= 1, 'source items');
+  assert(/الساعة (الأولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة|السابعة|الثامنة|التاسعة|العاشرة|الحادية عشرة|الثانية عشرة)/.test(await page.getByTestId('hour-now-ordinal').textContent()), 'ordinal');
+  await page.getByTestId('hour-next').waitFor();
+  await page.getByTestId('hour-more-details').locator('summary').click();
+  const nt = await page.getByTestId('hour-names-table').textContent();
+  assert(nt.includes('لم يرد') && /\d+/.test(nt), 'names with values, no repeat count');
   await page.getByTestId('hour-adhkar').waitFor();
   assert(await page.getByTestId('hour-dhikr').count() >= 1, 'time dhikr');
   await page.getByTestId('home-wish').waitFor();
@@ -71,12 +81,30 @@ await step('الرئيسية المبسطة: الساعة الكوكبية وأ�
   const r = page.getByTestId('wish-result');
   await r.waitFor();
   assert((await r.textContent()).includes('الرزق'), 'wish result for rizq');
+  const sh = await r.getByTestId('wish-source-hours').textContent();
+  assert(sh.includes('الرزق والمال') && /ص\d+/.test(sh), 'wish source hours');
   await page.goto(BASE);
   await page.getByTestId('home-more').click();
   await page.getByTestId('clock').waitFor();
   await page.waitForTimeout(800); // الحفظ مؤجل 250 ms
   await page.reload();
   await page.getByTestId('clock').waitFor(); // الاختيار يُتذكّر
+});
+await step('دليل الساعات: يوم وأسبوع، التصفية بالغرض، وتنبيه ساعات الغرض', async () => {
+  await go('calendar');
+  const g = page.getByTestId('hour-guide');
+  await g.waitFor();
+  await g.getByTestId('guide-day').click();
+  assert(await g.getByTestId('guide-row').count() >= 10, 'day rows');
+  await g.getByTestId('guide-week').click();
+  await g.getByTestId('guide-purpose').selectOption('wealth');
+  const n = await g.getByTestId('guide-row').count();
+  assert(n >= 3 && n <= 12, `wealth hours in week: ${n}`);
+  for (const t of await g.getByTestId('guide-row').allTextContents()) assert(/المشتري|عطارد/.test(t) && t.includes('الرزق'), 'wealth row planet');
+  await g.getByTestId('guide-alerts').locator('summary').click();
+  await g.getByTestId('guide-alert-wealth').check();
+  await page.screenshot({ path: join(OUT, 'desktop-hour-guide.png'), fullPage: false });
+  await g.getByTestId('guide-alert-wealth').uncheck();
 });
 await step('تحميل لوحة التحكم واتجاه RTL', async () => {
   await page.goto(BASE);

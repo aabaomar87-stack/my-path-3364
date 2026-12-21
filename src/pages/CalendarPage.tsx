@@ -8,6 +8,7 @@ import { DAYS_OF_4, DAYS_OF_6, reduce, reduceDate, reduceDateBySection, symbolic
 import { uid } from '../lib/crypto';
 import HijriCard from '../components/HijriCard';
 import HoursCalendar from '../components/HoursCalendar';
+import HourGuide from '../components/HourGuide';
 import type { CalendarEvent, EventKind } from '../lib/types';
 
 // ترتيب الأسبوع يبدأ بالسبت
@@ -46,6 +47,7 @@ export default function CalendarPage() {
           </label>
         } />
 
+      <HourGuide />
       <HoursCalendar />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">

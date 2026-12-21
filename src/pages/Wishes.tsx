@@ -18,7 +18,8 @@ import GhayaReport from '../components/GhayaReport';
 import AttractionPlan from '../components/AttractionPlan';
 import UsageCard from '../components/UsageCard';
 import { WISH_TEXT_KEY } from '../components/HomeSimple';
-import { CATEGORY } from '../lib/requests';
+import { WishSourceHours } from '../components/HourBenefits';
+import { CATEGORY, classify } from '../lib/requests';
 import { AIMS } from '../lib/interpret';
 import { abjadValue, digitReduce, DEFAULT_ABJAD } from '../lib/abjad';
 import { understand } from '../lib/understand';
@@ -188,6 +189,7 @@ export function WishResult({ w, onPatch, onSave, saved }: { w: Wish; onPatch: (p
         <Answers r={r} w={work} tz={place.tz} tick={tick} />
         <WorkSheet w={work} purpose={r.purpose} jafr={jafr} tz={place.tz} tick={tick} chosen />
       </>) : <p data-testid="wish-none">لم أجد عملاً موثقاً لهذا الغرض.</p>}
+      <WishSourceHours cats={Array.from(new Set([...(r.category ? [r.category] : []), ...classify(w.text).categories]))} />
       <UsageCard cat={r.category ?? undefined} purposeWord={purposeWord} otherName={w.personName || undefined} otherMother={w.mother || undefined} wishId={w.id || undefined} title={w.text} />
       <p className="text-[12px] text-muted" data-testid="wish-note"><BookMarked className="ml-1 inline h-3.5 w-3.5" />{r.note}</p>
       {onSave && <button className="btn-gold min-h-[48px] w-full" onClick={onSave} data-testid="wish-save">{saved ? 'حفظ التعديلات' : 'احفظ الطلب وتابعه'}</button>}
