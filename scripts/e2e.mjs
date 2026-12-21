@@ -66,7 +66,13 @@ await step('الرئيسية المبسطة: الساعة الكوكبية وأ�
   assert(await page.getByTestId('hour-src-item').count() + await page.getByTestId('hour-hidden').count() >= 1, 'source items');
   assert(/الساعة (الأولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة|السابعة|الثامنة|التاسعة|العاشرة|الحادية عشرة|الثانية عشرة)/.test(await page.getByTestId('hour-now-ordinal').textContent()), 'ordinal');
   await page.getByTestId('hour-next').waitFor();
+  // أسماء الساعة ظاهرة بلا فتح: «يا …» والغرض والعدد دون «يا»
+  assert(await page.getByTestId('hour-name-card').count() >= 3, 'name cards');
+  const nc = await page.getByTestId('hour-name-card').first().textContent();
+  assert(nc.startsWith('يا ') && nc.includes('عدد الاسم دون «يا»') && /\d+/.test(nc), nc);
   await page.getByTestId('hour-more-details').locator('summary').click();
+  assert(/ص8(0|1)\d/.test(await page.getByTestId('hour-kabir').textContent()), 'kabir quote with page');
+  assert((await page.getByTestId('hour-tafhim').textContent()).includes('الأقرب إلى القياس'), 'tafhim critique');
   const nt = await page.getByTestId('hour-names-table').textContent();
   assert(nt.includes('لم يرد') && /\d+/.test(nt), 'names with values, no repeat count');
   await page.getByTestId('hour-adhkar').waitFor();
@@ -96,6 +102,7 @@ await step('دليل الساعات: يوم وأسبوع، التصفية بال
   await g.waitFor();
   await g.getByTestId('guide-day').click();
   assert(await g.getByTestId('guide-row').count() >= 10, 'day rows');
+  assert(await g.getByTestId('guide-names').count() >= 10, 'names in every row');
   await g.getByTestId('guide-week').click();
   await g.getByTestId('guide-purpose').selectOption('wealth');
   const n = await g.getByTestId('guide-row').count();
@@ -884,6 +891,9 @@ await step('الأصول: الكتب، تحقق مثال القبيصي، الس
   assert(await page.locator('[data-testid="origins-lots"] tbody tr').count() >= 20, 'lots table');
   assert(await page.locator('[data-testid="origins-dignities"] tbody tr').count() === 12, 'dignities');
   assert((await page.getByTestId('origins-unavailable').textContent()).includes('التفهيم'), 'unavailable listed');
+  const hl = await page.getByTestId('origins-hour-lords').textContent();
+  assert(hl.includes('مائة وثمانيا وستين ساعة') && hl.includes('ص710') && hl.includes('الفقرة 391'), 'hour lords texts');
+  assert(await page.locator('[data-testid="origins-signif"] blockquote').count() === 8, 'kabir significations');
   assert(await page.locator('[data-testid="origins-critique"] blockquote').count() >= 6, 'critique');
   await page.getByTestId('origins-cat').selectOption('career');
   assert((await page.getByTestId('origins-tab').getByTestId('heritage-reading').first().textContent()).includes('البيت 10'), 'career → house 10');

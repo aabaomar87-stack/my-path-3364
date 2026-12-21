@@ -11,7 +11,7 @@ import { placeOf } from '../lib/mytimes';
 import { CATEGORIES, type CategoryId } from '../lib/requests';
 import {
   ALMUTEN_EXAMPLE, almutenOf, CAZIMI_TEXT, computeLots, CRITIQUE, DEBATE_NOTE, EXALT_DEGREE, faceLord, HERITAGE_SOURCES, HOUSE_TEXT, JOY,
-  KHALDUN_LETTERS, LOTS_SKIPPED, PLANET_LORE, POWER_LABEL, TERMS, TRIPLICITY3, UNAVAILABLE, type HeritageSourceId
+  KHALDUN_LETTERS, LOTS_SKIPPED, PLANET_LORE, HOUR_LORDS_KABIR, HOUR_LORDS_TAFHIM, TAFHIM_NOTE, PLANET_SIGNIF, PLANET_SIGNIF_CAVEAT, POWER_LABEL, TERMS, TRIPLICITY3, UNAVAILABLE, type HeritageSourceId
 } from '../lib/heritage';
 
 const pn = (p: Planet) => PLANETS[p].name;
@@ -39,11 +39,11 @@ export default function OriginsTab() {
         <ul className="space-y-1 text-[13px]" data-testid="origins-books">
           {(Object.keys(HERITAGE_SOURCES) as HeritageSourceId[]).map((k) => (
             <li key={k}><b>{HERITAGE_SOURCES[k].author}، «{HERITAGE_SOURCES[k].title}»</b> <span className={`chip ${HERITAGE_SOURCES[k].kind === 'نقد' ? 'text-danger' : ''}`}>{HERITAGE_SOURCES[k].kind}</span>
-              <div className="text-[11px] text-muted">{HERITAGE_SOURCES[k].edition} — عن النسخة الرقمية في مشروع OpenITI</div></li>
+              <div className="text-[11px] text-muted">{HERITAGE_SOURCES[k].edition} — {HERITAGE_SOURCES[k].via ?? 'عن النسخة الرقمية في مشروع OpenITI'}</div></li>
           ))}
         </ul>
         <div className="mt-3 text-[12px]" data-testid="origins-unavailable">
-          <div className="font-bold">لم يُنقل منها شيء</div>
+          <div className="font-bold">لم يُنقل منها شيء، أو نُقل منها جزء محدود</div>
           <ul className="list-disc pr-4">{UNAVAILABLE.map((u) => <li key={u.title}>{u.title}: {u.why}</li>)}</ul>
         </div>
         <p className="mt-2 text-[11px] text-muted">كل نص هنا بلفظه، والحذف معلَّم بـ«…». الحساب تطبيق آلي للقاعدة كما في الكتاب، لا دليل على صحتها. ونصوص النقد معروضة معه.</p>
@@ -111,6 +111,25 @@ export default function OriginsTab() {
         </ul>
         <div className="mt-2"><QuoteBox q={CAZIMI_TEXT} /></div>
         <p className="text-[11px] text-muted">عُدّل حد «الصميم» في التطبيق إلى 16 دقيقة اتباعاً لهذا النص.</p>
+      </Card>
+
+      <Card title="أرباب الأيام والساعات: أبو معشر والبيروني">
+        <div className="space-y-2" data-testid="origins-hour-lords">
+          <div className="text-[12px] font-bold">«المدخل الكبير»، القول السادس، الفصلان 32–33</div>
+          {HOUR_LORDS_KABIR.map((q, i) => <QuoteBox key={i} q={q} />)}
+          <div className="text-[12px] font-bold">«التفهيم»، الفقرات 390–391 و393</div>
+          <div data-testid="origins-tafhim" className="space-y-2">{HOUR_LORDS_TAFHIM.map((q, i) => <QuoteBox key={i} q={q} tone={i ? 'crit' : 'src'} />)}</div>
+          <p className="text-[11px] text-muted">{TAFHIM_NOTE}</p>
+          <p className="text-[11px] text-muted">التحقق: حساب الساعات في التطبيق (الترتيب الكلداني، الساعة الأولى لصاحب اليوم، 168 ساعة في الأسبوع، النهار من الشروق والليل من الغروب) مطابق لنص أبي معشر ونص البيروني، ومختبر آلياً.</p>
+        </div>
+      </Card>
+
+      <Card title="الكواكب السبعة في «المدخل الكبير»">
+        <div className="space-y-2" data-testid="origins-signif">
+          <QuoteBox q={PLANET_SIGNIF_CAVEAT} />
+          {PLANET_ORDER.map((p) => <div key={p}><div className="text-[12px] font-bold">{pn(p)}</div><QuoteBox q={PLANET_SIGNIF[p]} /></div>)}
+          <p className="text-[11px] text-muted">منقول ما يتصل بالمنافع من كل فقرة، والمحذوف (ومنه دلالات الشر والأخلاق المذمومة) معلَّم بـ«…». هذه دلالات الكوكب عامة عند أبي معشر، لا منافع ساعة بعينها؛ ولم يذكر أبو معشر في هذا الفصل منفعة لساعة.</p>
+        </div>
       </Card>
 
       <Card title="الحروف والطبائع عند ابن خلدون">

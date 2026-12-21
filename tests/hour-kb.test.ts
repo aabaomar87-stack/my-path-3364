@@ -175,3 +175,29 @@ describe('ألفاظ الأغراض', () => {
     expect(readSlot(slotAt(1, 8)).specific).toContain('reconcile');
   });
 });
+
+import { hourNames, NAME_PURPOSE } from '../src/lib/hourKB';
+describe('أسماء كل ساعة', () => {
+  it('كل موضع من الـ168 له ثلاثة أسماء على الأقل بغرضها وقيمتها', () => {
+    for (const s of KB) {
+      const ns = hourNames(readSlot(s), 6);
+      expect(ns.length, `${s.wd}-${s.index}`).toBeGreaterThanOrEqual(3);
+      for (const n of ns) { expect(n.purpose).toBeTruthy(); expect(n.bare).toBeGreaterThan(0); }
+    }
+  });
+  it('الأمثلة: رزاق الرزق والمال 308، فتاح 489، عليم 150، حكيم 78، ودود 20', () => {
+    expect(NAME_PURPOSE['رزاق']).toBe('الرزق والمال');
+    expect(NAME_PURPOSE['فتاح']).toBe('تيسير الأمور');
+    expect(NAME_PURPOSE['عليم']).toBe('العلم والفهم');
+    expect(NAME_PURPOSE['حكيم']).toBe('الحكمة وحسن القرار');
+    expect(NAME_PURPOSE['ودود']).toBe('المودة والقبول');
+    const v = Object.fromEntries(namesFor(['wealth', 'mind', 'love'], 30).map((n) => [n.name, n.bare]));
+    expect([v['رزاق'], v['فتاح'], v['عليم'], v['حكيم'], v['ودود']]).toEqual([308, 489, 150, 78, 20]);
+  });
+  it('ساعة المشتري تبدأ بأسماء الرزق، وساعة المريخ لها أسماء', () => {
+    const jup = KB.find((s) => s.planet === 'jupiter')!;
+    expect(hourNames(readSlot(jup)).map((n) => n.name)).toContain('رزاق');
+    const mars = KB.filter((s) => s.planet === 'mars');
+    for (const s of mars) expect(hourNames(readSlot(s)).length).toBeGreaterThan(0);
+  });
+});

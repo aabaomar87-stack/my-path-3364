@@ -143,8 +143,9 @@ describe('السلامة والمصادر والبيانات', () => {
     expect(CATEGORY.intimacy.caution).toContain('طبيب');
     expect(CATEGORY.love.caution).toContain('رغماً عنه');
   });
-  test('لا صفحات مختلقة: كل مرجع تراثي إما بلا صفحة أو مكتوب «لم تُراجَع»', () => {
-    for (const s of SOURCES) expect(s.page === '—' || s.page.includes('لم تُ')).toBe(true);
+  test('لا صفحات مختلقة: كل مرجع تراثي إما بلا صفحة أو مكتوب «لم تُراجَع» أو منقول نصه في «الأصول» بصفحاته', () => {
+    const quoted = new Set(['biruni', 'abumashar']); // نصوصها في heritage.ts بصفحاتها (tests/heritage-kabir.test.ts)
+    for (const s of SOURCES) expect(s.page === '—' || s.page.includes('لم تُ') || (quoted.has(s.id) && /\d/.test(s.page))).toBe(true);
   });
   test('ترقية البيانات القديمة', () => {
     const d = normalizeData({ settings: { ...defaultSettings(), requests: undefined } as never });

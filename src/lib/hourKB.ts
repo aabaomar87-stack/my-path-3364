@@ -327,16 +327,26 @@ export const NAME_MEANING: Record<string, string> = {
   حفيظ: 'الحافظ لعباده وأعمالهم', مهيمن: 'الرقيب الشاهد على خلقه', وكيل: 'الكافي المتولي أمر من توكل عليه', حسيب: 'الكافي والمحاسب', مانع: 'يمنع ما يضر عباده',
   عدل: 'الذي لا يجور في حكمه', حق: 'الثابت الذي لا شك فيه', هادي: 'يهدي عباده إلى ما ينفعهم'
 };
+/** الغرض الذي يُذكر له الاسم بمعناه (لا بعدده) — للعرض المختصر عند كل ساعة */
+export const NAME_PURPOSE: Record<string, string> = {
+  رزاق: 'الرزق والمال', وهاب: 'العطاء والهبة', فتاح: 'تيسير الأمور', غني: 'الغنى والكفاية', مغني: 'الغنى عن الناس', باسط: 'سعة الرزق', كريم: 'الكرم والعطاء',
+  ودود: 'المودة والقبول', لطيف: 'اللطف وتيسير العسير', رؤوف: 'الرحمة والرفق', جامع: 'جمع الشمل والألفة',
+  قوي: 'القوة والعزم', حي: 'الحيوية والنشاط', عزيز: 'العزة والهيبة', رافع: 'الرفعة والمقام', معز: 'العزة والكرامة', جليل: 'الهيبة والوقار', مجيد: 'الشرف والمكانة', متين: 'الثبات والقوة',
+  عليم: 'العلم والفهم', حكيم: 'الحكمة وحسن القرار', خبير: 'البصيرة بالأمور', رشيد: 'الرشد والصواب',
+  بديع: 'الإبداع والابتكار', نور: 'النور والبصيرة', سلام: 'السلامة والطمأنينة', قيوم: 'الثبات وتدبير الأمور',
+  حفيظ: 'الحفظ والوقاية', مهيمن: 'الرعاية والحفظ', وكيل: 'التوكل والكفاية', حسيب: 'الكفاية والإنصاف', مانع: 'دفع الضرر',
+  عدل: 'العدل والإنصاف', حق: 'ظهور الحق', هادي: 'الهداية وحسن الطريق'
+};
 export const NAMES_NOTE = 'المعنى من دلالة الاسم في اللغة وكتب شرح الأسماء. القيمة بحساب الجُمَّل الكبير (مشرقي)، وليست عدد ذكر: لم يرد في نصّي الساعات عدد تكرار لأي اسم.';
 
-export interface NameRow { name: string; meaning: string; cat: CategoryId; bare: number; withAl: number; withYa: number; repeat: string }
+export interface NameRow { name: string; meaning: string; purpose: string; cat: CategoryId; bare: number; withAl: number; withYa: number; repeat: string }
 export function namesFor(cats: CategoryId[], max = 8): NameRow[] {
   const out: NameRow[] = [];
   const seen = new Set<string>();
   for (const id of cats) for (const n of CATEGORY[id]?.names ?? []) {
     if (seen.has(n) || out.length >= max) continue;
     seen.add(n);
-    out.push({ name: n, meaning: NAME_MEANING[n] ?? 'لم يُدخل معناه بعد', cat: id, bare: abjadValue(n), withAl: abjadValue(`ال${n}`), withYa: abjadValue(`يا ${n}`), repeat: 'لم يرد عدد في نص الساعة' });
+    out.push({ name: n, meaning: NAME_MEANING[n] ?? 'لم يُدخل معناه بعد', purpose: NAME_PURPOSE[n] ?? CATEGORY[id].title, cat: id, bare: abjadValue(n), withAl: abjadValue(`ال${n}`), withYa: abjadValue(`يا ${n}`), repeat: 'لم يرد عدد في نص الساعة' });
   }
   return out;
 }
@@ -350,6 +360,12 @@ export const HOUR_KB_NOTE = 'النصوص دلالات تراثية منقولة
 // ———— الربط بالطلبات والتوقيت ————
 export const wdOfRuler = (ruler: Planet) => DAY_RULER.indexOf(ruler);
 /** قراءة ساعة مطلقة (من hoursAhead/hoursForRange) */
+/** أسماء الساعة: أغراض نصها أولاً ثم أبواب كوكبها العامة */
+export function hourNames(r: SlotReading, max = 6): NameRow[] {
+  // كوكب لا باب يكون دليله الأول (كالمريخ): أبواب يرد فيها الكوكب دليلاً
+  const general = r.planetGeneral.length ? r.planetGeneral : CATEGORIES.filter((c) => c.planets.includes(r.slot.planet)).map((c) => c.id);
+  return namesFor(Array.from(new Set([...r.specific, ...general])), max);
+}
 export const readAbs = (h: { dayRuler: Planet; index: number }) => readSlot(slotAt(wdOfRuler(h.dayRuler), h.index));
 
 export interface WishLink { id: string; text: string; cats: CategoryId[]; linked: CategoryId[]; kind: 'specific' | 'general' | 'none' }

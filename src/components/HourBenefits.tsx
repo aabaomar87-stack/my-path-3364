@@ -11,9 +11,10 @@ import { CATEGORY, classify, hoursAhead, type CategoryId } from '../lib/requests
 import { GHAYA_PLANETS, pageOf } from '../lib/ghaya';
 import { computeBasma } from '../lib/basma';
 import { ACTIVITIES } from '../lib/guidance';
+import { cite, PLANET_SIGNIF } from '../lib/heritage';
 import {
   AGREEMENT_LABEL, AQD_NOTE, HOUR_KB_NOTE, KB_EDITION, KB_SCAN, NAMES_NOTE, ORDINAL_AR, SRC_LABEL, TAG_LABEL, TAG_NOTE,
-  namesFor, needsAqdNote, nextSourceHour, readAbs, readSlot, slotAt, wishLinks, type HourTag
+  hourNames, needsAqdNote, nextSourceHour, readAbs, readSlot, slotAt, wishLinks, type HourTag
 } from '../lib/hourKB';
 import type { RouteId } from './Layout';
 
@@ -53,8 +54,7 @@ export default function HourBenefits({ go }: { go: (r: RouteId) => void }) {
   const links = wishLinks(data.wishes, r, classify);
   const goals = (s.requests.goals as CategoryId[]).filter((g) => CATEGORY[g]);
   // أغراض نص الساعة أولاً، ثم أبواب الكوكب العامة
-  const cats: CategoryId[] = Array.from(new Set([...r.specific, ...r.planetGeneral]));
-  const names = namesFor(cats, 8);
+  const names = hourNames(r, 8);
   const acts = ACTIVITIES.filter((a) => a.planets[0] === slot.planet).slice(0, 2);
   const gp = GHAYA_PLANETS[slot.planet];
 
@@ -97,6 +97,23 @@ export default function HourBenefits({ go }: { go: (r: RouteId) => void }) {
             ))}
           </ul>
         </div>
+
+        {names.length > 0 && (
+          <div data-testid="hour-names">
+            <b className="text-gold">أسماء تناسب هذه الساعة</b>
+            <div className="mt-1 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+              {names.slice(0, 6).map((n) => (
+                <div key={n.name} className="rounded-xl border border-gold/30 bg-gold/5 p-2 text-center" data-testid="hour-name-card">
+                  <div className="font-display text-lg font-bold text-gold">يا {n.name}</div>
+                  <div className="text-[12px]">{n.purpose}</div>
+                  <div className="font-display text-xl tabular-nums" data-testid="hour-name-value">{n.bare}</div>
+                  <div className="text-[10px] text-muted">عدد الاسم دون «يا»</div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-1 text-[10px] text-muted">العدد قيمة الاسم بالجُمَّل، وليس عدد ذكر. {r.specific.length ? 'الأسماء لأغراض نص الساعة ثم لأبواب كوكبها.' : 'لا غرض بعينه في نص الساعة؛ الأسماء لأبواب كوكبها العامة.'} القيم مع «ال» و«يا» في التفاصيل أدناه.</p>
+          </div>
+        )}
 
         <div data-testid="hour-personal">
           <b className="text-gold">لك أنت:</b>{' '}
@@ -143,6 +160,8 @@ export default function HourBenefits({ go }: { go: (r: RouteId) => void }) {
                 <p className="mt-1 text-[11px] text-muted">{NAMES_NOTE} {r.specific.length ? `أغراض نص الساعة: ${r.specific.map((c) => CATEGORY[c].title).join('، ')}؛ ثم أبواب الكوكب العامة.` : 'لا غرض مشروع بعينه في نص هذه الساعة؛ الأسماء لأبواب الكوكب العامة.'}</p>
               </div>
             )}
+            <div className="text-[12px]" data-testid="hour-kabir"><b>أبو معشر، «المدخل الكبير»</b> (دلالة {p.name} عامة، لا هذه الساعة): «{PLANET_SIGNIF[slot.planet].text}» <span className="text-[10px] text-muted">— {cite(PLANET_SIGNIF[slot.planet])}</span></div>
+            <p className="text-[11px] text-muted" data-testid="hour-tafhim"><b>البيروني، «التفهيم»</b> (الفقرة 391): يقدّم طريقة الهند — صاحب اليوم لساعاته كلها بالساعات المستوية — ويقول إنها «الأقرب إلى القياس»، وإن تقسيم الليل بالساعات المعوجة «مبني على الوضع». النصوص كاملة في «التحليل ← الأصول».</p>
             <p className="text-[12px]"><b>غاية الحكيم</b> (المقالة 3 الفصل 1، ص{pageOf(gp.image, gp.side)}): {gp.power}؛ {gp.domain}.</p>
             <p className="text-[11px] text-muted">{HOUR_KB_NOTE} المصدر: {KB_EDITION}؛ صور الصفحات: <a className="underline" href={KB_SCAN} target="_blank" rel="noreferrer">أرشيف الإنترنت</a>.</p>
             <p className="text-[11px] text-muted" data-testid="hour-now-meta">اليوم لـ{PLANETS[ch.pd.ruler].name} · {formatGregorian(v.pn.iso, { weekday: true })} · {formatHijri(v.pn.iso)} · {place.name}</p>

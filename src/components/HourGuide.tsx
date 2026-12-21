@@ -8,7 +8,7 @@ import { PLANETS } from '../lib/jafr';
 import { formatGregorian } from '../lib/dates';
 import { CATEGORY, hoursForRange, type CategoryId } from '../lib/requests';
 import { requestNotificationPermission } from '../lib/notifications';
-import { KB, ORDINAL_AR, SRC_LABEL, TAG_LABEL, readAbs, readSlot, slotAt, wdOfRuler, type HourTag } from '../lib/hourKB';
+import { KB, ORDINAL_AR, hourNames, SRC_LABEL, TAG_LABEL, readAbs, readSlot, slotAt, wdOfRuler, type HourTag } from '../lib/hourKB';
 
 const PURPOSES: CategoryId[] = Array.from(new Set(KB.flatMap((s) => readSlot(s).specific)));
 const DOT: Record<HourTag, string> = { good: 'bg-emerald', avoid: 'bg-line', will: 'bg-violet-400', occult: 'bg-sky-400', harm: 'bg-danger', none: 'bg-line/40' };
@@ -68,6 +68,10 @@ export default function HourGuide() {
                     <span>{t.tag === 'harm' ? <span className="text-muted">{TAG_LABEL.harm}</span> : t.text || <span className="text-muted">لم يذكر لها شيئاً</span>} <span className="text-muted">— {t.src === 'buni' ? 'البوني' : 'الأدهمي'} ص{t.page}</span></span>
                   </div>
                 ))}
+                {(() => { const ns = hourNames(r, 3); return ns.length > 0 && (
+                  <div className="flex flex-wrap gap-1 text-[11px]" data-testid="guide-names">{ns.map((n) => (
+                    <span key={n.name} className="rounded-full border border-gold/30 px-1.5">يا {n.name} · {n.purpose} · <b className="tabular-nums">{n.bare}</b></span>
+                  ))}</div>); })()}
                 {r.specific.length > 0 && <div className="text-[11px] text-gold">الأغراض في النص: {r.specific.map((c) => CATEGORY[c].title).join('، ')}</div>}
               </div>
             </li>
