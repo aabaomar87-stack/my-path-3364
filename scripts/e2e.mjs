@@ -836,6 +836,38 @@ await step('الأصول: الكتب، تحقق مثال القبيصي، الس
   await page.screenshot({ path: join(OUT, 'desktop-origins.png'), fullPage: false });
   await page.getByRole('tab', { name: 'التحليل الشامل' }).click();
 });
+await step('الزايرجة: الوصف، المثال كما ورد، طريقة القطب حتى يتوقف النص، والنقد', async () => {
+  await page.goto(`${BASE}/#/requests`);
+  await page.getByRole('tab', { name: 'الزايرجة' }).click();
+  await page.getByTestId('zairja').waitFor();
+  assert((await page.getByTestId('zairja-label').textContent()).includes('ليس جواباً ولا معرفة غيب'), 'label');
+  assert((await page.getByTestId('zairja-verse').textContent()).includes('سؤال عظيم الخلق'), 'verse');
+  assert((await page.getByTestId('zairja-count').textContent()).includes('93'), 'count note');
+  await page.getByTestId('qutb-q').fill('هل أنجح في عملي');
+  assert((await page.getByTestId('qutb-mixed-n').textContent()) === '43', 'mixed 43');
+  assert((await page.getByTestId('qutb-valid').textContent()).includes('فالعمل صحيح'), 'valid');
+  assert((await page.getByTestId('qutb-48').textContent()) === '48', '48');
+  assert((await page.getByTestId('qutb-watar').textContent()).includes('د: 4² = 16 ÷ 2 = 8'), 'watar dal');
+  assert((await page.getByTestId('qutb-stop').textContent()).includes('يتوقف'), 'stop');
+  assert(await page.locator('[data-testid="zairja-critique"] blockquote').count() >= 4, 'critique');
+  assert((await page.getByTestId('zairja-riddle').textContent()).includes('تسعة'), 'riddle');
+  await page.screenshot({ path: join(OUT, 'desktop-zairja.png'), fullPage: false });
+});
+await step('أذكار الساعة: في الرئيسية وفي صفحة الأذكار، بالمخرّج والتصريح', async () => {
+  await page.goto(`${BASE}/#/dashboard`);
+  await page.getByTestId('hour-adhkar').waitFor();
+  assert((await page.getByTestId('hour-adhkar-planet').textContent()).length > 1, 'planet');
+  assert((await page.getByTestId('hour-adhkar-slot').textContent()).length > 3, 'slot');
+  assert(await page.getByTestId('hour-dhikr').count() >= 1, 'time dhikr');
+  assert((await page.getByTestId('hour-adhkar-note').textContent()).includes('لا يوجد في القرآن ولا في السنة'), 'note');
+  await page.getByTestId('hour-adhkar-open').click();
+  await page.waitForURL(/#\/adhkar/);
+  await page.getByTestId('hour-names').or(page.getByTestId('hour-dua').first()).first().waitFor();
+  assert(await page.getByTestId('hour-dua').count() >= 1, 'duas on adhkar page');
+  const dua = await page.getByTestId('hour-dua').first().textContent();
+  assert(/البخاري|مسلم|الترمذي|أبو داود|النسائي|ابن |:/.test(dua), 'dua has source: ' + dua);
+  await page.screenshot({ path: join(OUT, 'desktop-hour-adhkar.png'), fullPage: false });
+});
 await step('غاية الحكيم: بطاقة الرئيسية، البحث بالغرض، الأمثلة التسعة، الحماية، النص الكامل، المفضلة', async () => {
   await page.goto(`${BASE}/#/dashboard`);
   await page.getByTestId('ghaya-today').waitFor();

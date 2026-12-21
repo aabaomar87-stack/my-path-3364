@@ -6,6 +6,7 @@ import { ADHKAR, ADHKAR_GROUPS, adhkarStreak, dayProgress, type AdhkarGroup } fr
 import { addDays } from '../lib/dates';
 import { dayMoments, placeOf } from '../lib/mytimes';
 import { placeNow } from '../lib/solar';
+import HourAdhkar from '../components/HourAdhkar';
 
 export default function Adhkar() {
   const { data, today, update } = useStore();
@@ -39,6 +40,7 @@ export default function Adhkar() {
   return (
     <div className="space-y-4">
       <PageHeader eyebrow="أذكاري" title="الأذكار الثابتة" subtitle="ما ثبت في القرآن والسنة للتحصين ورفع الهم والظلم، مع عدّاد يومي. الأعداد هنا هي الواردة في النص فقط." />
+      <HourAdhkar />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="card flex items-center gap-4">
