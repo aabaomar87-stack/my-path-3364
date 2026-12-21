@@ -12,6 +12,7 @@ import { KIND_META } from '../lib/sources';
 import { useTick } from './SkyNowTab';
 import type { RouteId } from '../components/Layout';
 import PeopleCard from '../components/PeopleCard';
+import { NameMatchCard } from '../components/NameMatch';
 
 const fmt = (ms: number, tz: number) => new Date(ms + tz * 3600000).toISOString().slice(11, 16);
 const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -145,6 +146,10 @@ export default function Basma({ go }: { go: (r: RouteId) => void }) {
           <p className="mt-2 text-[11px] text-muted">المواضع محسوبة <Tag k="astro" />؛ لا يُعتمد الطالع ولا ساعة الميلاد إذا تغيّرا داخل هامش عدم اليقين.</p>
         </Card>
       </div>
+
+      <Card title="موافقة اسمك للأسماء الحسنى" icon={<Fingerprint className="h-5 w-5" />}>
+        <NameMatchCard />
+      </Card>
 
       <Card title="الكواكب المتكررة في بصمتك" icon={<Compass className="h-5 w-5" />}>
         {!b.tally.length ? <p className="text-sm text-muted">أدخل بياناتك لتظهر.</p> : (

@@ -12,6 +12,8 @@ import { GHAYA_PLANETS, pageOf } from '../lib/ghaya';
 import { computeBasma } from '../lib/basma';
 import { ACTIVITIES } from '../lib/guidance';
 import { cite, PLANET_SIGNIF } from '../lib/heritage';
+import { HourNameMatch } from './NameMatch';
+import { planetCats } from '../lib/nameMatch';
 import {
   AGREEMENT_LABEL, AQD_NOTE, HOUR_KB_NOTE, KB_EDITION, KB_SCAN, NAMES_NOTE, ORDINAL_AR, SRC_LABEL, TAG_LABEL, TAG_NOTE,
   hourNames, needsAqdNote, nextSourceHour, readAbs, readSlot, slotAt, wishLinks, type HourTag
@@ -114,6 +116,8 @@ export default function HourBenefits({ go }: { go: (r: RouteId) => void }) {
             <p className="mt-1 text-[10px] text-muted">العدد قيمة الاسم بالجُمَّل، وليس عدد ذكر. {r.specific.length ? 'الأسماء لأغراض نص الساعة ثم لأبواب كوكبها.' : 'لا غرض بعينه في نص الساعة؛ الأسماء لأبواب كوكبها العامة.'} القيم مع «ال» و«يا» في التفاصيل أدناه.</p>
           </div>
         )}
+
+        <HourNameMatch cats={Array.from(new Set([...r.specific, ...(r.planetGeneral.length ? r.planetGeneral : planetCats(slot.planet))]))} planet={slot.planet} />
 
         <div data-testid="hour-personal">
           <b className="text-gold">لك أنت:</b>{' '}

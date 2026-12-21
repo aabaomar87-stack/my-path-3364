@@ -68,6 +68,7 @@ await step('الرئيسية المبسطة: الساعة الكوكبية وأ�
   await page.getByTestId('hour-next').waitFor();
   // أسماء الساعة ظاهرة بلا فتح: «يا …» والغرض والعدد دون «يا»
   assert(await page.getByTestId('hour-name-card').count() >= 3, 'name cards');
+  await page.getByTestId('hour-name-match').waitFor();
   const nc = await page.getByTestId('hour-name-card').first().textContent();
   assert(nc.startsWith('يا ') && nc.includes('عدد الاسم دون «يا»') && /\d+/.test(nc), nc);
   await page.getByTestId('hour-more-details').locator('summary').click();
@@ -574,6 +575,14 @@ await step('بصمتي: الساعة الآن والفعل المناسب حسب
   const a = await cd.textContent(); await page.waitForTimeout(1300);
   assert(a !== await cd.textContent(), 'countdown');
   assert((await page.getByTestId('basma-numbers').textContent()).includes('227'), 'name+mother 227');
+  // موافقة الاسم للأسماء الحسنى: العددان، والجدول لسبعة كواكب، والنصوص بصفحاتها
+  const nm = page.getByTestId('basma-name-match');
+  assert(await nm.getByTestId('name-match-target').count() === 2, 'two targets');
+  assert((await nm.getByTestId('name-match-target').last().textContent()).includes('227'), 'name+mother target');
+  assert(await nm.locator('[data-testid="name-match-planets"] tbody tr').count() === 7, 'planets table');
+  const nt2 = await nm.getByTestId('name-match-texts').textContent();
+  assert(['ص380', 'ص439', 'ص440', 'ص494'].every((x) => nt2.includes(x)) && nt2.includes('الرضا'), 'texts');
+  assert((await nm.getByTestId('name-match-verdict').textContent()).includes('لم يرد'), 'verdict');
   await page.getByTestId('basma-tally').waitFor();
   assert((await page.getByTestId('basma-tally').textContent()).includes('زحل'), 'saturn');
   assert(await page.locator('[data-testid="basma-week"] li').count() === 7, 'week');
