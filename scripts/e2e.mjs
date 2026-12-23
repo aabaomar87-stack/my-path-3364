@@ -656,6 +656,22 @@ await step('ورد الفجر: العدّاد وإعادة الورد والأس
   await page.getByRole('tab', { name: 'ورد الفجر' }).click();
   await page.getByTestId('fajr-wird').waitFor();
 });
+await step('كشف الأسرار: دعاء الساعة بعدده المنصوص وموعده في طلباتي', async () => {
+  await page.goto(`${BASE}/#/wishes`);
+  await page.getByLabel('ماذا تريد').fill('أريد الفهم والحفظ في دراستي');
+  await page.getByTestId('wish-run').click();
+  const r = page.getByTestId('wish-result');
+  await r.getByTestId('exec-hour-dua').waitFor();
+  const t = await r.getByTestId('exec-hour-dua').textContent();
+  assert(t.includes('كشف الأسرار') && t.includes('100 مرة') && t.includes('ثماني ركعات'), 'kashf mercury 100');
+  assert(t.includes('موعدها القادم'), 'kashf next slot');
+  assert((await r.getByTestId('exec-count').textContent()).includes('100 مرة'), 'count lists kashf');
+  await r.getByTestId('exec-orig-btn').click();
+  assert((await r.getByTestId('exec-orig-kashf').textContent()).includes('حضور القلب'), 'kashf etiquette');
+  await page.getByRole('tab', { name: 'طلب جديد' }).click();
+  await go('guide');
+  assert((await page.getByTestId('guide').textContent()).includes('المنذري'), 'guide kashf');
+});
 await step('الساعات: جدول 24 ساعة، الساعة الحالية، البطاقة الكاملة، وتغيير اليوم', async () => {
   await go('hours');
   await page.getByTestId('hours-table').waitFor();
@@ -666,7 +682,7 @@ await step('الساعات: جدول 24 ساعة، الساعة الحالية،
   const card = page.getByTestId('hour-card').first();
   await card.waitFor();
   const ct = await card.textContent();
-  assert(ct.includes('حاكم اليوم') && ct.includes('حاكم الساعة') && ct.includes('لا يوجد عدد تكرار موثق') && ct.includes('اجتماع'), 'card fields');
+  assert(ct.includes('حاكم اليوم') && ct.includes('حاكم الساعة') && (ct.includes('لا يوجد عدد تكرار موثق') || ct.includes('كشف الأسرار')) && ct.includes('اجتماع'), 'card fields');
   assert(await card.getByTestId('evidence').count() >= 3, 'evidence badges');
   await page.getByTestId('hours-next').click();
   const p2 = await page.getByTestId('hours-planet').first().textContent();

@@ -8,7 +8,8 @@ import { useToast } from '../store/Toast';
 import { execCard, EXEC_STATUS, type ExecStatus } from '../lib/execCard';
 import { NAME_KB_EDITION, NAME_KB_NOTE, NAME_KB_REFUSED } from '../lib/nameKB';
 import { hoursAhead } from '../lib/requests';
-import { nextSourceHour, readAbs } from '../lib/hourKB';
+import { nextSourceHour, readAbs, wdOfRuler } from '../lib/hourKB';
+import { KASHF_EDITION, KASHF_ETIQUETTE, KASHF_NOTE, KASHF_REFUSED, nextKashf } from '../lib/kashf';
 import { PLANETS } from '../lib/jafr';
 import { placeOf } from '../lib/mytimes';
 import { dayLabel, fmtLeft, fmtT } from './AnalysisView';
@@ -84,6 +85,23 @@ export default function ExecCard({ w, r, work, tick, onSave, saved, onAlert, onF
             <button type="button" className="btn-ghost min-h-[40px] px-3 text-xs" onClick={saveDua} data-testid="exec-save-dua"><Heart className="ml-1 inline h-3.5 w-3.5" />احفظ الدعاء</button>
           </div>
         </Row>
+        {c.hourDuas.length > 0 && <Row q="دعاء الساعة" id="exec-hour-dua">
+          <ul className="space-y-2">{c.hourDuas.map((d) => {
+            const nx = nextKashf(d, hrs, tick, wdOfRuler);
+            return (
+              <li key={d.id} className="rounded-xl border border-gold/30 p-2" data-testid="exec-kashf">
+                <div className="text-[12px] text-gold">المنذري، كشف الأسرار ج3 ص{d.page} · {d.stated}</div>
+                <p className="font-display text-[14px] leading-loose">«{d.opening}»</p>
+                <div className="text-[12px]">{d.count ? <b>{d.count} مرة</b> : 'بلا عدد في النص'}{d.prep ? ` · ${d.prep}` : ''}{d.verse ? ` · ويناسبه: ${d.verse}` : ''}</div>
+                <div className="text-[12px]">الأثر عند المؤلف: {d.claim}</div>
+                {nx ? <div className="text-[12px]">موعدها القادم: <b dir="ltr">{fmtT(nx.start, place.tz)}–{fmtT(nx.end, place.tz)}</b> {dayLabel(nx.start, place.tz, tick)}{nx.start <= tick ? ' · جارية الآن' : <> · بعد <b dir="ltr">{left(nx.start)}</b></>}</div> : <div className="text-[12px] text-muted">لا تقع خلال ثمانية أيام.</div>}
+                {d.condition && <div className="text-[11px] text-muted">{d.condition}</div>}
+                {d.mismatch && <div className="text-[11px] text-amber-400">{d.mismatch}</div>}
+              </li>
+            );
+          })}</ul>
+          <p className="mt-1 text-[11px] text-muted">{KASHF_NOTE}</p>
+        </Row>}
         <Row q="عدد التلاوة" id="exec-count">{c.count}</Row>
         <Row q="التوقيت" id="exec-timing">
           <ul className="space-y-0.5">
@@ -136,6 +154,9 @@ export default function ExecCard({ w, r, work, tick, onSave, saved, onAlert, onF
           {c.excluded.length > 0 && <div><div className="font-bold">في الفصول نفسها ولا يُعرض عملاً (نقش أو حمل أو تأثير في الغير):</div><ul className="list-disc pr-4">{c.excluded.map((x) => <li key={x}>{x}</li>)}</ul></div>}
           {(c.cats.includes('rights') || c.topics.includes('truth')) && <div><div className="font-bold text-danger">نصوص لا تُعرض إلا مرجعاً:</div><ul className="list-disc pr-4">{NAME_KB_REFUSED.map((x) => <li key={x}>{x}</li>)}</ul></div>}
           <p className="text-muted">{NAME_KB_NOTE}</p>
+          {c.hourDuas.length > 0 && <div data-testid="exec-orig-kashf"><div className="font-bold text-gold">{KASHF_EDITION}</div>
+            <div className="font-bold">آداب الدعاء عند المؤلف:</div><ul className="list-disc pr-4">{KASHF_ETIQUETTE.map((e) => <li key={e.text}>{e.text} (ص{e.page})</li>)}</ul>
+            <div className="font-bold text-danger">في الباب نفسه ولا يُعرض إلا مرجعاً:</div><ul className="list-disc pr-4">{KASHF_REFUSED.map((x) => <li key={x}>{x}</li>)}</ul></div>}
         </div>
       )}
       {c.caution && <p className="text-[11px] text-muted">{c.caution}</p>}

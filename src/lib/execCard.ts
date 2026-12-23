@@ -11,6 +11,7 @@
 import { CATEGORY, classify, normalizeAr, type CategoryId } from './requests';
 import { CAT_PETITION } from './duaEngine';
 import { NAME_KB, type NameEntry, type TopicId } from './nameKB';
+import { kashfForTopics, type KashfHourDua } from './kashf';
 import { CONSENT_RULE } from './attraction';
 import { abjadValue, type AbjadOptions } from './abjad';
 import { nameMatches } from './nameMatch';
@@ -70,6 +71,8 @@ export interface ExecCard {
   dua: string;
   /** عدد التلاوة الموثق إن وجد، وإلا «غير محدد» */
   count: string;
+  /** أدعية الساعات من «كشف الأسرار» المطابقة للغرض */
+  hourDuas: KashfHourDua[];
   methods: { name: string; page: string; text: string; count: string | null; time: string | null; via?: string; note?: string }[];
   steps: string[];
   guard: string | null;
@@ -116,10 +119,16 @@ export function execCard(inp: ExecInput): ExecCard {
   if (isRights) parts.push('وردّ المظالم إلى أهلها بعدلك، واهدِ من ظلمني إلى ردّ الحق، ولا تجعلني ظالماً لأحد.');
   const dua = `اللهم ${names ? names + '، ' : ''}${Array.from(new Set(parts)).join(' ') || 'اقضِ حاجتي بما تعلم أنه خير لي.'} وصلِّ اللهم وسلم على سيدنا محمد وعلى آله وصحبه.`;
 
+  // دعاء الساعة من كشف الأسرار: ما يذكر عدداً أولاً، ثم الأقرب لأول موضوع
+  const hourDuas = kashfForTopics(want)
+    .map((d) => ({ d, r: Math.min(...d.topics.map((t) => { const i = want.indexOf(t); return i < 0 ? 99 : i; })) }))
+    .sort((a, b) => a.r - b.r || (b.d.count ? 1 : 0) - (a.d.count ? 1 : 0)).slice(0, 2).map((x) => x.d);
   const counted = methods.find((m) => m.count);
   const count = counted
     ? `${counted.count} — ${counted.time ?? ''} (شمس المعارف ص${counted.page}${counted.via ? `، عن ${counted.via}` : ''})`
-    : 'غير محدد: النص يقول «من أكثر من ذكره» بلا عدد؛ والأذكار المأثورة بأعدادها الواردة فقط.';
+    : 'غير محدد للأسماء: النص يقول «من أكثر من ذكره» بلا عدد؛ والأذكار المأثورة بأعدادها الواردة فقط.';
+  const hc = hourDuas.filter((d) => d.count).map((d) => `${d.count} مرة لدعاء ${d.stated} (${d.prep ?? ''}؛ كشف الأسرار ج3 ص${d.page})`);
+  const countAll = hc.length ? `${count} · ${hc.join(' · ')}` : count;
 
   const steps = [
     ...cats.flatMap((c) => CATEGORY[c].practice.slice(0, 2)),
@@ -140,19 +149,20 @@ export function execCard(inp: ExecInput): ExecCard {
 
   const status: ExecStatus[] = ['composed'];
   if (maathur.length) status.unshift('maathur');
-  if (wird.length) status.splice(status.length - 1, 0, 'heritage');
+  if (wird.length || hourDuas.length) status.splice(status.length - 1, 0, 'heritage');
   if (personal.length) status.splice(status.length - 1, 0, 'calc');
 
   const sources = Array.from(new Set([
     ...wird.map((w) => `شمس المعارف الكبرى ص${w.entry.page} («${w.entry.name}»)`),
-    ...maathur.map((d) => d.source)
+    ...maathur.map((d) => d.source),
+    ...hourDuas.map((d) => `المنذري، كشف الأسرار المخفية ج3 ص${d.page}`)
   ]));
   const understood = [...cats.map((c) => CATEGORY[c].title), ...topics.map((t) => TOPIC_KEYS[t].title)].join(' · ') || 'غرض عام (لم يتحدد باب)';
   const guard = isLove ? CONSENT_RULE
     : isRights ? 'لا تُستعمل الحسابات لإثبات أن شخصاً ظالم أو مذنب، ولا يُحوَّل الطلب إلى إيذاء أو انتقام؛ المطلوب العدل وردّ الحق بالطرق المشروعة.'
     : null;
   return {
-    understood, cats, topics, wird, maathur, dua, count, methods, steps: Array.from(new Set(steps)).slice(0, 4), guard, personal, sources, status,
+    understood, cats, topics, wird, maathur, dua, count: countAll, methods, hourDuas, steps: Array.from(new Set(steps)).slice(0, 4), guard, personal, sources, status,
     excluded: ranked.slice(0, 4).filter((x) => x.e.excluded).map((x) => `«${x.e.name}» ص${x.e.page}: ${x.e.excluded}`),
     caution: cats[0] ? CATEGORY[cats[0]].caution ?? null : null
   };

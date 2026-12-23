@@ -11,6 +11,7 @@ import { classify, CATEGORY, type CategoryId } from '../lib/requests';
 import { readSlot, slotAt } from '../lib/hourKB';
 import { COMPOSED_NOTE, EVIDENCE, hourCard, PLANET_LIB, PLANET_LIB_NOTE, type Evidence, type HourCard } from '../lib/duaEngine';
 import type { RouteId } from './Layout';
+import { kashfAt, KASHF_NOTE } from '../lib/kashf';
 import { birthPlaceOf } from '../lib/mytimes';
 import { computeBasma } from '../lib/basma';
 import type { Planet } from '../lib/jafr';
@@ -69,7 +70,17 @@ export function HourCardView({ c, compact }: { c: HourCard; compact?: boolean })
         <div className="mb-1"><Badge e="composed" /> الدعاء الشخصي</div>
         {c.dua.map((p, i) => <p key={i} className="leading-7">{p.text}{p.why && <span className="block text-[10px] text-muted">{p.why}</span>}</p>)}
       </div>
-      <div className="text-[11px] text-muted">العدد: {c.count}. {!compact && c.conjunction}</div>
+      {kashfAt(c.wd, c.index).map((d) => (
+        <div key={d.id} className="rounded-xl border border-gold/40 p-2" data-testid="hour-card-kashf">
+          <div className="mb-1"><Badge e="heritage" /> دعاء هذه الساعة عند المنذري («كشف الأسرار» ج3 ص{d.page}): {d.stated}</div>
+          <p className="font-display leading-loose">«{d.opening}»</p>
+          <div className="text-[12px]">{d.count ? <b>{d.count} مرة</b> : 'بلا عدد في النص'}{d.prep ? ` · ${d.prep}` : ''} · الأثر عند المؤلف: {d.claim}</div>
+          {!compact && d.verse && <div className="text-[11px]">ويناسبه: {d.verse}</div>}
+          {d.mismatch && <div className="text-[11px] text-amber-400">{d.mismatch}</div>}
+          {!compact && <div className="text-[10px] text-muted">{KASHF_NOTE}</div>}
+        </div>
+      ))}
+      <div className="text-[11px] text-muted">العدد: {kashfAt(c.wd, c.index).some((d) => d.count) ? 'العدد المنصوص هو لدعاء المنذري أعلاه وحده؛ لا عدد للأسماء' : c.count}. {!compact && c.conjunction}</div>
     </div>
   );
 }
