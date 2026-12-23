@@ -17,6 +17,7 @@ import {
 } from '../lib/personalWird';
 import type { RouteId } from '../components/Layout';
 import FajrWird from '../components/FajrWird';
+import WafqCard from '../components/WafqCard';
 import HourWird from '../components/HourWird';
 import { NeedWird, OccasionDuas } from '../components/WirdTabs';
 
@@ -167,10 +168,7 @@ export default function MyName({ go }: { go: (r: RouteId) => void }) {
           })()}
 
           {tab === 'wafq' && (
-            <Card title="الأوفاق"><div className="text-[13px]" data-testid="wird-wafq">
-              <p>لم أجد في الصفحات المراجعة طريقة منصوصة لإنشاء وفق مثلث أو مربع (3×3 إلى 9×9) لعدد اسم بعينه، فلا يُنشئه التطبيق، والشرط «غير قابل للتحقق لعدم اكتمال القاعدة».</p>
-              <p className="mt-1 text-muted">المنفّذ وحده مربع التكسير في تبويب «البسط والتكسير»، ويسميه نص ص547 «وفقاً من المركبات».</p>
-            </div></Card>
+            <Card title="الأوفاق — الوفق المثلث"><WafqCard targets={analyses.map(({ t, a }) => ({ label: `${t.label}: ${t.text}`, n: opts.school === 'maghribi' ? a.maghribi : a.mashriqi }))} /></Card>
           )}
 
           {tab === 'natures' && first && (

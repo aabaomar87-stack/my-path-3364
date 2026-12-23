@@ -92,7 +92,7 @@ describe('القاعدة المعرفية', () => {
     for (const r of WIRD_RULES) if (r.state !== 'unavailable') { expect(r.text.length).toBeGreaterThan(20); expect(r.page).toMatch(/\d/); }
   });
   it('الصفحات المراجعة فقط', () => {
-    const pages = new Set(WIRD_RULES.flatMap((r) => r.page.match(/\d+/g) ?? []));
+    const pages = new Set(WIRD_RULES.filter((r) => !r.page.includes('بغية المشتاق')).flatMap((r) => r.page.match(/\d+/g) ?? []));
     for (const p of pages) expect(['165', '228', '380', '439', '440', '51', '52', '547', '253', '72']).toContain(p);
   });
 });

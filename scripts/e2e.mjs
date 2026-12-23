@@ -692,6 +692,12 @@ await step('وردي: ورد الحاجة وأدعية المناسبات؛ ال
   await page.getByTestId('need-select').selectOption('mind');
   assert((await page.getByTestId('need-wird').textContent()).includes('يا عليم'), 'need names');
   assert((await page.getByTestId('need-dua').textContent()).includes('اللهم'), 'need dua');
+  await page.getByRole('tab', { name: 'الأوفاق' }).click();
+  await page.getByTestId('wafq-input').fill('357');
+  const wg = page.getByTestId('wafq-grid').last();
+  assert((await wg.textContent()).replace(/\s/g, '') === '116123118121119117120115122', await wg.textContent());
+  await page.getByTestId('wafq-input').fill('358');
+  assert(await page.getByTestId('wafq-none').count() >= 1, 'no wafq for 358');
   await page.getByRole('tab', { name: 'أدعية المناسبات' }).click();
   await page.getByRole('button', { name: 'دعاء قبل الدراسة والاختبار' }).click();
   assert((await page.getByTestId('occasion-line').first().textContent()).includes('اللهم'), 'occasion');
