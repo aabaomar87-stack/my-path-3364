@@ -612,6 +612,27 @@ await step('اسمي ووردي الشخصي: التحليل والبحث الع
   assert((await page.getByTestId('wird-note').textContent()).includes('ليست عدد التلاوة'), 'note');
   await page.screenshot({ path: join(OUT, 'desktop-myname.png'), fullPage: true });
 });
+await step('ورد الفجر: العدّاد وإعادة الورد والأسماء الموافقة والدعاء', async () => {
+  await go('adhkar');
+  await page.getByTestId('adhkar-fajr').locator('summary').click();
+  const fw = page.getByTestId('fajr-wird');
+  await fw.waitFor();
+  assert(await fw.getByTestId('fajr-item').count() === 7, 'seven');
+  await fw.getByTestId('fajr-reset').click();
+  assert((await fw.getByTestId('fajr-progress').textContent()).includes('0 من 7'), 'zero');
+  await fw.getByTestId('fajr-tap').first().click();
+  assert((await fw.getByTestId('fajr-progress').textContent()).includes('1 من 7'), 'one');
+  assert((await fw.getByTestId('fajr-pairs').textContent()).includes('قيمة اسمك'), 'pairs');
+  assert(await fw.locator('[data-testid="fajr-needs"] tbody tr').count() === 8, 'needs');
+  assert((await fw.getByTestId('fajr-dua').textContent()).includes('يا حفيظ يا سلام'), 'dua');
+  assert((await fw.getByTestId('fajr-note').textContent()).includes('ليس نصًا مأثورًا'), 'note');
+  assert((await fw.getByTestId('fajr-after').textContent()).includes('ابن ماجه 925'), 'after');
+  await fw.getByTestId('fajr-reset').click();
+  await page.screenshot({ path: join(OUT, 'desktop-fajr.png'), fullPage: true });
+  await go('myname');
+  await page.getByRole('tab', { name: 'ورد الفجر' }).click();
+  await page.getByTestId('fajr-wird').waitFor();
+});
 await step('لوحة التحكم: «طلباتي اليوم» والعدّ التنازلي', async () => {
   await go('dashboard');
   await page.getByTestId('today-requests').waitFor();

@@ -16,9 +16,11 @@ import {
   WIRD_EDITION, WIRD_NOTE, WIRD_RULES, type Candidate, type CritStatus, type SearchReport, type Target
 } from '../lib/personalWird';
 import type { RouteId } from '../components/Layout';
+import FajrWird from '../components/FajrWird';
 
-type Tab = 'analysis' | 'matches' | 'full' | 'taksir' | 'wafq' | 'natures' | 'now' | 'purpose' | 'calendar' | 'sources';
+type Tab = 'fajr' | 'analysis' | 'matches' | 'full' | 'taksir' | 'wafq' | 'natures' | 'now' | 'purpose' | 'calendar' | 'sources';
 const TABS: { id: Tab; label: string }[] = [
+  { id: 'fajr', label: 'ورد الفجر' },
   { id: 'analysis', label: 'تحليل الاسم' }, { id: 'matches', label: 'الأسماء الموافقة' }, { id: 'full', label: 'التوافق الشامل' },
   { id: 'taksir', label: 'البسط والتكسير' }, { id: 'wafq', label: 'الأوفاق' }, { id: 'natures', label: 'طبائع الحروف' },
   { id: 'now', label: 'الأذكار الآن' }, { id: 'purpose', label: 'الأذكار بحسب الغرض' }, { id: 'calendar', label: 'التقويم الكوكبي' },
@@ -105,6 +107,8 @@ export default function MyName({ go }: { go: (r: RouteId) => void }) {
             </div>
           </Card>
           <Tabs tabs={TABS} value={tab} onChange={setTab} />
+
+          {tab === 'fajr' && <FajrWird />}
 
           {tab === 'analysis' && analyses.map(({ t, a }) => (
             <Card key={t.key} title={`${t.label}: ${t.text}`} className="mb-3">

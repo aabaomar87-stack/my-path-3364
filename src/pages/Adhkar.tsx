@@ -7,6 +7,7 @@ import { addDays } from '../lib/dates';
 import { dayMoments, placeOf } from '../lib/mytimes';
 import { placeNow } from '../lib/solar';
 import HourAdhkar from '../components/HourAdhkar';
+import FajrWird from '../components/FajrWird';
 
 export default function Adhkar() {
   const { data, today, update } = useStore();
@@ -40,6 +41,10 @@ export default function Adhkar() {
   return (
     <div className="space-y-4">
       <PageHeader eyebrow="أذكاري" title="الأذكار الثابتة" subtitle="ما ثبت في القرآن والسنة للتحصين ورفع الهم والظلم، مع عدّاد يومي. الأعداد هنا هي الواردة في النص فقط." />
+      <details className="card" data-testid="adhkar-fajr">
+        <summary className="cursor-pointer font-display text-lg font-bold text-gold">ورد الفجر</summary>
+        <div className="mt-3"><FajrWird /></div>
+      </details>
       <HourAdhkar />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
