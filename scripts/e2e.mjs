@@ -698,6 +698,8 @@ await step('وردي: ورد الحاجة وأدعية المناسبات؛ ال
   assert((await wg.textContent()).replace(/\s/g, '') === '116123118121119117120115122', await wg.textContent());
   await page.getByTestId('wafq-input').fill('358');
   assert(await page.getByTestId('wafq-none').count() >= 1, 'no wafq for 358');
+  await page.getByTestId('wafq-input').fill('476');
+  assert((await page.getByTestId('wafq-murabba-sums').last().textContent()).match(/476/g).length === 10, 'murabba 476');
   await page.getByRole('tab', { name: 'أدعية المناسبات' }).click();
   await page.getByRole('button', { name: 'دعاء قبل الدراسة والاختبار' }).click();
   assert((await page.getByTestId('occasion-line').first().textContent()).includes('اللهم'), 'occasion');

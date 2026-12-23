@@ -1,5 +1,5 @@
 // «ملخصي العددي وأورادي» في «بصمتي»: من الملف الشخصي فقط، بلا استنتاج صفات أو قدرات من الأرقام.
-import { wafqMuthallath } from '../lib/wafq';
+import { wafqMurabba, wafqMuthallath } from '../lib/wafq';
 import { useMemo } from 'react';
 import { useStore } from '../store/AppStore';
 import { DEFAULT_ABJAD } from '../lib/abjad';
@@ -33,7 +33,7 @@ export default function BasmaSummary({ go }: { go: (r: RouteId) => void }) {
           <div>البسط بهجاء ص547: {v.a.bast547.letters} حرفاً، عدده {v.a.bast547.total}</div>
           <div>التكسير: مربع {v.tk.rows.length}×{v.tk.rows.length}، كل صف وعمود {v.tk.total} (لازم للطريقة)</div>
           <div>التركيبات الموافقة (اسمان): {v.pairs.length ? v.pairs.slice(0, 4).map((p) => p.names.join(' + ')).join('، ') : 'لا يوجد'}</div>
-          <div data-testid="basma-wafq">الوفق المثلث (بغية المشتاق ص57، 61، 112): {(() => { const w = wafqMuthallath(v.a.mashriqi); return w.ok ? `مفتاحه ${w.key}، والمجاميع كلها ${v.a.mashriqi} — يُعرض في «وردي» ← الأوفاق` : 'لا يُنشأ لعددك (الباقي بعد طرح 12 لا ينقسم على 3، و«الجبر» غير مشروح بوضوح)'; })()}</div>
+          <div data-testid="basma-wafq">الأوفاق (منبع أصول الحكمة): {(() => { const w = wafqMuthallath(v.a.mashriqi); const m = wafqMurabba(v.a.mashriqi); return `المثلث ${w.ok ? `مفتاحه ${w.key}` : 'لا يُنشأ (ليس لعددك ثلث صحيح، والمجبور مخروم الجهة)'}؛ المربع ${m.ok ? `مفتاحه ${m.key}${m.jabr ? ` مجبور بـ${m.jabr}` : ''}` : 'لا يُنشأ'} — في «وردي» ← الأوفاق`; })()}</div>
         </> : <div className="text-muted">أدخل اسمك في الملف الشخصي ليُحسب.</div>}
       </div>
       <div>الأوراد المحفوظة (المفضلة في «أذكاري»): {fav.length ? fav.map((e) => e.text.slice(0, 30)).join('، ') : 'لا شيء بعد'}</div>
