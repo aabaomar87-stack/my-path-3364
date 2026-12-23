@@ -32,6 +32,9 @@ export interface Settings {
   requests: RequestSettings;
   /** الرئيسية: عرض كل الأقسام (الافتراضي المبسط) */
   homeFull?: boolean;
+  /** أذكاري: المفضلة (معرّفات المداخل) وحجم الخط (1–4) */
+  adhkarFav?: string[];
+  adhkarFont?: number;
   hijri: import('./hijri').HijriSettings;
 }
 

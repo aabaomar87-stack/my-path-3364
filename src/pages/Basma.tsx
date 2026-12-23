@@ -13,6 +13,7 @@ import { useTick } from './SkyNowTab';
 import type { RouteId } from '../components/Layout';
 import PeopleCard from '../components/PeopleCard';
 import { NameMatchCard } from '../components/NameMatch';
+import BasmaSummary from '../components/BasmaSummary';
 
 const fmt = (ms: number, tz: number) => new Date(ms + tz * 3600000).toISOString().slice(11, 16);
 const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -147,6 +148,7 @@ export default function Basma({ go }: { go: (r: RouteId) => void }) {
         </Card>
       </div>
 
+      <Card title="ملخصي العددي وأورادي" icon={<Layers className="h-5 w-5" />}><BasmaSummary go={go} /></Card>
       <Card title="موافقة اسمك للأسماء الحسنى" icon={<Fingerprint className="h-5 w-5" />}>
         <NameMatchCard />
       </Card>

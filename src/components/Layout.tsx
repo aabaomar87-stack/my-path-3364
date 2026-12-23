@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { BarChart3, BookOpen, CalendarDays, Flame, Gem, LayoutDashboard, Menu, Moon, Scale, Settings, Sun, Target, Wallet, X, Lock, Sunrise, HandHeart, Sparkles, Fingerprint, ListChecks, CloudCheck, CloudAlert, Loader2, FlaskConical, Compass } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarDays, Flame, Gem, LayoutDashboard, Menu, Moon, Scale, Settings, Sun, Target, Wallet, X, Lock, Sunrise, HandHeart, Sparkles, Fingerprint, ListChecks, CloudCheck, CloudAlert, Loader2, FlaskConical, Compass, Clock } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { APP_NAME, SLOGAN } from '../lib/constants';
 
-export type RouteId = 'wishes' | 'myname' | 'ghaya' | 'attraction' | 'basma' | 'experiments' | 'times' | 'adhkar' | 'requests' | 'dashboard' | 'gift' | 'life' | 'luck' | 'calendar' | 'challenge' | 'records' | 'reports' | 'settings';
+export type RouteId = 'wishes' | 'myname' | 'hours' | 'ghaya' | 'attraction' | 'basma' | 'experiments' | 'times' | 'adhkar' | 'requests' | 'dashboard' | 'gift' | 'life' | 'luck' | 'calendar' | 'challenge' | 'records' | 'reports' | 'settings';
 
 export const NAV: { id: RouteId; label: string; short: string; icon: typeof Gem }[] = [
   { id: 'dashboard', label: 'لوحة التحكم', short: 'الرئيسية', icon: LayoutDashboard },
@@ -13,20 +13,21 @@ export const NAV: { id: RouteId; label: string; short: string; icon: typeof Gem 
   { id: 'wishes', label: 'طلباتي', short: 'طلباتي', icon: ListChecks },
   { id: 'ghaya', label: 'غاية الحكيم · المنافع', short: 'غاية الحكيم', icon: BookOpen },
   { id: 'attraction', label: 'النية والجذب', short: 'النية والجذب', icon: Compass },
-  { id: 'myname', label: 'اسمي ووردي الشخصي', short: 'اسمي ووردي', icon: BookOpen },
+  { id: 'myname', label: 'وردي · اسمي ووردي الشخصي', short: 'وردي', icon: BookOpen },
   { id: 'requests', label: 'التحليل الشامل', short: 'التحليل', icon: Sparkles },
   { id: 'experiments', label: 'الأشخاص والتجارب', short: 'الأشخاص والتجارب', icon: FlaskConical },
-  { id: 'basma', label: 'الملف الشخصي · بصمتي', short: 'الملف الشخصي', icon: Fingerprint },
+  { id: 'basma', label: 'بصمتي · الملف الشخصي', short: 'بصمتي', icon: Fingerprint },
   { id: 'times', label: 'أوقاتي', short: 'أوقاتي', icon: Sunrise },
   { id: 'adhkar', label: 'أذكاري', short: 'أذكاري', icon: HandHeart },
-  { id: 'calendar', label: 'الساعات والتقويم', short: 'الساعات والتقويم', icon: CalendarDays },
+  { id: 'calendar', label: 'التقويم', short: 'التقويم', icon: CalendarDays },
+  { id: 'hours', label: 'الساعات الكوكبية', short: 'الساعات', icon: Clock },
   { id: 'challenge', label: 'برنامج 33 يوماً', short: 'تحدي 33', icon: Flame },
   { id: 'records', label: 'السجل الشخصي والمالي', short: 'السجل', icon: Wallet },
   { id: 'reports', label: 'التقارير والتحليلات', short: 'التقارير', icon: BarChart3 },
   { id: 'settings', label: 'الإعدادات والخصوصية', short: 'الإعدادات', icon: Settings }
 ];
 
-const MOBILE_MAIN: RouteId[] = ['dashboard', 'wishes', 'requests', 'calendar', 'experiments', 'basma'];
+const MOBILE_MAIN: RouteId[] = ['dashboard', 'myname', 'adhkar', 'calendar', 'hours', 'basma'];
 
 export function Brand({ compact }: { compact?: boolean }) {
   return (

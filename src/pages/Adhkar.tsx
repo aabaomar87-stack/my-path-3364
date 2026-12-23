@@ -8,6 +8,7 @@ import { dayMoments, placeOf } from '../lib/mytimes';
 import { placeNow } from '../lib/solar';
 import HourAdhkar from '../components/HourAdhkar';
 import FajrWird from '../components/FajrWird';
+import AdhkarLibrary from '../components/AdhkarLibrary';
 
 export default function Adhkar() {
   const { data, today, update } = useStore();
@@ -59,6 +60,9 @@ export default function Adhkar() {
         </div>
       </div>
 
+      <AdhkarLibrary />
+
+      <h2 className="font-display text-lg font-bold">الورد الأساسي</h2>
       <Tabs value={group} onChange={setGroup} tabs={ADHKAR_GROUPS.map((g) => ({ id: g.id, label: g.label }))} />
       <p className="-mt-2 text-xs text-muted">{ADHKAR_GROUPS.find((g) => g.id === group)?.hint}</p>
 

@@ -17,10 +17,12 @@ import {
 } from '../lib/personalWird';
 import type { RouteId } from '../components/Layout';
 import FajrWird from '../components/FajrWird';
+import HourWird from '../components/HourWird';
+import { NeedWird, OccasionDuas } from '../components/WirdTabs';
 
-type Tab = 'fajr' | 'analysis' | 'matches' | 'full' | 'taksir' | 'wafq' | 'natures' | 'now' | 'purpose' | 'calendar' | 'sources';
+type Tab = 'fajr' | 'hour' | 'need' | 'occasion' | 'analysis' | 'matches' | 'full' | 'taksir' | 'wafq' | 'natures' | 'now' | 'purpose' | 'calendar' | 'sources';
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'fajr', label: 'ورد الفجر' },
+  { id: 'fajr', label: 'ورد الفجر' }, { id: 'hour', label: 'ورد الساعة' }, { id: 'need', label: 'ورد الحاجة' }, { id: 'occasion', label: 'أدعية المناسبات' },
   { id: 'analysis', label: 'تحليل الاسم' }, { id: 'matches', label: 'الأسماء الموافقة' }, { id: 'full', label: 'التوافق الشامل' },
   { id: 'taksir', label: 'البسط والتكسير' }, { id: 'wafq', label: 'الأوفاق' }, { id: 'natures', label: 'طبائع الحروف' },
   { id: 'now', label: 'الأذكار الآن' }, { id: 'purpose', label: 'الأذكار بحسب الغرض' }, { id: 'calendar', label: 'التقويم الكوكبي' },
@@ -62,7 +64,8 @@ function Matrix({ c }: { c: Candidate }) {
 export default function MyName({ go }: { go: (r: RouteId) => void }) {
   const { data } = useStore();
   const { targets, opts } = useTargets();
-  const [tab, setTab] = useState<Tab>('analysis');
+  const [tab, setTab] = useState<Tab>('hour');
+  const nameTab = !['fajr', 'hour', 'need', 'occasion'].includes(tab);
   const [cats, setCats] = useState<CategoryId[]>([]);
   const [busy, setBusy] = useState(false);
   const [reports, setReports] = useState<SearchReport[] | null>(null);
@@ -85,14 +88,19 @@ export default function MyName({ go }: { go: (r: RouteId) => void }) {
   const first = analyses[0]?.a;
   return (
     <div>
-      <PageHeader eyebrow="محرك التوافق الشخصي" title="اسمي ووردي الشخصي"
+      <PageHeader eyebrow="محرك التوافق الشخصي" title="وردي — اسمي ووردي الشخصي"
         subtitle="حساب اسمك ومطابقته للأسماء الحسنى بقواعد «شمس المعارف» المنقولة بصفحاتها. الحساب صحيح، والنتيجة ليست «اسماً أعظم» ثابتاً لك، وقيمة الاسم ليست عدد ذكره." />
-      {!targets.length ? (
+      <Tabs tabs={TABS} value={tab} onChange={setTab} />
+      {tab === 'fajr' && <FajrWird />}
+      {tab === 'hour' && <HourWird go={go} />}
+      {tab === 'need' && <NeedWird />}
+      {tab === 'occasion' && <OccasionDuas />}
+      {!targets.length ? (nameTab && (
         <Card><p className="text-sm" data-testid="wird-empty">أدخل اسمك (واسم أبيك وأمك اختيارياً) في الملف الشخصي؛ يبقى على جهازك فقط.</p>
           <button className="btn-gold mt-2 min-h-[44px] px-4" onClick={() => go('basma')}>افتح الملف الشخصي</button></Card>
-      ) : (
+      )) : (
         <>
-          <Card className="mb-4">
+          {nameTab && <Card className="mb-4">
             <div className="text-[13px]">
               <div className="mb-1 font-bold">الحاجة (اختياري، تدخل في شرط «الحال والحاجة» ص165 و440):</div>
               <div className="flex flex-wrap gap-1" data-testid="wird-cats">
@@ -105,10 +113,7 @@ export default function MyName({ go }: { go: (r: RouteId) => void }) {
               </button>
               <p className="mt-1 text-[11px] text-muted">يفحص المفرد والاثنين والثلاثة والأربعة من 100 اسم، مجردةً ومع «ال» ومع «يا» كلاً على حدة، لكل صيغة من صيغ اسمك.</p>
             </div>
-          </Card>
-          <Tabs tabs={TABS} value={tab} onChange={setTab} />
-
-          {tab === 'fajr' && <FajrWird />}
+          </Card>}
 
           {tab === 'analysis' && analyses.map(({ t, a }) => (
             <Card key={t.key} title={`${t.label}: ${t.text}`} className="mb-3">

@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, Send } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import HourAdhkar from './HourAdhkar';
 import HourBenefits from './HourBenefits';
+import HourWird from './HourWird';
 import type { RouteId } from './Layout';
 
 export const WISH_TEXT_KEY = 'mp-wish-text';
@@ -26,13 +27,34 @@ export function WishBox({ go }: { go: (r: RouteId) => void }) {
   );
 }
 
+/** الطلبات والأهداف النشطة باختصار */
+export function ActiveSummary({ go }: { go: (r: RouteId) => void }) {
+  const { data } = useStore();
+  const wishes = data.wishes.filter((w) => w.status === 'active');
+  const goals = data.activeGoals.filter((g) => !g.done);
+  return (
+    <section className="card text-[13px]" data-testid="home-active">
+      <h2 className="card-title">طلباتي وأهدافي النشطة</h2>
+      {!wishes.length && !goals.length ? <p className="text-muted">لا طلبات ولا أهداف نشطة الآن.</p> : (
+        <ul className="space-y-1">
+          {wishes.slice(0, 4).map((w) => <li key={w.id}><button className="text-right underline-offset-2 hover:underline" onClick={() => go('wishes')}>• {w.text}</button></li>)}
+          {goals.slice(0, 4).map((g) => <li key={g.id}>• {g.title} <span className="text-[11px] text-muted">(هدف)</span></li>)}
+        </ul>
+      )}
+      <p className="mt-1 text-[11px] text-muted">أدعية الأهداف النشطة في «وردي» ← «أدعية المناسبات».</p>
+    </section>
+  );
+}
+
 export default function HomeSimple({ go }: { go: (r: RouteId) => void }) {
   const { data, setSettings } = useStore();
   const full = !!data.settings.homeFull;
   return (
     <>
       <HourBenefits go={go} />
+      <HourWird go={go} />
       <HourAdhkar compact onOpen={() => go('adhkar')} />
+      <ActiveSummary go={go} />
       <WishBox go={go} />
       <button className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-line/40 text-sm text-muted" onClick={() => setSettings({ homeFull: !full })} data-testid="home-more" aria-expanded={full}>
         {full ? <><ChevronUp className="h-4 w-4" />إخفاء بقية أقسام الرئيسية</> : <><ChevronDown className="h-4 w-4" />بقية أقسام الرئيسية (المرصد، الأهداف، غاية الحكيم، الإنجاز…)</>}

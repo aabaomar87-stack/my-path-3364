@@ -9,6 +9,7 @@ import { uid } from '../lib/crypto';
 import HijriCard from '../components/HijriCard';
 import HoursCalendar from '../components/HoursCalendar';
 import HourGuide from '../components/HourGuide';
+import DayInfo from '../components/DayPanel';
 import type { CalendarEvent, EventKind } from '../lib/types';
 
 // ترتيب الأسبوع يبدأ بالسبت
@@ -47,6 +48,7 @@ export default function CalendarPage() {
           </label>
         } />
 
+      <DayInfo date={selected} />
       <HourGuide />
       <HoursCalendar />
 

@@ -68,7 +68,7 @@ await step('الرئيسية المبسطة: الساعة الكوكبية وأ�
   await page.getByTestId('hour-next').waitFor();
   // أسماء الساعة ظاهرة بلا فتح: «يا …» والغرض والعدد دون «يا»
   assert(await page.getByTestId('hour-name-card').count() >= 3, 'name cards');
-  await page.getByTestId('hour-name-match').waitFor();
+  await page.getByTestId('hour-now').getByTestId('hour-name-match').waitFor();
   const nc = await page.getByTestId('hour-name-card').first().textContent();
   assert(nc.startsWith('يا ') && nc.includes('عدد الاسم دون «يا»') && /\d+/.test(nc), nc);
   await page.getByTestId('hour-more-details').locator('summary').click();
@@ -592,6 +592,8 @@ await step('بصمتي: الساعة الآن والفعل المناسب حسب
 });
 await step('اسمي ووردي الشخصي: التحليل والبحث العميق ومصفوفة الشروط والمصادر', async () => {
   await go('myname');
+  await page.getByTestId('home-hour-wird').waitFor();
+  await page.getByRole('tab', { name: 'تحليل الاسم' }).click();
   await page.getByTestId('wird-analysis').first().waitFor();
   assert(await page.getByTestId('wird-analysis').count() >= 2, 'targets');
   await page.getByTestId('wird-cats').getByRole('button', { name: 'الرزق والمال' }).click();
@@ -632,6 +634,73 @@ await step('ورد الفجر: العدّاد وإعادة الورد والأس
   await go('myname');
   await page.getByRole('tab', { name: 'ورد الفجر' }).click();
   await page.getByTestId('fajr-wird').waitFor();
+});
+await step('الساعات: جدول 24 ساعة، الساعة الحالية، البطاقة الكاملة، وتغيير اليوم', async () => {
+  await go('hours');
+  await page.getByTestId('hours-table').waitFor();
+  assert(await page.getByTestId('hours-row').count() === 24, '24 rows');
+  assert(await page.getByTestId('hours-current').count() <= 1, 'one current');
+  const p1 = await page.getByTestId('hours-planet').first().textContent();
+  await page.getByTestId('hours-row').first().locator('button').first().click();
+  const card = page.getByTestId('hour-card').first();
+  await card.waitFor();
+  const ct = await card.textContent();
+  assert(ct.includes('حاكم اليوم') && ct.includes('حاكم الساعة') && ct.includes('لا يوجد عدد تكرار موثق') && ct.includes('اجتماع'), 'card fields');
+  assert(await card.getByTestId('evidence').count() >= 3, 'evidence badges');
+  await page.getByTestId('hours-next').click();
+  const p2 = await page.getByTestId('hours-planet').first().textContent();
+  assert(p1 !== p2, 'next day first hour ruler changes');
+  await page.screenshot({ path: join(OUT, 'desktop-hours.png'), fullPage: true });
+});
+await step('الرئيسية: وردك الآن والطلبات النشطة', async () => {
+  await go('dashboard');
+  const w = page.getByTestId('home-hour-wird');
+  await w.waitFor();
+  const a = await page.getByTestId('home-hour-wird-left').textContent(); await page.waitForTimeout(1300);
+  assert(a !== await page.getByTestId('home-hour-wird-left').textContent(), 'countdown');
+  assert((await w.getByTestId('hour-card-dua').textContent()).includes('اللهم'), 'dua');
+  await page.getByTestId('home-active').waitFor();
+});
+await step('أذكاري: المكتبة بأبوابها، العدّ، المفضلة، تكبير الخط', async () => {
+  await go('adhkar');
+  const lib = page.getByTestId('adhkar-library');
+  await lib.waitFor();
+  assert(await lib.getByRole('tab').count() === 13, '12 + fav');
+  await lib.getByRole('tab', { name: 'الرزق' }).click();
+  const kinds = (await lib.getByTestId('lib-kind').allTextContents()).join('|');
+  assert(kinds.includes('ذكر مأثور') && kinds.includes('دعاء شخصي مصاغ'), kinds);
+  await lib.getByTestId('lib-tap').first().click();
+  assert((await lib.getByTestId('lib-progress').textContent()).includes('1 من'), 'progress');
+  await lib.getByTestId('lib-fav').first().click();
+  await lib.getByRole('tab', { name: /المفضلة/ }).click();
+  assert(await lib.getByTestId('lib-entry').count() === 1, 'fav listed');
+  await page.getByTestId('lib-font-up').click();
+  assert((await page.getByTestId('lib-font').textContent()).includes('3'), 'font');
+  await lib.getByTestId('lib-fav').first().click();
+  await page.getByTestId('lib-font-down').click();
+  await lib.getByRole('tab', { name: 'العلم والفهم والذاكرة' }).click();
+  assert((await lib.getByTestId('lib-note').textContent()).includes('لم يثبت'), 'memory note');
+});
+await step('وردي: ورد الحاجة وأدعية المناسبات؛ التقويم: لوحة اليوم؛ بصمتي: الملخص', async () => {
+  await go('myname');
+  await page.getByRole('tab', { name: 'ورد الحاجة' }).click();
+  await page.getByTestId('need-select').selectOption('mind');
+  assert((await page.getByTestId('need-wird').textContent()).includes('يا عليم'), 'need names');
+  assert((await page.getByTestId('need-dua').textContent()).includes('اللهم'), 'need dua');
+  await page.getByRole('tab', { name: 'أدعية المناسبات' }).click();
+  await page.getByRole('button', { name: 'دعاء قبل الدراسة والاختبار' }).click();
+  assert((await page.getByTestId('occasion-line').first().textContent()).includes('اللهم'), 'occasion');
+  await go('calendar');
+  const dp = page.getByTestId('day-panel');
+  await dp.waitFor();
+  assert((await dp.getByTestId('day-prayers').textContent()).includes('الفجر'), 'prayers');
+  assert((await dp.getByTestId('day-mansion').textContent()).length > 10, 'mansion');
+  await dp.getByTestId('day-goal').selectOption('wealth');
+  assert((await dp.getByTestId('day-goal-next').textContent()).length > 10, 'goal next');
+  await go('basma');
+  const bs = page.getByTestId('basma-summary');
+  await bs.waitFor();
+  assert((await bs.textContent()).includes('القيمة الأبجدية') && (await bs.textContent()).includes('لا تُستنتج'), 'summary');
 });
 await step('لوحة التحكم: «طلباتي اليوم» والعدّ التنازلي', async () => {
   await go('dashboard');
@@ -1311,10 +1380,15 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
     await m.getByRole('button', { name: 'التقارير' }).last().click();
     await m.getByText('تقدّمك بالأرقام').waitFor();
     const nav = m.getByRole('navigation', { name: 'التنقل السفلي' });
-    assert((await nav.getByRole('button').allTextContents()).join('|') === 'الرئيسية|طلباتي|التحليل|الساعات والتقويم|الأشخاص والتجارب|الملف الشخصي', await nav.getByRole('button').allTextContents());
-    await nav.getByRole('button', { name: 'الأشخاص والتجارب' }).click();
-    await m.getByText('سجل التجارب والتحليلات').first().waitFor();
-    await nav.getByRole('button', { name: 'الملف الشخصي' }).click();
+    assert((await nav.getByRole('button').allTextContents()).join('|') === 'الرئيسية|وردي|أذكاري|التقويم|الساعات|بصمتي', await nav.getByRole('button').allTextContents());
+    await nav.getByRole('button', { name: 'الساعات' }).click();
+    await m.getByTestId('hours-table').waitFor();
+    assert(await nav.getByRole('button', { name: 'الساعات' }).getAttribute('aria-current') === 'page', 'active tab marked');
+    await nav.getByRole('button', { name: 'وردي' }).click();
+    await m.getByTestId('home-hour-wird').waitFor();
+    await nav.getByRole('button', { name: 'أذكاري' }).click();
+    await m.getByTestId('adhkar-library').waitFor();
+    await nav.getByRole('button', { name: 'بصمتي' }).click();
     await m.getByTestId('people-list').waitFor();
   });
   if (label === 'iPhone 13') {
@@ -1323,9 +1397,8 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
     await m.waitForTimeout(400);
     await m.screenshot({ path: join(OUT, 'mobile-more-menu.png') });
   }
-  await step(`${label}: «طلباتي» من الشريط السفلي — طلب ونتيجة بلا تمرير أفقي`, async () => {
-    await m.goto(`${BASE}/#/times`);
-    await m.getByRole('navigation', { name: 'التنقل السفلي' }).getByRole('button', { name: 'طلباتي' }).click();
+  await step(`${label}: «طلباتي» — طلب ونتيجة بلا تمرير أفقي`, async () => {
+    await m.goto(`${BASE}/#/wishes`);
     await m.getByLabel('ماذا تريد').fill('ابغى الرزق يزيد');
     await m.getByTestId('wish-run').click();
     await m.getByTestId('wish-answers').waitFor();
