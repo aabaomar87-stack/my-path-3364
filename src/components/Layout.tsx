@@ -3,7 +3,7 @@ import { BarChart3, BookOpen, CalendarDays, Flame, Gem, LayoutDashboard, Menu, M
 import { useStore } from '../store/AppStore';
 import { APP_NAME, SLOGAN } from '../lib/constants';
 
-export type RouteId = 'need' | 'guide' | 'wishes' | 'myname' | 'hours' | 'ghaya' | 'attraction' | 'basma' | 'experiments' | 'times' | 'adhkar' | 'requests' | 'dashboard' | 'gift' | 'life' | 'luck' | 'calendar' | 'challenge' | 'records' | 'reports' | 'settings';
+export type RouteId = 'amal' | 'need' | 'guide' | 'wishes' | 'myname' | 'hours' | 'ghaya' | 'attraction' | 'basma' | 'experiments' | 'times' | 'adhkar' | 'requests' | 'dashboard' | 'gift' | 'life' | 'luck' | 'calendar' | 'challenge' | 'records' | 'reports' | 'settings';
 
 export type NavGroup = 'main' | 'worship' | 'goals' | 'self' | 'study' | 'app';
 export const GROUP_LABEL: Record<NavGroup, string> = { main: 'الأساس', worship: 'عبادتي', goals: 'حاجاتي وأهدافي', self: 'نفسي وحياتي', study: 'دراسة التراث (للمعرفة)', app: 'التطبيق' };
@@ -17,6 +17,7 @@ export const NAV: { id: RouteId; label: string; short: string; icon: typeof Gem;
   { id: 'times', label: 'أوقاتي', short: 'أوقاتي', icon: Sunrise, group: 'worship', desc: 'الأوقات الفاضلة والتنبيهات' },
   { id: 'calendar', label: 'التقويم', short: 'التقويم', icon: CalendarDays, group: 'worship', desc: 'الهجري والميلادي وما في كل يوم' },
   { id: 'wishes', label: 'طلباتي', short: 'طلباتي', icon: ListChecks, group: 'goals', desc: 'طلباتك المحفوظة ومتابعتها (التفصيلي)' },
+  { id: 'amal', label: 'أعمالي', short: 'أعمالي', icon: ListChecks, group: 'goals', desc: 'أعمال الكتب: النقش والوفق والتوقيت والخطوات' },
   { id: 'attraction', label: 'النية والجذب', short: 'النية', icon: Compass, group: 'goals', desc: 'نية اليوم وخطتها وسجلها' },
   { id: 'luck', label: 'الحظ 4 · الأهداف', short: 'الأهداف', icon: Target, group: 'goals', desc: 'أهدافك الأربعة' },
   { id: 'challenge', label: 'برنامج 33 يوماً', short: 'تحدي 33', icon: Flame, group: 'goals', desc: 'برنامج يومي متدرج' },

@@ -8,7 +8,7 @@ import { placeNow } from '../lib/solar';
 import { currentHour, PLANETS } from '../lib/jafr';
 import { weekday } from '../lib/dates';
 import { classify, CATEGORY, type CategoryId } from '../lib/requests';
-import { readSlot, slotAt } from '../lib/hourKB';
+import { readSlot, slotAt, textUse } from '../lib/hourKB';
 import { COMPOSED_NOTE, EVIDENCE, hourCard, PLANET_LIB, PLANET_LIB_NOTE, type Evidence, type HourCard } from '../lib/duaEngine';
 import type { RouteId } from './Layout';
 import { kashfAt, KASHF_NOTE } from '../lib/kashf';
@@ -63,7 +63,7 @@ export function HourCardView({ c, compact }: { c: HourCard; compact?: boolean })
       </div>
       <div><Badge e="heritage" /> الغرض التراثي: <b>{c.purposes}</b> <span className="text-[11px] text-muted">— {c.status}</span></div>
       {!compact && c.sourceTexts.map((t, i) => (
-        <blockquote key={i} className="border-r-2 border-gold/50 pr-2 text-[12px]" data-testid="hour-card-source">«{t.text}» <span className="text-muted">— {t.src}، ص{t.page}</span></blockquote>
+        <blockquote key={i} className="border-r-2 border-gold/50 pr-2 text-[12px]" data-testid="hour-card-source">«{t.text}» <span className="text-muted">— {t.src}، ص{t.page}</span>{textUse(t.text).kind && <span className="block text-[11px] text-amber-400" data-testid="hour-card-use">{textUse(t.text).note}</span>}</blockquote>
       ))}
       <div><Badge e="symbolic" /> الأسماء المناسبة بالمعنى: {c.names.map((n) => <span key={n.name} className="ml-2"><b className="text-gold">يا {n.name}</b> <span className="text-[11px] text-muted">({n.purpose || n.meaning}، {n.bare})</span></span>)}</div>
       <div className="rounded-xl border border-amber-400/30 p-2" data-testid="hour-card-dua">

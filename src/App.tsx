@@ -29,6 +29,7 @@ const Ghaya = lazy(() => import('./pages/Ghaya'));
 const Attraction = lazy(() => import('./pages/Attraction'));
 const Guide = lazy(() => import('./pages/Guide'));
 const Need = lazy(() => import('./pages/Need'));
+const Amal = lazy(() => import('./pages/Amal'));
 const MyName = lazy(() => import('./pages/MyName'));
 const Hours = lazy(() => import('./pages/Hours'));
 
@@ -149,6 +150,7 @@ export default function App() {
       case 'attraction': return <Attraction />;
       case 'guide': return <Guide go={go} />;
       case 'need': return <Need go={go} />;
+      case 'amal': return <Amal />;
       case 'myname': return <MyName go={go} />;
       case 'hours': return <Hours />;
       default: return <Dashboard go={go} />;

@@ -233,6 +233,8 @@ export interface Cycle {
   finalReflection?: string;
 }
 
+export interface SavedShape { id: string; title: string; svg: string; source: string; at: number; amalId?: string }
+export interface AmalLog { id: string; amalId: string; at: number; done: number[]; count: number; note?: string }
 export interface SavedDua { id: string; title: string; text: string; names: string[]; source: string; at: number; wishId?: string }
 
 export interface AppData {
@@ -262,6 +264,10 @@ export interface AppData {
   programs: PracticeProgram[];
   /** الأدعية والأوراد المحفوظة من «طلباتي» */
   savedDuas?: SavedDua[];
+  /** أشكال «أعمالي» المحفوظة (SVG) */
+  savedShapes?: SavedShape[];
+  /** سجل تنفيذ الأعمال */
+  amalLog?: AmalLog[];
 }
 
 /** طلب من «طلباتي»: الغرض والشخص (اختياري) والفترة، والعمل المختار ومتابعته */

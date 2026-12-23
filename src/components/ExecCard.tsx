@@ -11,6 +11,8 @@ import { hoursAhead } from '../lib/requests';
 import { nextSourceHour, readAbs, wdOfRuler } from '../lib/hourKB';
 import { KASHF_EDITION, KASHF_ETIQUETTE, KASHF_NOTE, KASHF_REFUSED, nextKashf } from '../lib/kashf';
 import { PLANETS } from '../lib/jafr';
+import { amalForTopics } from '../lib/amal';
+import AmalCard from './AmalCard';
 import { placeOf } from '../lib/mytimes';
 import { dayLabel, fmtLeft, fmtT } from './AnalysisView';
 import { uid } from '../lib/crypto';
@@ -36,6 +38,7 @@ export default function ExecCard({ w, r, work, tick, onSave, saved, onAlert, onF
   const c = useMemo(() => execCard({ text: w.text, personName: w.personName || undefined, profileName: s.myTimes.profileName || undefined, abjad: { ...DEFAULT_ABJAD, school: s.myTimes.abjad }, category: r.category }),
     [w.text, w.personName, s.myTimes.profileName, s.myTimes.abjad, r.category]); // eslint-disable-line react-hooks/exhaustive-deps
   // الساعة الكوكبية: تتغير القراءة عند بداية كل ساعة فقط
+  const amals = useMemo(() => amalForTopics([...c.cats, ...c.topics]).slice(0, 2), [c]);
   const hourKey = Math.floor(tick / 60000);
   const hrs = useMemo(() => hoursAhead(place, s, tick, 24 * 8), [hourKey, place.lat, place.lon, place.tz]); // eslint-disable-line react-hooks/exhaustive-deps
   const cur = hrs.find((h) => h.start <= tick && tick < h.end) ?? hrs[0];
@@ -101,6 +104,10 @@ export default function ExecCard({ w, r, work, tick, onSave, saved, onAlert, onF
             );
           })}</ul>
           <p className="mt-1 text-[11px] text-muted">{KASHF_NOTE}</p>
+        </Row>}
+        {amals.length > 0 && <Row q="أعمال من الكتب" id="exec-amal">
+          <div className="space-y-2">{amals.map((a) => <AmalCard key={a.id} a={a} compact />)}</div>
+          <a href="#/amal" className="text-[12px] text-gold underline">كل الأعمال وما بقي للدراسة ← «أعمالي»</a>
         </Row>}
         <Row q="عدد التلاوة" id="exec-count">{c.count}</Row>
         <Row q="التوقيت" id="exec-timing">
