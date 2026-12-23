@@ -692,6 +692,16 @@ await step('وردي: ورد الحاجة وأدعية المناسبات؛ ال
   await page.getByTestId('need-select').selectOption('mind');
   assert((await page.getByTestId('need-wird').textContent()).includes('يا عليم'), 'need names');
   assert((await page.getByTestId('need-dua').textContent()).includes('اللهم'), 'need dua');
+  await page.getByRole('tab', { name: 'التطبيق على حاجتي' }).click();
+  await page.getByTestId('apply-select').selectOption('protection');
+  await page.getByTestId('apply-name').filter({ hasText: 'حفيظ' }).first().click();
+  assert((await page.getByTestId('apply-value').textContent()).trim() === '998', 'apply hafiz 998');
+  assert((await page.getByTestId('apply-use').textContent()).includes('الأعراف 180'), 'apply use');
+  await go('dashboard');
+  assert(await page.getByTestId('daily-plan').isVisible(), 'daily plan on home');
+  await page.getByTestId('plan-fajr').click();
+  await page.waitForTimeout(300);
+  assert(page.url().includes('myname'), 'plan goes to myname');
   await page.getByRole('tab', { name: 'الأوفاق' }).click();
   await page.getByTestId('wafq-input').fill('357');
   const wg = page.getByTestId('wafq-grid').last();

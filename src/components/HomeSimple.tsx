@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ChevronDown, ChevronUp, Send } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import HourAdhkar from './HourAdhkar';
+import DailyPlan from './DailyPlan';
 import HourBenefits from './HourBenefits';
 import HourWird from './HourWird';
 import type { RouteId } from './Layout';
@@ -51,6 +52,7 @@ export default function HomeSimple({ go }: { go: (r: RouteId) => void }) {
   const full = !!data.settings.homeFull;
   return (
     <>
+      <DailyPlan go={go} />
       <HourBenefits go={go} />
       <HourWird go={go} />
       <HourAdhkar compact onOpen={() => go('adhkar')} />

@@ -1,4 +1,5 @@
 // «اسمي ووردي الشخصي»: تحليل اسم المستخدم (من الملف الشخصي فقط) ومطابقته للأسماء الحسنى بقواعد «شمس المعارف» المنقولة بصفحاتها.
+import ApplyNeed from '../components/ApplyNeed';
 import { useMemo, useState } from 'react';
 import { BookOpenCheck, Search } from 'lucide-react';
 import { useStore } from '../store/AppStore';
@@ -21,9 +22,9 @@ import WafqCard from '../components/WafqCard';
 import HourWird from '../components/HourWird';
 import { NeedWird, OccasionDuas } from '../components/WirdTabs';
 
-type Tab = 'fajr' | 'hour' | 'need' | 'occasion' | 'analysis' | 'matches' | 'full' | 'taksir' | 'wafq' | 'natures' | 'now' | 'purpose' | 'calendar' | 'sources';
+type Tab = 'fajr' | 'hour' | 'need' | 'apply' | 'occasion' | 'analysis' | 'matches' | 'full' | 'taksir' | 'wafq' | 'natures' | 'now' | 'purpose' | 'calendar' | 'sources';
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'fajr', label: 'ورد الفجر' }, { id: 'hour', label: 'ورد الساعة' }, { id: 'need', label: 'ورد الحاجة' }, { id: 'occasion', label: 'أدعية المناسبات' },
+  { id: 'fajr', label: 'ورد الفجر' }, { id: 'hour', label: 'ورد الساعة' }, { id: 'need', label: 'ورد الحاجة' }, { id: 'apply', label: 'التطبيق على حاجتي' }, { id: 'occasion', label: 'أدعية المناسبات' },
   { id: 'analysis', label: 'تحليل الاسم' }, { id: 'matches', label: 'الأسماء الموافقة' }, { id: 'full', label: 'التوافق الشامل' },
   { id: 'taksir', label: 'البسط والتكسير' }, { id: 'wafq', label: 'الأوفاق' }, { id: 'natures', label: 'طبائع الحروف' },
   { id: 'now', label: 'الأذكار الآن' }, { id: 'purpose', label: 'الأذكار بحسب الغرض' }, { id: 'calendar', label: 'التقويم الكوكبي' },
@@ -66,7 +67,7 @@ export default function MyName({ go }: { go: (r: RouteId) => void }) {
   const { data } = useStore();
   const { targets, opts } = useTargets();
   const [tab, setTab] = useState<Tab>('hour');
-  const nameTab = !['fajr', 'hour', 'need', 'occasion'].includes(tab);
+  const nameTab = !['fajr', 'hour', 'need', 'apply', 'occasion'].includes(tab);
   const [cats, setCats] = useState<CategoryId[]>([]);
   const [busy, setBusy] = useState(false);
   const [reports, setReports] = useState<SearchReport[] | null>(null);
@@ -95,6 +96,7 @@ export default function MyName({ go }: { go: (r: RouteId) => void }) {
       {tab === 'fajr' && <FajrWird />}
       {tab === 'hour' && <HourWird go={go} />}
       {tab === 'need' && <NeedWird />}
+      {tab === 'apply' && <ApplyNeed />}
       {tab === 'occasion' && <OccasionDuas />}
       {!targets.length ? (nameTab && (
         <Card><p className="text-sm" data-testid="wird-empty">أدخل اسمك (واسم أبيك وأمك اختيارياً) في الملف الشخصي؛ يبقى على جهازك فقط.</p>
