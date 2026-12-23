@@ -33,6 +33,7 @@ export interface Settings {
   /** الرئيسية: عرض كل الأقسام (الافتراضي المبسط) */
   homeFull?: boolean;
   homeHourOpen?: boolean; // «ساعتي الآن» مفتوحة في الرئيسية
+  wishFullOpen?: boolean; // «عرض التحليل الكامل» في «طلباتي» مفتوح
   /** أذكاري: المفضلة (معرّفات المداخل) وحجم الخط (1–4) */
   adhkarFav?: string[];
   adhkarFont?: number;
@@ -232,6 +233,8 @@ export interface Cycle {
   finalReflection?: string;
 }
 
+export interface SavedDua { id: string; title: string; text: string; names: string[]; source: string; at: number; wishId?: string }
+
 export interface AppData {
   settings: Settings;
   growth: GrowthItem[];
@@ -257,6 +260,8 @@ export interface AppData {
   ghayaNotes: GhayaNote[];
   intentions: IntentionEntry[];
   programs: PracticeProgram[];
+  /** الأدعية والأوراد المحفوظة من «طلباتي» */
+  savedDuas?: SavedDua[];
 }
 
 /** طلب من «طلباتي»: الغرض والشخص (اختياري) والفترة، والعمل المختار ومتابعته */

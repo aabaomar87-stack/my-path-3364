@@ -2,7 +2,7 @@
 // النتيجة تبدأ بالأجوبة المباشرة (ما العمل، ماذا أفعل، كيف، متى، كم، لماذا، المصدر، البديل)، ثم بطاقة التنفيذ،
 // ثم البدائل والمقارنة، والحسابات التفصيلية مطوية. لا يُخترع عمل ولا نص ولا عدد، ولا يُعرض عمل يمس إرادة أحد.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Archive, Bell, BellOff, BookMarked, CalendarClock, Check, ClipboardList, Dices, History, ListChecks, Plus, RotateCcw, Search, ShieldAlert, Trash2, Wand2 } from 'lucide-react';
+import { Archive, Bell, BellOff, BookMarked, CalendarClock, Check, ClipboardList, Dices, Heart, History, ListChecks, Plus, RotateCcw, Search, ShieldAlert, Trash2, Wand2 } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { useToast } from '../store/Toast';
 import { Card, Field, PageHeader, Tabs, confirmAction } from '../components/ui';
@@ -19,6 +19,7 @@ import AttractionPlan from '../components/AttractionPlan';
 import UsageCard from '../components/UsageCard';
 import { WISH_TEXT_KEY } from '../components/HomeSimple';
 import { WishSourceHours } from '../components/HourBenefits';
+import ExecCard from '../components/ExecCard';
 import { CATEGORY, classify } from '../lib/requests';
 import { AIMS } from '../lib/interpret';
 import { abjadValue, digitReduce, DEFAULT_ABJAD } from '../lib/abjad';
@@ -30,7 +31,7 @@ import { uid } from '../lib/crypto';
 import type { AppData, Wish, WishPeriod } from '../lib/types';
 import type { RouteId } from '../components/Layout';
 
-type Tab = 'new' | 'active' | 'works' | 'timings' | 'done' | 'log';
+type Tab = 'new' | 'active' | 'done' | 'log' | 'duas';
 const BEFORE = [5, 10, 15, 30] as const;
 export const blankWish = (): Wish => ({ id: '', text: '', period: 'today', status: 'active', alert: false, alertBefore: 10, notes: '', createdAt: 0 });
 
@@ -155,8 +156,8 @@ function IntentBox({ w, cat }: { w: Wish; cat: WorksResult['category'] }) {
 }
 
 /** النتيجة الكاملة لطلب (محفوظ أو مسودة) */
-export function WishResult({ w, onPatch, onSave, saved }: { w: Wish; onPatch: (p: Partial<Wish>) => void; onSave?: () => void; saved?: boolean }) {
-  const { data } = useStore();
+export function WishResult({ w, onPatch, onSave, saved, onAlert }: { w: Wish; onPatch: (p: Partial<Wish>) => void; onSave?: () => void; saved?: boolean; onAlert?: () => void }) {
+  const { data, setSettings } = useStore();
   const s = data.settings;
   const place = placeOf(s);
   const tick = useNow(1000);
@@ -179,12 +180,15 @@ export function WishResult({ w, onPatch, onSave, saved }: { w: Wish; onPatch: (p
   return (
     <section className="card scroll-mt-20 space-y-3 border-gold/50" data-testid="wish-result" aria-label="نتيجة الطلب">
       <h2 className="font-display text-lg text-gold"><Wand2 className="ml-1 inline h-5 w-5" />{r.purpose}</h2>
-      <IntentBox w={w} cat={r.category} />
-      <div className="text-[11px] text-muted">الفترة: {PERIOD_LABEL[w.period]} ({dayLabel(range.start, place.tz, tick)} <span dir="ltr">{fmtT(range.start, place.tz)}</span> ← {dayLabel(range.end - 60000, place.tz, tick)} <span dir="ltr">{fmtT(range.end - 60000, place.tz)}</span>)</div>
+      <ExecCard w={w} r={r} work={work} tick={tick} onSave={onSave} saved={saved} onAlert={onAlert} fullOpen={!!s.wishFullOpen} onFull={() => setSettings({ wishFullOpen: !s.wishFullOpen })} />
       {r.coerciveRequest && (
         <div className="rounded-xl border border-danger/30 bg-danger/5 p-2 text-[12px]" data-testid="wish-coercive"><ShieldAlert className="ml-1 inline h-4 w-4 text-danger" />
           لا يقدّم التطبيق طريقة لإجبار شخص أو إخضاع إرادته أو تجاوز موافقته. المعروض: أعمال وأدعية لك أنت، ودعوة إلى تواصل طوعي يحترم قراره.</div>
       )}
+      {s.wishFullOpen && (<div className="space-y-3" data-testid="wish-full">
+      <h3 className="pt-1 font-bold text-gold">التحليل الكامل</h3>
+      <IntentBox w={w} cat={r.category} />
+      <div className="text-[11px] text-muted">الفترة: {PERIOD_LABEL[w.period]} ({dayLabel(range.start, place.tz, tick)} <span dir="ltr">{fmtT(range.start, place.tz)}</span> ← {dayLabel(range.end - 60000, place.tz, tick)} <span dir="ltr">{fmtT(range.end - 60000, place.tz)}</span>)</div>
       {work ? (<>
         <Answers r={r} w={work} tz={place.tz} tick={tick} />
         <WorkSheet w={work} purpose={r.purpose} jafr={jafr} tz={place.tz} tick={tick} chosen />
@@ -192,7 +196,6 @@ export function WishResult({ w, onPatch, onSave, saved }: { w: Wish; onPatch: (p
       <WishSourceHours cats={Array.from(new Set([...(r.category ? [r.category] : []), ...classify(w.text).categories]))} />
       <UsageCard cat={r.category ?? undefined} purposeWord={purposeWord} otherName={w.personName || undefined} otherMother={w.mother || undefined} wishId={w.id || undefined} title={w.text} />
       <p className="text-[12px] text-muted" data-testid="wish-note"><BookMarked className="ml-1 inline h-3.5 w-3.5" />{r.note}</p>
-      {onSave && <button className="btn-gold min-h-[48px] w-full" onClick={onSave} data-testid="wish-save">{saved ? 'حفظ التعديلات' : 'احفظ الطلب وتابعه'}</button>}
 
       <h3 className="pt-1 font-bold">طرق أخرى</h3>
       {list("الطرق البديلة", r.groups.alternatives, "wish-alts")}
@@ -256,6 +259,7 @@ export function WishResult({ w, onPatch, onSave, saved }: { w: Wish; onPatch: (p
           <li>لا شيء هنا يضمن نتيجة أو يؤثر في إرادة شخص آخر.</li>
         </ul>
       </div>
+      </div>)}
     </section>
   );
 }
@@ -320,10 +324,10 @@ function NewWish({ onSaved, initial }: { onSaved: (id: string) => void; initial?
           {f.personName && !match && <label className="flex min-h-[44px] items-center gap-2 text-[12px] sm:col-span-2"><input type="checkbox" checked={savePerson} onChange={(e) => setSavePerson(e.target.checked)} />احفظ الشخص في «الأشخاص» عند حفظ الطلب</label>}
           {match && <div className="text-[12px] text-emerald sm:col-span-2" data-testid="wish-person-recalled">استُدعيت بيانات «{match.name}» المحفوظة.</div>}
           <div className="text-[11px] text-muted sm:col-span-2" data-testid="wish-self">بياناتك من ملفك: {s.myTimes.profileName ? `الاسم ✓${s.myTimes.profileMother ? '، اسم الأم ✓' : '، اسم الأم غير محفوظ (تُستبعد الطرق التي تشترطه)'}${s.birthDate ? '، الميلاد ✓' : ''}` : 'لم تحفظ اسمك في «الملف الشخصي» — تُعرض الطرق التي لا تحتاجه'}. اسم الأم وكل البيانات الإضافية اختيارية.</div>
-          <button className="btn-gold min-h-[48px] sm:col-span-2" onClick={run} data-testid="wish-run"><Search className="ml-1 inline h-4 w-4" />ابحث واحسب واعرض العمل</button>
+          <button className="btn-gold min-h-[48px] sm:col-span-2" onClick={run} data-testid="wish-run"><Search className="ml-1 inline h-4 w-4" />نفّذ التحليل</button>
         </div>
       </Card>
-      {shown && <WishResult w={shown} onPatch={(p) => setShown((x) => (x ? { ...x, ...p } : x))} onSave={save} />}
+      {shown && <WishResult w={shown} onPatch={(p) => setShown((x) => (x ? { ...x, ...p } : x))} onSave={save} onAlert={() => { if (!shown.alert) void requestNotificationPermission().catch(() => 'unsupported'); setShown((x) => (x ? { ...x, alert: !x.alert } : x)); }} />}
       <SourcesMap />
     </div>
   );
@@ -404,7 +408,7 @@ function WishCard({ w, open, onToggle, go }: { w: Wish; open: boolean; onToggle:
               </div>
             </div>
           )}
-          <WishResult w={w} onPatch={patch} />
+          <WishResult w={w} onPatch={patch} onAlert={toggleAlert} />
         </div>
       )}
     </li>
@@ -454,6 +458,25 @@ function SuggestedWorks({ wishes }: { wishes: Wish[] }) {
   );
 }
 
+function SavedDuas() {
+  const { data, update } = useStore();
+  const list = data.savedDuas ?? [];
+  if (!list.length) return <p className="text-[13px] text-muted" data-testid="saved-duas-empty">لم تحفظ دعاءً بعد. اضغط «احفظ الدعاء» في بطاقة أي طلب.</p>;
+  return (
+    <ul className="space-y-2" data-testid="saved-duas">{list.map((d) => (
+      <li key={d.id} className="rounded-2xl border border-line/20 p-3" data-testid="saved-dua">
+        <div className="flex items-start justify-between gap-2">
+          <div className="text-[12px] font-bold text-gold">{d.title}</div>
+          <button className="icon-btn text-danger" onClick={() => { if (confirmAction('حذف هذا الدعاء؟')) update('savedDuas', (l) => (l ?? []).filter((x) => x.id !== d.id)); }} aria-label="حذف الدعاء" data-testid="saved-dua-delete"><Trash2 className="h-5 w-5" /></button>
+        </div>
+        <p className="mt-1 font-display text-[15px] leading-loose">{d.text}</p>
+        {d.names.length > 0 && <div className="mt-1 text-[12px]">الورد: {d.names.join(' · ')}</div>}
+        <div className="mt-1 text-[11px] text-muted">دعاء مصاغ من التطبيق · المصادر: {d.source || '—'} · {new Date(d.at).toLocaleDateString('ar')}</div>
+      </li>
+    ))}</ul>
+  );
+}
+
 export default function Wishes({ go }: { go: (r: RouteId) => void }) {
   const { data } = useStore();
   const [tab, setTab] = useState<Tab>('new');
@@ -471,19 +494,21 @@ export default function Wishes({ go }: { go: (r: RouteId) => void }) {
   const list = (ws: Wish[], empty: string) => ws.length ? <ul className="space-y-2">{ws.map((w) => <div key={w.id} data-wish={w.id}><WishCard w={w} open={open === w.id} onToggle={() => setOpen(open === w.id ? null : w.id)} go={go} /></div>)}</ul> : <p className="text-[13px] text-muted">{empty}</p>;
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="طلباتي" title="طلباتي وأعمالها" subtitle="اكتب أي غرض؛ يبحث المحرك في مكتبتك وفي الممارسات الموثقة، ويحسب ويعرض العمل وطريقته وتوقيته ومصدره." />
+      <PageHeader eyebrow="طلباتي" title="طلباتي" subtitle="اكتب طلبك بكلامك؛ يحسب التطبيق ويبحث في الخلفية ويعطيك ماذا تفعل الآن، والورد، والدعاء، والتوقيت. التفاصيل خلف «عرض التحليل الكامل»." />
       <Tabs<Tab> value={tab} onChange={setTab} tabs={[
         { id: 'new', label: 'طلب جديد', icon: <Plus className="h-4 w-4" /> },
         { id: 'active', label: `النشطة (${active.length})`, icon: <ListChecks className="h-4 w-4" /> },
-        { id: 'works', label: 'الأعمال المقترحة', icon: <Wand2 className="h-4 w-4" /> },
-        { id: 'timings', label: 'التوقيتات القادمة', icon: <CalendarClock className="h-4 w-4" /> },
         { id: 'done', label: `المكتملة (${done.length})`, icon: <Check className="h-4 w-4" /> },
-        { id: 'log', label: 'السجل والنتائج', icon: <History className="h-4 w-4" /> }
+        { id: 'log', label: 'السجل', icon: <History className="h-4 w-4" /> },
+        { id: 'duas', label: `الأدعية المحفوظة (${(data.savedDuas ?? []).length})`, icon: <Heart className="h-4 w-4" /> }
       ]} />
       {tab === 'new' && <NewWish onSaved={(id) => { setTab('active'); setOpen(id); }} />}
-      {tab === 'active' && <Card title="طلباتي النشطة" icon={<ListChecks className="h-5 w-5" />}>{list(active, 'لا طلبات نشطة. ابدأ من «طلب جديد».')}</Card>}
-      {tab === 'works' && <Card title="الأعمال المقترحة لطلباتك" icon={<Wand2 className="h-5 w-5" />}><SuggestedWorks wishes={active} /></Card>}
-      {tab === 'timings' && <Card title="التوقيتات القادمة" icon={<CalendarClock className="h-5 w-5" />}><UpcomingTimings wishes={active} /></Card>}
+      {tab === 'active' && (<>
+        <Card title="طلباتي النشطة" icon={<ListChecks className="h-5 w-5" />}>{list(active, 'لا طلبات نشطة. ابدأ من «طلب جديد».')}</Card>
+        {active.length > 0 && <Card title="أقرب التوقيتات" icon={<CalendarClock className="h-5 w-5" />}><UpcomingTimings wishes={active} /></Card>}
+        {active.length > 0 && <details className="card" data-testid="wish-works-more"><summary className="flex min-h-[44px] cursor-pointer items-center font-bold text-gold"><Wand2 className="ml-1 h-4 w-4" />الأعمال المقترحة لطلباتك</summary><div className="mt-2"><SuggestedWorks wishes={active} /></div></details>}
+      </>)}
+      {tab === 'duas' && <Card title="الأدعية والأوراد المحفوظة" icon={<Heart className="h-5 w-5" />}><SavedDuas /></Card>}
       {tab === 'done' && <Card title="الطلبات المكتملة والمؤرشفة" icon={<Check className="h-5 w-5" />}>{list(done, 'لا طلبات مكتملة بعد.')}</Card>}
       {tab === 'log' && (
         <Card title="سجل التجارب والنتائج" icon={<History className="h-5 w-5" />}>

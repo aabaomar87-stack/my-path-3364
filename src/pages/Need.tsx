@@ -6,6 +6,7 @@ import ApplyNeed from '../components/ApplyNeed';
 import { CATEGORIES, CATEGORY, type CategoryId } from '../lib/requests';
 import { NAME_PURPOSE } from '../lib/hourKB';
 import { CAT_PETITION } from '../lib/duaEngine';
+import { namesForTopic } from '../lib/nameKB';
 import { attractionPlan } from '../lib/attraction';
 import { dayMoments, placeOf } from '../lib/mytimes';
 import { placeNow } from '../lib/solar';
@@ -41,6 +42,7 @@ export default function Need({ go }: { go: (r: RouteId) => void }) {
           <p><Badge e="composed" /> اللهم {c.names.slice(0, 2).map((n) => `يا ${n}`).join('، ')}، {CAT_PETITION[cat]}</p>
           <p className="text-[12px] text-muted">{c.names.slice(0, 3).map((n) => `${n}: ${NAME_PURPOSE[n] ?? ''}`).join(' · ')}</p>
           {c.duas.slice(0, 2).map((d, i) => <p key={i}><Badge e="mathur" /> {d.text} <span className="text-[11px] text-gold">({d.source})</span></p>)}
+          {namesForTopic(cat).slice(0, 2).map((e) => <p key={e.name} className="text-[12px]" data-testid="need-shams"><Badge e="heritage" /> <b>يا {e.name}</b>: «{e.use}» <span className="text-gold">(شمس المعارف ص{e.page})</span>{e.method?.count ? <> — ومنصوص: {e.method.count} {e.method.time}</> : ' — بلا عدد في النص'}</p>)}
         </section>
         <section className="card space-y-1 text-[13px]" data-testid="need-when">
           <h2 className="card-title">٢. متى</h2>

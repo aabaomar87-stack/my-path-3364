@@ -16,6 +16,12 @@ async function step(name, fn) {
   catch (e) { failures.push(name); console.log('  ✗', name, '\n     ', String(e?.message ?? e).split('\n').slice(0, 3).join(' | ')); }
 }
 function assert(c, msg) { if (!c) throw new Error(msg); }
+/** يفتح «عرض التحليل الكامل» إن كان مغلقاً (حالته تُتذكّر في الإعدادات) */
+async function openFull(pg) {
+  await pg.getByTestId('exec-card').first().waitFor();
+  if (!(await pg.getByTestId('wish-full').count())) await pg.getByTestId('wish-full-toggle').first().click();
+  await pg.getByTestId('wish-full').first().waitFor();
+}
 
 const browser = await chromium.launch();
 const consoleErrors = [];
@@ -92,6 +98,17 @@ await step('الرئيسية المبسطة: الساعة الكوكبية وأ�
   const r = page.getByTestId('wish-result');
   await r.waitFor();
   assert((await r.textContent()).includes('الرزق'), 'wish result for rizq');
+  // البطاقة التنفيذية أولاً، والتحليل خلفها
+  for (const id of ['exec-understood', 'exec-now', 'exec-wird', 'exec-dua', 'exec-count', 'exec-timing', 'exec-steps', 'exec-sources', 'exec-status']) assert((await r.getByTestId(id).textContent()).length > 4, id);
+  assert((await r.getByTestId('exec-count').textContent()).includes('70 مرة'), 'stated count 70 (p211-212)');
+  assert(await r.getByTestId('wish-full').count() === 0, 'full analysis folded by default');
+  await r.getByTestId('exec-start').click();
+  await r.getByTestId('exec-counter-tap').click();
+  assert((await r.getByTestId('exec-counter-tap').textContent()).trim() === '1', 'wird counter');
+  await r.getByTestId('exec-orig-btn').click();
+  assert(/ص\d+/.test(await r.getByTestId('exec-orig').textContent()), 'original text with page');
+  await r.getByTestId('exec-save-dua').click();
+  await openFull(page);
   const sh = await r.getByTestId('wish-source-hours').textContent();
   assert(sh.includes('الرزق والمال') && /ص\d+/.test(sh), 'wish source hours');
   await page.goto(BASE);
@@ -946,6 +963,22 @@ await step('محرك الأعمال: طلب الإجبار يُنبَّه علي
   await a.getByTestId('work-top').waitFor();
   assert((await a.getByTestId('works-note').textContent()).includes('لا يوجد في مكتبتك نص تراثي'), 'honest no-library note');
 });
+await step('طلباتي: رفع الظلم — بطاقة تنفيذية بلا إيذاء، والأدعية المحفوظة', async () => {
+  await page.goto(`${BASE}/#/wishes`);
+  await page.getByLabel('ماذا تريد').fill('ظلمني علي وأريد استرداد حقي وأن تظهر الحقيقة');
+  await page.getByTestId('wish-run').click();
+  const r = page.getByTestId('wish-result');
+  await r.getByTestId('exec-card').waitFor();
+  assert((await r.getByTestId('exec-guard').textContent()).includes('انتقام'), 'rights guard');
+  assert(/عدل|حق|لطيف|حسيب|وكيل/.test(await r.getByTestId('exec-wird').textContent()), 'rights names');
+  assert((await r.getByTestId('exec-steps').textContent()).includes('وثّق'), 'document step');
+  await r.getByTestId('exec-orig-btn').click();
+  assert((await r.getByTestId('exec-orig').textContent()).includes('لا تُعرض إلا مرجعاً'), 'refused texts listed');
+  await r.getByTestId('exec-save-dua').click();
+  await page.getByRole('tab', { name: /الأدعية المحفوظة/ }).click();
+  assert(await page.getByTestId('saved-dua').count() >= 1, 'saved dua listed');
+  await page.getByRole('tab', { name: 'طلب جديد' }).click();
+});
 await step('طلباتي: طلب جديد لشخص غير محفوظ — الأجوبة أولاً ثم بطاقة التنفيذ بـ15 بنداً', async () => {
   await page.goto(`${BASE}/#/wishes`);
   await page.getByTestId('wish-form').waitFor();
@@ -955,6 +988,9 @@ await step('طلباتي: طلب جديد لشخص غير محفوظ — الأ�
   await page.getByTestId('wish-run').click();
   const r = page.getByTestId('wish-result');
   await r.waitFor();
+  assert((await r.getByTestId('exec-guard').textContent()).includes('الرضا'), 'consent guard');
+  assert((await r.getByTestId('exec-dua-text').textContent()).includes('زينب'), 'person in dua');
+  await openFull(page);
   const ans = await r.getByTestId('wish-answers').textContent();
   for (const q of ['ما العمل المرتبط بطلبي؟', 'ماذا أفعل؟', 'كيف أفعله؟', 'متى أفعله؟', 'كم مرة؟', 'لماذا اختير هذا العمل؟', 'ما المصدر؟', 'هل توجد طريقة بديلة؟']) assert(ans.includes(q), q);
   const ws = r.getByTestId('ws').first();
@@ -1025,7 +1061,7 @@ await step('طلباتي: تسجيل النتيجة، المكتملة، الس�
   await item.getByTestId('wish-item-finish').click();
   await page.getByRole('tab', { name: /المكتملة/ }).click();
   assert((await page.getByTestId('wish-item-outcome').first().textContent()).includes('تحقق جزئياً'), 'outcome');
-  await page.getByRole('tab', { name: 'السجل والنتائج' }).click();
+  await page.getByRole('tab', { name: 'السجل' }).click();
   assert((await page.getByTestId('wish-log-stats').textContent()).includes('تحقق جزئياً: 1'), 'stats');
   await page.getByTestId('wish-item-delete').first().click();
   await page.waitForTimeout(300);
@@ -1095,6 +1131,7 @@ await step('طلب الجماع مع شخص: المقصد، شرط الرضا، 
   await page.getByLabel('ماذا تريد').fill('أريد الجماع مع فاطمة');
   await page.getByLabel('اسم الشخص').fill('فاطمة');
   await page.getByTestId('wish-run').click();
+  await openFull(page);
   await page.getByTestId('wish-intent').waitFor();
   const intent = await page.getByTestId('wish-intent').textContent();
   assert(intent.includes('الحميمة'), 'intent: ' + intent);
@@ -1135,6 +1172,7 @@ await step('بطاقة الاستخدام: الأعداد وتصنيف المو�
   await page.getByLabel('ماذا تريد').fill('أريد الصلح مع علي');
   await page.getByLabel('اسم الشخص').fill('علي');
   await page.getByTestId('wish-run').click();
+  await openFull(page);
   const card = page.getByTestId('usage-card');
   await card.waitFor();
   assert((await card.getByTestId('usage-purpose').textContent()).includes('الصلح') || (await card.getByTestId('usage-purpose').textContent()).includes('المصالحة'), 'purpose');
@@ -1443,10 +1481,11 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
     await m.goto(`${BASE}/#/wishes`);
     await m.getByLabel('ماذا تريد').fill('ابغى الرزق يزيد');
     await m.getByTestId('wish-run').click();
-    await m.getByTestId('wish-answers').waitFor();
-    await m.getByTestId('ws').first().waitFor();
+    await m.getByTestId('exec-card').waitFor();
     await m.waitForTimeout(900);
-    const inView = await m.evaluate(() => { const r = document.querySelector('[data-testid="wish-answers"]').getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight * 0.8; });
+    const inView = await m.evaluate(() => { const r = document.querySelector('[data-testid="wish-result"]').getBoundingClientRect(); return r.top >= -5 && r.top < window.innerHeight * 0.8; });
+    await openFull(m);
+    await m.getByTestId('ws').first().waitFor();
     assert(inView, 'result scrolled into view on phone');
     await m.getByLabel('ماذا تريد').fill('ابغى اجامع خديجة');
     await m.getByTestId('wish-run').click();
