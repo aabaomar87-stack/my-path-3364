@@ -8,7 +8,7 @@ import { useToast } from '../store/Toast';
 import { execCard, EXEC_STATUS, type ExecStatus } from '../lib/execCard';
 import { NAME_KB_EDITION, NAME_KB_NOTE, NAME_KB_REFUSED } from '../lib/nameKB';
 import { hoursAhead } from '../lib/requests';
-import { nextMutualHour, readAbs, wdOfRuler } from '../lib/hourKB';
+import { nextMutualHour, readAbs, SRC_LABEL, wdOfRuler } from '../lib/hourKB';
 import { NAME_KB } from '../lib/nameKB';
 import { KASHF_EDITION, KASHF_ETIQUETTE, KASHF_NOTE, KASHF_REFUSED, nextKashf } from '../lib/kashf';
 import { PLANETS } from '../lib/jafr';
@@ -131,7 +131,7 @@ export default function ExecCard({ w, r, work, tick, onSave, saved, onAlert, onF
             {cur && <li>الساعة الآن: ساعة {PLANETS[cur.planet].name} <b dir="ltr">{fmtT(cur.start, place.tz)}–{fmtT(cur.end, place.tz)}</b> · تنتهي بعد <b className="text-gold" dir="ltr">{left(cur.end)}</b>{curFits ? ' · نصها يذكر غرضك' : ''}</li>}
             {t && <li>أقرب وقت للدعاء: {t.label} <b dir="ltr">{fmtT(t.start, place.tz)}–{fmtT(t.end, place.tz)}</b> {dayLabel(t.start, place.tz, tick)}{tRunning ? ' · جارٍ الآن' : <> · بعد <b dir="ltr">{left(t.start)}</b></>}</li>}
             {src ? <li data-testid="exec-source-hour">أقرب ساعة يذكر نصها غرضك: ساعة {PLANETS[src.planet].name} <b dir="ltr">{fmtT(src.start, place.tz)}–{fmtT(src.end, place.tz)}</b> {dayLabel(src.start, place.tz, tick)} · بعد <b dir="ltr">{left(src.start)}</b>
-              <div className="text-[11px] text-muted">«{src.text.text}» — {src.text.src}، ص{src.text.page}</div></li>
+              <div className="text-[11px] text-muted">«{src.text.text}» — {SRC_LABEL[src.text.src]}، ص{src.text.page}</div></li>
               : <li className="text-muted">لا نص في جدول الساعات يربط ساعةً بغرضك خلال أسبوع.</li>}
             {attrib.map(({ e, h }) => <li key={e.name} className="text-[12px]" data-testid="exec-attrib">«{e.name}» {e.planetText}: نسبة لا توقيت منصوص{h ? <> · ساعة {PLANETS[h.planet].name} القادمة <b dir="ltr">{fmtT(h.start, place.tz)}</b> {dayLabel(h.start, place.tz, tick)}</> : ''}</li>)}
             {c.methods.filter((m) => m.time).map((m) => <li key={m.name}>توقيت منصوص: {m.time} (طريقة «{m.name}» ص{m.page})</li>)}

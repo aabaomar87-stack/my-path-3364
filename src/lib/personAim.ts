@@ -99,7 +99,7 @@ export function personAim(text: string, personName?: string | null): PersonAim |
   switch (kind!) {
     case 'contact': return {
       kind, other: initiative, person: n, cats: ['love'], topics: ['love'],
-      title: initiative ? `أن ‹ي›بادر ${who} بالتواصل معك عن رغبة من‹ه›` : `التواصل مع ${who}`,
+      title: initiative ? `أن ‹ي›بادر ${who} بالتواصل معك${/رغبه|نفس/.test(t) ? ' عن رغبة من‹ه›' : ''}` : `التواصل مع ${who}`,
       yours: 'أن تفتح الباب مرة واحدة برسالة واضحة محترمة، وأن تكون متاحاً، ثم تترك ل‹ه› القرار.',
       notYours: notYours, silence,
       steps: [

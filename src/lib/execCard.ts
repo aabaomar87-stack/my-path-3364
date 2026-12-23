@@ -186,7 +186,7 @@ function calcRows(inp: ExecInput, wird: WirdItem[]): ExecCard['calc'] {
   const mine = inp.profileName ? abjadValue(inp.profileName, inp.abjad) : 0;
   const other = inp.personName ? abjadValue(inp.personName, inp.abjad) : 0;
   if (mine) rows.push({ label: 'قيمة اسمك', value: String(mine) });
-  if (other) rows.push({ label: `قيمة «${inp.personName}»`, value: String(other), note: 'حساب للاسم فقط؛ لا يدل على رغبته ولا على ما في قلبه.' });
+  if (other) rows.push({ label: `قيمة «${inp.personName}»`, value: String(other), note: 'حساب للاسم فقط؛ لا يدل على رغبة صاحب الاسم ولا على ما في قلبه.' });
   if (mine && other) rows.push({ label: 'مجموع الاسمين والفرق', value: `${mine + other} · ${Math.abs(mine - other)}`, note: 'حساب فقط: لا نص يجعل المجموع أو الفرق دليلاً على رغبة أحد أو موافقته (القاعدة 11).' });
   const w = wird[0];
   if (w) {
