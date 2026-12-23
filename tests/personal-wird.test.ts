@@ -76,12 +76,13 @@ describe('البحث الشامل', () => {
     for (let i = 0; i < vs.length; i++) for (let j = i + 1; j < vs.length; j++) for (let l = j + 1; l < vs.length; l++) for (let m = l + 1; m < vs.length; m++) if (vs[i] + vs[j] + vs[l] + vs[m] === g) q++;
     expect(small.counts.bare.quads).toBe(q);
   });
-  it('مصفوفة الشروط: الكسر والوفق والصورة غير قابلة للتحقق، ولا «متحقق» للشمول', () => {
+  it('مصفوفة الشروط: الكسر والوفق تابعان (لا دليل مستقل)، والصورة غير قابلة للتحقق', () => {
     const c = r.candidates[0];
     const st = Object.fromEntries(c.criteria.map((x) => [x.id, x.status]));
     expect(st.num).toBe('met');
-    expect(st.taksir).toBe('unverifiable');
-    expect(st.wafq).toBe('unverifiable');
+    expect(['derived', 'unmet']).toContain(st.taksir);
+    expect(st.taksir === 'derived').toBe(c.lettersMatch);
+    expect(st.wafq).toBe('derived');
     expect(st.sura).toBe('unverifiable');
     expect(st.tabai).toBe('not-required');
   });

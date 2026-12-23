@@ -700,6 +700,15 @@ await step('وردي: ورد الحاجة وأدعية المناسبات؛ ال
   assert(await page.getByTestId('wafq-none').count() >= 1, 'no wafq for 358');
   await page.getByTestId('wafq-input').fill('476');
   assert((await page.getByTestId('wafq-murabba-sums').last().textContent()).match(/476/g).length === 10, 'murabba 476');
+  await page.getByTestId('wafq-input').fill('425');
+  await page.getByTestId('wafq-fard').last().locator('summary').click();
+  assert(await page.getByTestId('wafq-fard-5').count() >= 1 && (await page.getByTestId('wafq-fard-5').last().textContent()).includes('425'), 'fard 5x5 for 425');
+  await go('guide');
+  for (const id of ['hours', 'abjad', 'match', 'conditions', 'taksir', 'wafq', 'raml', 'adhkar']) {
+    await page.getByTestId(`guide-${id}`).locator('summary').click();
+    assert((await page.getByTestId(`guide-${id}-example`).textContent()).length > 10, `guide ${id}`);
+  }
+  await go('myname');
   await page.getByRole('tab', { name: 'أدعية المناسبات' }).click();
   await page.getByRole('button', { name: 'دعاء قبل الدراسة والاختبار' }).click();
   assert((await page.getByTestId('occasion-line').first().textContent()).includes('اللهم'), 'occasion');

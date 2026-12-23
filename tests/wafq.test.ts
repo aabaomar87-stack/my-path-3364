@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUDUH, HERMES, lineSums, lineSumsN, wafqMuthallath, wafqMurabba, TARH } from '../src/lib/wafq';
+import { BORDERED, BUDUH, HERMES, lineSums, lineSumsN, tarhOf, wafqFard, wafqMuthallath, wafqMurabba, TARH } from '../src/lib/wafq';
 
 describe('الوفق المثلث (بغية المشتاق)', () => {
   it('الوفق الطبيعي ص57: المجاميع 15', () => {
@@ -53,5 +53,37 @@ describe('المربع والجبر (الأصول والضوابط المحكم�
       if (r.ok) { expect(new Set(r.sums)).toEqual(new Set([n])); expect(new Set(r.grid.flat()).size).toBe(16); }
     }
     expect(wafqMurabba(33).ok).toBe(false);
+  });
+});
+
+
+describe('المطوَّقات الفردية (بغية المشتاق ص57–58) والقاعدة العامة (ص32)', () => {
+  it('الطرح = (المساحة − 1) × نصف الضلع ويطابق جدول ص61', () => {
+    for (const s of [3, 4, 5, 6, 7, 8, 9, 10]) expect(tarhOf(s)).toBe(TARH[s]);
+  });
+  it('المخمس والمسبع والمتسع (بعد تصحيح المطبوع) أوفاق كاملة من 1 إلى المساحة', () => {
+    for (const s of [5, 7, 9] as const) {
+      const g = BORDERED[s];
+      expect(new Set(lineSumsN(g))).toEqual(new Set([(s * (s * s + 1)) / 2]));
+      expect(g.flat().sort((a, b) => a - b)).toEqual(Array.from({ length: s * s }, (_, i) => i + 1));
+    }
+  });
+  it('التنزيل: مضاعف الضلع بعد الطرح وفق كامل، وغيره لا يُجبر', () => {
+    for (const s of [5, 7, 9] as const) for (let n = tarhOf(s) + s; n < 3000; n++) {
+      const r = wafqFard(n, s);
+      expect(r.ok).toBe((n - tarhOf(s)) % s === 0);
+      if (r.ok) expect(new Set(r.sums)).toEqual(new Set([n]));
+    }
+  });
+  it('لا دور متتالٍ في المطوَّقات يقبل الجبر (بيت في كل صف وعمود وقطر)', () => {
+    for (const s of [5, 7, 9] as const) {
+      const g = BORDERED[s];
+      for (let k = 1; k <= s * s - s + 1; k++) {
+        const c: [number, number][] = [];
+        g.forEach((row, i) => row.forEach((v, j) => { if (v >= k && v < k + s) c.push([i, j]); }));
+        const ok = new Set(c.map((x) => x[0])).size === s && new Set(c.map((x) => x[1])).size === s && c.filter(([i, j]) => i === j).length === 1 && c.filter(([i, j]) => i + j === s - 1).length === 1;
+        expect(ok).toBe(false);
+      }
+    }
   });
 });

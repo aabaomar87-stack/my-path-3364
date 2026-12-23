@@ -3,7 +3,7 @@ import { BarChart3, BookOpen, CalendarDays, Flame, Gem, LayoutDashboard, Menu, M
 import { useStore } from '../store/AppStore';
 import { APP_NAME, SLOGAN } from '../lib/constants';
 
-export type RouteId = 'wishes' | 'myname' | 'hours' | 'ghaya' | 'attraction' | 'basma' | 'experiments' | 'times' | 'adhkar' | 'requests' | 'dashboard' | 'gift' | 'life' | 'luck' | 'calendar' | 'challenge' | 'records' | 'reports' | 'settings';
+export type RouteId = 'guide' | 'wishes' | 'myname' | 'hours' | 'ghaya' | 'attraction' | 'basma' | 'experiments' | 'times' | 'adhkar' | 'requests' | 'dashboard' | 'gift' | 'life' | 'luck' | 'calendar' | 'challenge' | 'records' | 'reports' | 'settings';
 
 export const NAV: { id: RouteId; label: string; short: string; icon: typeof Gem }[] = [
   { id: 'dashboard', label: 'لوحة التحكم', short: 'الرئيسية', icon: LayoutDashboard },
@@ -24,6 +24,7 @@ export const NAV: { id: RouteId; label: string; short: string; icon: typeof Gem 
   { id: 'challenge', label: 'برنامج 33 يوماً', short: 'تحدي 33', icon: Flame },
   { id: 'records', label: 'السجل الشخصي والمالي', short: 'السجل', icon: Wallet },
   { id: 'reports', label: 'التقارير والتحليلات', short: 'التقارير', icon: BarChart3 },
+  { id: 'guide', label: 'افهم تطبيقك · الشرح والمصادر', short: 'افهم تطبيقك', icon: BookOpen },
   { id: 'settings', label: 'الإعدادات والخصوصية', short: 'الإعدادات', icon: Settings }
 ];
 

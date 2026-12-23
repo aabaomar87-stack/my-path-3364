@@ -30,7 +30,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'sources', label: 'المصادر والتحقيقات' }
 ];
 const EL: Record<LetterElement, string> = { fire: 'نار', air: 'هواء', water: 'ماء', earth: 'تراب' };
-const ST_CLASS: Record<CritStatus, string> = { met: 'text-emerald-500', unmet: 'text-rose-400', unverifiable: 'text-amber-400', 'not-required': 'text-muted' };
+const ST_CLASS: Record<CritStatus, string> = { met: 'text-emerald-500', derived: 'text-sky-400', unmet: 'text-rose-400', unverifiable: 'text-amber-400', 'not-required': 'text-muted' };
 
 function useTargets(): { targets: Target[]; opts: AbjadOptions } {
   const { data } = useStore();
@@ -145,7 +145,7 @@ export default function MyName({ go }: { go: (r: RouteId) => void }) {
                       <Combo c={c} /> <span className="text-muted">— {FORM_LABEL[c.form]}؛ الحروف {c.letters}/{r.analysis.written}{c.lettersMatch ? ' (متساوية)' : ''}{c.needHit ? '؛ فيه اسم من أسماء الحاجة' : ''}</span>
                       {tab === 'full' && <Matrix c={c} />}
                     </li>))}</ol>
-                  {tab === 'full' && <p className="mt-2 text-[11px]" data-testid="wird-verdict">لم يكتمل «التوافق الشامل» لأي تركيب: الكسر والوفق والصورة شروط لم يبيّن النص طريقة مقارنتها، فلا يُحكم بتحققها. الترتيب بعدد الشروط المحسوبة المتحققة (العدد، ثم الحروف، ثم الحاجة).</p>}
+                  {tab === 'full' && <p className="mt-2 text-[11px]" data-testid="wird-verdict">لم يكتمل «التوافق الشامل» لأي تركيب: الكسر (التكسير) والوفق يتحققان تبعاً متى تساوى العدد وعدد الحروف فلا يُعدّان دليلين مستقلين، والصورة لم يعرّفها النص صراحة. الترتيب بعدد الشروط المحسوبة المتحققة (العدد، ثم الحروف، ثم الحاجة).</p>}
                 </div>
               </Card>
             );
