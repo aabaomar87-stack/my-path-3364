@@ -15,6 +15,8 @@ import { kashfForTopics, type KashfHourDua } from './kashf';
 import { CONSENT_RULE } from './attraction';
 import { abjadValue, type AbjadOptions } from './abjad';
 import { nameMatches } from './nameMatch';
+import { personAim, type PersonAim } from './personAim';
+import { checkGrid, nameShapes } from './naqsh';
 
 export type ExecStatus = 'maathur' | 'heritage' | 'calc' | 'composed';
 export const EXEC_STATUS: Record<ExecStatus, string> = {
@@ -81,6 +83,9 @@ export interface ExecCard {
   status: ExecStatus[];
   excluded: string[];
   caution: string | null;
+  aim: PersonAim | null;
+  /** الحسابات العددية والحرفية الموافقة — حساب يُعرض، لا دليل على رغبة أحد */
+  calc: { label: string; value: string; note?: string }[];
 }
 
 export function detectTopics(text: string): XTopic[] {
@@ -91,10 +96,12 @@ export function detectTopics(text: string): XTopic[] {
 const LOVE: CategoryId[] = ['love', 'intimacy', 'reconcile'];
 
 export function execCard(inp: ExecInput): ExecCard {
+  // الغرض الدقيق في طلبات الأشخاص يقدَّم على الكلمات الظاهرة (personAim.ts)
+  const aim = personAim(inp.text, inp.personName);
   const cls = classify(inp.text).categories;
-  const cats = Array.from(new Set([...(inp.category ? [inp.category] : []), ...cls])).slice(0, 3);
-  const topics = detectTopics(inp.text);
-  const want: TopicId[] = [...cats, ...topics];
+  const cats = aim ? aim.cats : Array.from(new Set([...(inp.category ? [inp.category] : []), ...cls])).slice(0, 3);
+  const topics = aim ? detectTopics(inp.text).filter((x) => x === 'ease' || x === 'truth') : detectTopics(inp.text);
+  const want: TopicId[] = Array.from(new Set([...(aim?.topics ?? []), ...cats, ...topics]));
   // الأسماء: ما يذكر النص غرضه، مرتبة بأول موضوع يطابقها
   const ranked = NAME_KB
     .map((e) => ({ e, r: Math.min(...e.topics.map((t) => { const i = want.indexOf(t); return i < 0 ? 99 : i; })) }))
@@ -104,20 +111,21 @@ export function execCard(inp: ExecInput): ExecCard {
   const methods = ranked.filter((x) => x.e.method).slice(0, 2).map(({ e }) => ({ name: e.name, page: e.page, ...e.method! }));
 
   const maathur = [
-    ...cats.flatMap((c) => CATEGORY[c].duas.slice(0, 2)),
+    ...(aim?.maathur ?? []),
+    ...cats.flatMap((c) => CATEGORY[c].duas.slice(0, aim ? 1 : 2)),
     ...topics.flatMap((t) => TOPIC_MAATHUR[t])
-  ].slice(0, 4);
+  ].filter((d, i, l) => l.findIndex((x) => x.text === d.text || x.source === d.source) === i).slice(0, 4);
 
   const isLove = cats.some((c) => LOVE.includes(c));
   const isRights = cats.includes('rights') || topics.includes('truth');
   const names = wird.map((w) => w.ya).join(' ');
-  const parts = [
+  const parts = aim ? [aim.petition, ...topics.map((t) => TOPIC_PETITION[t])] : [
     ...cats.map((c) => CAT_PETITION[c]),
     ...topics.map((t) => TOPIC_PETITION[t])
   ];
-  if (isLove && inp.personName) parts.push(`واكتب بيني وبين ${inp.personName} ما فيه الخير لنا، برضانا معاً وفيما يرضيك، واصرف عنّا ما لا خير فيه.`);
-  if (isRights) parts.push('وردّ المظالم إلى أهلها بعدلك، واهدِ من ظلمني إلى ردّ الحق، ولا تجعلني ظالماً لأحد.');
-  const dua = `اللهم ${names ? names + '، ' : ''}${Array.from(new Set(parts)).join(' ') || 'اقضِ حاجتي بما تعلم أنه خير لي.'} وصلِّ اللهم وسلم على سيدنا محمد وعلى آله وصحبه.`;
+  if (!aim && isLove && inp.personName) parts.push(`واكتب بيني وبين ${inp.personName} ما فيه الخير لنا، برضانا معاً وفيما يرضيك، واصرف عنّا ما لا خير فيه.`);
+  if (!aim && isRights) parts.push('وردّ المظالم إلى أهلها بعدلك، واهدِ من ظلمني إلى ردّ الحق، ولا تجعلني ظالماً لأحد.');
+  const dua = `اللهم ${names ? names + '، ' : ''}${Array.from(new Set(parts)).join(' ').replace(/^اللهم /, '') || 'اقضِ حاجتي بما تعلم أنه خير لي.'} وصلِّ اللهم وسلم على سيدنا محمد وعلى آله وصحبه.`;
 
   // دعاء الساعة من كشف الأسرار: ما يذكر عدداً أولاً، ثم الأقرب لأول موضوع
   const hourDuas = kashfForTopics(want)
@@ -133,13 +141,13 @@ export function execCard(inp: ExecInput): ExecCard {
   // الجماع بلا ذكر مشكلة صحية: لا تُعرض نصائح الضعف الجنسي ولا تنبيهه الطبي
   const healthAsk = /ضعف|انتصاب|قذف|سرع|مد[ةه]|عجز|برود|قو[ةه]|تكرار|حيوي|فحول|باه|منشط/.test(inp.text);
   const intimacyOnly = cats.includes('intimacy') && !healthAsk;
-  const steps = [
+  const steps = aim ? [...aim.steps] : [
     ...(intimacyOnly ? ['قل عند البدء: «بسم الله، اللهم جنّبنا الشيطان، وجنّب الشيطان ما رزقتنا»', 'اسأل زوجتك برفق عن رغبتها ووقتها، واقبل جوابها', 'تقليل القلق بالتنفس البطيء والحديث الصريح مع الزوجة'] : []),
     ...cats.filter((c) => !(intimacyOnly && c === 'intimacy')).flatMap((c) => CATEGORY[c].practice.slice(0, 2)),
     ...topics.flatMap((t) => TOPIC_STEPS[t].slice(0, 2))
   ];
-  if (isLove && !intimacyOnly) steps.unshift('بادر أنت بتواصل محترم وواضح، واقبل ردّ الطرف الآخر أياً كان');
-  if (isRights) steps.unshift('وثّق حقك كتابةً (التواريخ، المبالغ، الرسائل) واطلبه بالطرق النظامية');
+  if (!aim && isLove && !intimacyOnly) steps.unshift('بادر أنت بتواصل محترم وواضح، واقبل ردّ الطرف الآخر أياً كان');
+  if (!aim && isRights) steps.unshift('وثّق حقك كتابةً (التواريخ، المبالغ، الرسائل) واطلبه بالطرق النظامية');
 
   let personal: ExecCard['personal'] = [];
   if (inp.profileName) {
@@ -161,13 +169,31 @@ export function execCard(inp: ExecInput): ExecCard {
     ...maathur.map((d) => d.source),
     ...hourDuas.map((d) => `المنذري، كشف الأسرار المخفية ج3 ص${d.page}`)
   ]));
-  const understood = [...cats.map((c) => CATEGORY[c].title), ...topics.map((t) => TOPIC_KEYS[t].title)].join(' · ') || 'غرض عام (لم يتحدد باب)';
+  const understood = aim ? aim.title : [...cats.map((c) => CATEGORY[c].title), ...topics.map((t) => TOPIC_KEYS[t].title)].join(' · ') || 'غرض عام (لم يتحدد باب)';
   const guard = isLove ? CONSENT_RULE
     : isRights ? 'لا تُستعمل الحسابات لإثبات أن شخصاً ظالم أو مذنب، ولا يُحوَّل الطلب إلى إيذاء أو انتقام؛ المطلوب العدل وردّ الحق بالطرق المشروعة.'
     : null;
   return {
-    understood, cats, topics, wird, maathur, dua, count: countAll, methods, hourDuas, steps: Array.from(new Set(steps)).slice(0, 4), guard, personal, sources, status,
+    understood, cats, topics, wird, maathur, dua, count: countAll, methods, hourDuas, steps: Array.from(new Set(steps)).slice(0, aim ? 5 : 4), guard, aim, calc: calcRows(inp, wird), personal, sources, status,
     excluded: ranked.slice(0, 4).filter((x) => x.e.excluded).map((x) => `«${x.e.name}» ص${x.e.page}: ${x.e.excluded}`),
     caution: cats[0] && !(intimacyOnly && cats[0] === 'intimacy') ? CATEGORY[cats[0]].caution ?? null : null
   };
+}
+
+/** الجُمَّل والوفق والكسر وحروف الاسم بشرح المؤلف — كلها تتبع العدد (القاعدة 23) ولا تُعدّ أدلة مستقلة */
+function calcRows(inp: ExecInput, wird: WirdItem[]): ExecCard['calc'] {
+  const rows: ExecCard['calc'] = [];
+  const mine = inp.profileName ? abjadValue(inp.profileName, inp.abjad) : 0;
+  const other = inp.personName ? abjadValue(inp.personName, inp.abjad) : 0;
+  if (mine) rows.push({ label: 'قيمة اسمك', value: String(mine) });
+  if (other) rows.push({ label: `قيمة «${inp.personName}»`, value: String(other), note: 'حساب للاسم فقط؛ لا يدل على رغبته ولا على ما في قلبه.' });
+  if (mine && other) rows.push({ label: 'مجموع الاسمين والفرق', value: `${mine + other} · ${Math.abs(mine - other)}`, note: 'حساب فقط: لا نص يجعل المجموع أو الفرق دليلاً على رغبة أحد أو موافقته (القاعدة 11).' });
+  const w = wird[0];
+  if (w) {
+    const sh = nameShapes(w.entry.name, inp.abjad, 4);
+    const g = sh.grids.find((x) => x.kind === 'numbers');
+    rows.push({ label: `«${w.ya}»`, value: `${w.value}${g ? ` · وفقه المربع: كل صف وعمود وقطر = ${w.value}${checkGrid(g).ok ? ' (متحقق)' : ''}` : ''}${sh.grids.some((x) => x.kind === 'letters') ? ' · ومربع حروفه على نمط ص189' : ''}`, note: 'الوفق والكسر يتبعان العدد وعدد الحروف رياضياً؛ تراهما مرسومَين في «أعمالي» و«وردي ← الأوفاق».' });
+    for (const x of wird) if (x.entry.letters) rows.push({ label: `حروف «${x.entry.name}»`, value: x.entry.letters, note: 'شرح المؤلف لحروف هذا الاسم وحده؛ لا يُقاس عليه غيره.' });
+  }
+  return rows;
 }

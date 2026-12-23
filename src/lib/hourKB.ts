@@ -390,6 +390,17 @@ export function wishLinks(wishes: { id: string; text: string; status: string }[]
 }
 
 /** أقرب ساعة قادمة ينسب نصٌّ إليها الغرض نفسه */
+/** أقرب ساعة يذكر نصها أحد الأغراض، مع النص نفسه؛ ولا يُختار نص ضار أو مدّعٍ لإخضاع إرادة أحد (جلب، عقد لسان) */
+export function nextMutualHour<T extends { dayRuler: Planet; index: number; start: number }>(cats: CategoryId[], hours: T[], after: number): (T & { reading: SlotReading; text: HourText }) | null {
+  for (const h of hours) {
+    if (h.start <= after) continue;
+    const reading = readAbs(h);
+    const text = reading.visible.find((x) => x.purposes.some((p) => cats.includes(p)) && !['harm', 'coerce'].includes(textUse(x.text).kind ?? ''));
+    if (text) return { ...h, reading, text };
+  }
+  return null;
+}
+
 export function nextSourceHour<T extends { dayRuler: Planet; index: number; start: number }>(cat: CategoryId, hours: T[], after: number): (T & { reading: SlotReading }) | null {
   for (const h of hours) {
     if (h.start <= after) continue;

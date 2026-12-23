@@ -8,7 +8,8 @@ import { useToast } from '../store/Toast';
 import { execCard, EXEC_STATUS, type ExecStatus } from '../lib/execCard';
 import { NAME_KB_EDITION, NAME_KB_NOTE, NAME_KB_REFUSED } from '../lib/nameKB';
 import { hoursAhead } from '../lib/requests';
-import { nextSourceHour, readAbs, wdOfRuler } from '../lib/hourKB';
+import { nextMutualHour, readAbs, wdOfRuler } from '../lib/hourKB';
+import { NAME_KB } from '../lib/nameKB';
 import { KASHF_EDITION, KASHF_ETIQUETTE, KASHF_NOTE, KASHF_REFUSED, nextKashf } from '../lib/kashf';
 import { PLANETS } from '../lib/jafr';
 import { amalForTopics } from '../lib/amal';
@@ -47,7 +48,9 @@ export default function ExecCard({ w, r, work, tick, onSave, saved, onAlert, onF
   const cur = hrs.find((h) => h.start <= tick && tick < h.end) ?? hrs[0];
   const curReading = cur ? readAbs(cur) : null;
   const curFits = !!curReading && c.cats.some((x) => curReading.specific.includes(x));
-  const src = useMemo(() => c.cats.map((x) => nextSourceHour(x, hrs, cur?.end ? cur.end - 30000 : tick)).filter(Boolean).sort((a, b) => a!.start - b!.start)[0] ?? null, [c.cats, hrs, cur?.end]); // eslint-disable-line react-hooks/exhaustive-deps
+  const src = useMemo(() => nextMutualHour(c.cats, hrs, cur?.end ? cur.end - 30000 : tick), [c.cats, hrs, cur?.end]); // eslint-disable-line react-hooks/exhaustive-deps
+  // نسبة الاسم إلى كوكب في نصه (مثل «جامع… من قسم عطارد») — نسبة لا توقيت منصوص
+  const attrib = useMemo(() => c.wird.map((x) => NAME_KB.find((e) => e.name === x.entry.name)).filter((e) => e?.planet).map((e) => ({ e: e!, h: hrs.find((h) => h.planet === e!.planet && h.end > tick) })), [c.wird, hrs, hourKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const t = work?.timing ?? null;
   const tRunning = !!t && t.start <= tick && tick < t.end;
   const tl = t && t.label !== 'الآن' ? `وقت «${t.label}»` : 'الوقت الآن مناسب';
@@ -73,7 +76,14 @@ export default function ExecCard({ w, r, work, tick, onSave, saved, onAlert, onF
   return (
     <section className="space-y-3 rounded-2xl border border-gold/50 bg-gold/5 p-3" data-testid="exec-card" aria-label="البطاقة التنفيذية">
       <dl className="space-y-2">
-        <Row q="طلبي" id="exec-understood"><b>{c.understood}</b>{w.personName ? ` · مع ${w.personName}` : ''}</Row>
+        <Row q="طلبي" id="exec-understood"><b>{c.understood}</b>{!c.aim && pName ? ` · مع ${pName}` : ''}</Row>
+        {c.aim && <Row q="ما بيدك وما ليس بيدك" id="exec-aim">
+          <ul className="space-y-0.5 text-[12px]">
+            <li><b className="text-emerald">بيدك:</b> {c.aim.yours}</li>
+            <li><b className="text-amber-400">ليس بيدك:</b> {c.aim.notYours}</li>
+            <li data-testid="exec-silence"><b className="text-muted">الصمت:</b> {c.aim.silence}</li>
+          </ul>
+        </Row>}
         <Row q="ما أفعله الآن" id="exec-now">{now}</Row>
         <Row q="الورد" id="exec-wird">
           {c.wird.length ? (
@@ -112,13 +122,18 @@ export default function ExecCard({ w, r, work, tick, onSave, saved, onAlert, onF
           <div className="space-y-2">{amals.map((a) => <AmalCard key={a.id} a={a} compact />)}</div>
           <a href="#/amal" className="text-[12px] text-gold underline">كل الأعمال وما بقي للدراسة ← «أعمالي»</a>
         </Row>}
+        {c.calc.length > 0 && <Row q="الحسابات الموافقة" id="exec-calc">
+          <ul className="space-y-0.5 text-[12px]">{c.calc.map((x) => <li key={x.label}><b>{x.label}:</b> {x.value}{x.note && <div className="text-[11px] text-muted">{x.note}</div>}</li>)}</ul>
+        </Row>}
         <Row q="عدد التلاوة" id="exec-count">{c.count}</Row>
         <Row q="التوقيت" id="exec-timing">
           <ul className="space-y-0.5">
             {cur && <li>الساعة الآن: ساعة {PLANETS[cur.planet].name} <b dir="ltr">{fmtT(cur.start, place.tz)}–{fmtT(cur.end, place.tz)}</b> · تنتهي بعد <b className="text-gold" dir="ltr">{left(cur.end)}</b>{curFits ? ' · نصها يذكر غرضك' : ''}</li>}
             {t && <li>أقرب وقت للدعاء: {t.label} <b dir="ltr">{fmtT(t.start, place.tz)}–{fmtT(t.end, place.tz)}</b> {dayLabel(t.start, place.tz, tick)}{tRunning ? ' · جارٍ الآن' : <> · بعد <b dir="ltr">{left(t.start)}</b></>}</li>}
-            {src ? <li data-testid="exec-source-hour">أقرب ساعة يذكر نصها غرضك (البوني/الأدهمي): ساعة {PLANETS[src.planet].name} <b dir="ltr">{fmtT(src.start, place.tz)}–{fmtT(src.end, place.tz)}</b> {dayLabel(src.start, place.tz, tick)} · بعد <b dir="ltr">{left(src.start)}</b></li>
+            {src ? <li data-testid="exec-source-hour">أقرب ساعة يذكر نصها غرضك: ساعة {PLANETS[src.planet].name} <b dir="ltr">{fmtT(src.start, place.tz)}–{fmtT(src.end, place.tz)}</b> {dayLabel(src.start, place.tz, tick)} · بعد <b dir="ltr">{left(src.start)}</b>
+              <div className="text-[11px] text-muted">«{src.text.text}» — {src.text.src}، ص{src.text.page}</div></li>
               : <li className="text-muted">لا نص في جدول الساعات يربط ساعةً بغرضك خلال أسبوع.</li>}
+            {attrib.map(({ e, h }) => <li key={e.name} className="text-[12px]" data-testid="exec-attrib">«{e.name}» {e.planetText}: نسبة لا توقيت منصوص{h ? <> · ساعة {PLANETS[h.planet].name} القادمة <b dir="ltr">{fmtT(h.start, place.tz)}</b> {dayLabel(h.start, place.tz, tick)}</> : ''}</li>)}
             {c.methods.filter((m) => m.time).map((m) => <li key={m.name}>توقيت منصوص: {m.time} (طريقة «{m.name}» ص{m.page})</li>)}
           </ul>
         </Row>

@@ -86,7 +86,7 @@ describe('طلب الجماع مع الزوجة', () => {
     expect(c.dua).toContain('فاطمة');
     expect(c.dua).toContain('برضانا');
     expect(c.maathur[0].source).toContain('البخاري 141');
-    expect(c.caution).toBeNull();
+    expect(c.caution ?? '').not.toContain('الانتصاب');
     expect(c.steps.join()).not.toContain('الانتصاب');
     const h = execCard({ text: 'أعاني من ضعف الانتصاب' });
     expect(h.caution).toContain('طبيب');

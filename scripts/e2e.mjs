@@ -672,6 +672,24 @@ await step('كشف الأسرار: دعاء الساعة بعدده المنصو
   await go('guide');
   assert((await page.getByTestId('guide').textContent()).includes('المنذري'), 'guide kashf');
 });
+await step('طلبات الأشخاص: الغرض الدقيق (مبادرة الآخر)، ما بيدك، الصمت، الحسابات', async () => {
+  await page.goto(`${BASE}/#/wishes`);
+  await page.getByLabel('ماذا تريد').fill('أريد أن تبادر فاطمة بالتواصل معي عن رغبة منها');
+  await page.getByTestId('wish-run').click();
+  const card = page.getByTestId('wish-result').getByTestId('exec-card');
+  await card.waitFor();
+  const u = await card.getByTestId('exec-understood').textContent();
+  assert(u.includes('تبادر فاطمة بالتواصل'), 'precise aim: ' + u);
+  assert(!u.includes('الجنسية'), 'not intimacy');
+  assert((await card.getByTestId('exec-silence').textContent()).includes('ليس موافقة'), 'silence');
+  assert((await card.getByTestId('exec-dua-text').textContent()).includes('عن رضا منها'), 'dua with consent');
+  await card.getByTestId('exec-calc').waitFor();
+  await card.getByTestId('exec-source-hour').waitFor();
+  await page.getByLabel('ماذا تريد').fill('أريد أن يبادر من ظلمني برد حقي');
+  await page.getByTestId('wish-run').click();
+  await page.waitForTimeout(300);
+  assert((await page.getByTestId('wish-result').getByTestId('exec-understood').textContent()).includes('بردّ حقك'), 'rights aim');
+});
 await step('أعمالي: بطاقة العمل والنقش والوفق والتوقيت والمراجعة', async () => {
   await go('amal');
   await page.getByTestId('amal-page').waitFor();
