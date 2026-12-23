@@ -58,6 +58,8 @@ export default function HourBenefits({ go }: { go: (r: RouteId) => void }) {
   // أغراض نص الساعة أولاً، ثم أبواب الكوكب العامة
   const names = hourNames(r, 8);
   const acts = ACTIVITIES.filter((a) => a.planets[0] === slot.planet).slice(0, 2);
+  // نص الساعة يقول «يُترك فيها العمل» ولا نص آخر يجعلها صالحة
+  const avoidNow = r.visible.some((t) => t.tag === 'avoid') && !r.visible.some((t) => t.tag === 'good');
   const gp = GHAYA_PLANETS[slot.planet];
 
   return (
@@ -141,7 +143,11 @@ export default function HourBenefits({ go }: { go: (r: RouteId) => void }) {
           {!basma && !links.length && <span className="text-muted">أضف اسمك وميلادك في الملف الشخصي أو اكتب طلباً ليظهر ما يخصك.</span>}
         </div>
 
-        {acts.length > 0 && <div><b className="text-gold">اعمل الآن (عملي):</b> {acts.map((a) => a.action).join('؛ ')}.</div>}
+        {acts.length > 0 && <div data-testid="hour-acts">
+          <b className="text-gold">{avoidNow ? 'إن احتجت أن تعمل شيئاً الآن:' : 'ماذا تعمل الآن؟'}</b>
+          <ul className="mt-0.5 list-disc space-y-0.5 pr-4 text-[13px]">{acts.map((a) => <li key={a.id}><b>{a.title}:</b> {a.action}</li>)}</ul>
+          <div className="text-[11px] text-muted">{avoidNow ? 'نص هذه الساعة يقول يُترك فيها العمل؛ وهذه اقتراحات عامة من معنى الكوكب لمن احتاج، لا من نص الساعة.' : `اقتراحات عملية من معنى ${PLANETS[slot.planet].name} العام، لا من نص هذه الساعة بعينها.`}</div>
+        </div>}
 
         {v.next && v.nextReading && (
           <div className="text-[12px]" data-testid="hour-next">

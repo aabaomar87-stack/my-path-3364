@@ -32,7 +32,7 @@ export const ACTIVITIES: Activity[] = [
   { id: 'officials', title: 'مقابلة المسؤولين', planets: ['sun', 'jupiter'], category: 'status', action: 'جهّز طلبك المكتوب في ثلاث نقاط واطلب الموعد' },
   { id: 'career', title: 'الترقي والتطور المهني', planets: ['jupiter', 'sun'], category: 'career', action: 'دوّن إنجازاتك بالأرقام وحدّد خطوة الترقية التالية' },
   { id: 'negotiate', title: 'التفاوض والإقناع', planets: ['mercury', 'jupiter'], category: 'negotiate', action: 'حضّر عرضك وبديلك قبل التفاوض' },
-  { id: 'rights', title: 'المطالبة بالحقوق', planets: ['mars', 'jupiter'], category: 'rights', action: 'اجمع المستندات وأرسل مطالبة مكتوبة بمهلة' },
+  { id: 'rights', title: 'المطالبة بالحقوق', planets: ['mars', 'jupiter'], category: 'rights', action: 'إن كان لك دين أو حق عند أحد: ذكّره به برسالة مهذبة، واتفق معه على موعد لردّه' },
   { id: 'travel', title: 'السفر والتنقل', planets: ['moon', 'mercury'], category: 'travel', action: 'رتّب مشواراً أو حجزاً، وراجع الطريق' },
   { id: 'planning', title: 'التخطيط', planets: ['saturn'], category: 'career', action: 'خطط أسبوعك أو رتّب مصروفاتك' },
   { id: 'physical', title: 'النشاط البدني', planets: ['mars'], category: 'wellbeing', action: 'تمرين 20–30 دقيقة أو مشي سريع' },
