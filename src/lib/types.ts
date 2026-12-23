@@ -32,6 +32,7 @@ export interface Settings {
   requests: RequestSettings;
   /** الرئيسية: عرض كل الأقسام (الافتراضي المبسط) */
   homeFull?: boolean;
+  homeHourOpen?: boolean; // «ساعتي الآن» مفتوحة في الرئيسية
   /** أذكاري: المفضلة (معرّفات المداخل) وحجم الخط (1–4) */
   adhkarFav?: string[];
   adhkarFont?: number;

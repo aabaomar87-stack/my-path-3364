@@ -49,11 +49,15 @@ if (ACCESS_KEY) {
     await page.getByText('مفتاح غير صحيح').waitFor();
     await passGate(page);
     await page.reload();
-    await page.getByTestId('hour-now').waitFor(); // يُتذكّر على الجهاز
+    await page.getByTestId('today-header').waitFor(); // يُتذكّر على الجهاز
   });
 }
 await step('الرئيسية المبسطة: الساعة الكوكبية وأذكارها وخانة طلباتي، والبقية مخفية', async () => {
   await page.goto(BASE);
+  await page.getByTestId('today-header').waitFor();
+  await page.getByTestId('daily-plan').waitFor();
+  assert((await page.getByTestId('today-next-prayer').textContent()).length > 2, 'next prayer');
+  await page.getByTestId('home-hour-toggle').click(); // يُتذكّر فتحه
   await page.getByTestId('hour-now').waitFor();
   assert(/ساعة (الشمس|القمر|المريخ|عطارد|المشتري|الزهرة|زحل)/.test(await page.getByTestId('hour-now-planet').textContent()), 'planet name');
   const l1 = await page.getByTestId('hour-now-left').textContent();
@@ -1408,24 +1412,30 @@ for (const [label, dev] of [['iPhone 13', devices['iPhone 13']], ['Pixel 7', dev
   });
   await step(`${label}: التنقل السفلي وقائمة المزيد`, async () => {
     await m.goto(`${BASE}/#/dashboard`);
-    await m.getByRole('button', { name: 'المزيد' }).click();
+    await m.getByTestId('nav-more').click();
     await m.getByRole('button', { name: 'التقارير' }).last().click();
     await m.getByText('تقدّمك بالأرقام').waitFor();
     const nav = m.getByRole('navigation', { name: 'التنقل السفلي' });
-    assert((await nav.getByRole('button').allTextContents()).join('|') === 'الرئيسية|وردي|أذكاري|التقويم|الساعات|بصمتي', await nav.getByRole('button').allTextContents());
+    assert((await nav.getByRole('button').allTextContents()).join('|') === 'اليوم|أذكاري|حاجتي|الساعات|المزيد', await nav.getByRole('button').allTextContents());
     await nav.getByRole('button', { name: 'الساعات' }).click();
     await m.getByTestId('hours-table').waitFor();
     assert(await nav.getByRole('button', { name: 'الساعات' }).getAttribute('aria-current') === 'page', 'active tab marked');
-    await nav.getByRole('button', { name: 'وردي' }).click();
-    await m.getByTestId('home-hour-wird').waitFor();
+    await nav.getByRole('button', { name: 'حاجتي' }).click();
+    await m.getByTestId('need-page').waitFor();
+    await m.getByTestId('need-pick').first().click();
+    await m.getByTestId('need-how').waitFor();
+    assert((await m.getByTestId('need-do').textContent()).length > 20, 'need do');
+    await m.getByTestId('need-change').click();
+    await m.getByTestId('need-grid').waitFor();
     await nav.getByRole('button', { name: 'أذكاري' }).click();
     await m.getByTestId('adhkar-library').waitFor();
-    await nav.getByRole('button', { name: 'بصمتي' }).click();
+    await m.getByTestId('nav-more').click();
+    await m.getByTestId('more-list').getByRole('button', { name: /بصمتي/ }).click();
     await m.getByTestId('people-list').waitFor();
   });
   if (label === 'iPhone 13') {
     await m.goto(`${BASE}/#/dashboard`);
-    await m.getByRole('button', { name: 'المزيد' }).click();
+    await m.getByTestId('nav-more').click();
     await m.waitForTimeout(400);
     await m.screenshot({ path: join(OUT, 'mobile-more-menu.png') });
   }

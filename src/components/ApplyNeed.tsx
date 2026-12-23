@@ -14,11 +14,12 @@ const Grid = ({ g, cls = '' }: { g: (string | number)[][]; cls?: string }) => (
   <table className={`border-collapse text-center tabular-nums ${cls}`}><tbody>{g.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className="h-8 min-w-[2.2rem] border border-gold/40 px-1 text-[12px]">{v}</td>)}</tr>)}</tbody></table>
 );
 
-export default function ApplyNeed() {
+export default function ApplyNeed({ fixed }: { fixed?: CategoryId } = {}) {
   const { data } = useStore();
   const mt = data.settings.myTimes;
   const opts = { ...DEFAULT_ABJAD, school: mt.abjad };
-  const [cat, setCat] = useState<CategoryId>('wealth');
+  const [own, setCat] = useState<CategoryId>('wealth');
+  const cat = fixed ?? own;
   const c = CATEGORY[cat];
   const [pick, setPick] = useState(0);
   const name = c.names[Math.min(pick, c.names.length - 1)];
@@ -29,11 +30,11 @@ export default function ApplyNeed() {
     <Card title="التطبيق على حاجتي">
       <div className="space-y-3 text-[13px]" data-testid="apply-need">
         <p className="text-[12px] text-muted">الطريقة كما في شمس المعارف ص189 مع «الحفيظ»: «وجعل عدده وفقاً وكسره حروفاً… وهذه صورته حرفياً وعددياً»؛ وبناء الوفق من «منبع أصول الحكمة».</p>
-        <label className="block"><b>١. حاجتك:</b>{' '}
+        {!fixed && <label className="block"><b>١. حاجتك:</b>{' '}
           <select className="input mt-1" value={cat} onChange={(e) => { setCat(e.target.value as CategoryId); setPick(0); }} aria-label="الحاجة" data-testid="apply-select">
             {CATEGORIES.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
           </select>
-        </label>
+        </label>}
         <div><b>٢. الاسم المناسب لها بالمعنى</b> <Badge e="symbolic" />
           <div className="mt-1 flex flex-wrap gap-1">{c.names.map((n, i) => <button key={n} className={`rounded-full border px-2 py-1 text-[12px] ${n === name ? 'border-gold text-gold' : 'border-line/40'}`} onClick={() => setPick(i)} data-testid="apply-name">يا {n} <span className="text-[10px] text-muted">{NAME_PURPOSE[n] ?? ''}</span></button>)}</div>
         </div>

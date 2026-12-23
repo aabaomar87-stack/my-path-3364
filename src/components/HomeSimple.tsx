@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, Send } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import HourAdhkar from './HourAdhkar';
 import DailyPlan from './DailyPlan';
+import TodayHeader from './TodayHeader';
 import HourBenefits from './HourBenefits';
 import HourWird from './HourWird';
 import type { RouteId } from './Layout';
@@ -17,7 +18,7 @@ export function WishBox({ go }: { go: (r: RouteId) => void }) {
   const send = () => { if (!q.trim()) return; sessionStorage.setItem(WISH_TEXT_KEY, q.trim()); go('wishes'); };
   return (
     <form className="card space-y-2" data-testid="home-wish" onSubmit={(e) => { e.preventDefault(); send(); }}>
-      <label className="block font-bold text-gold" htmlFor="home-wish-input">طلباتي</label>
+      <label className="block font-bold text-gold" htmlFor="home-wish-input">اكتب حاجتك</label>
       <div className="flex gap-2">
         <input id="home-wish-input" aria-label="ماذا تريد اليوم" enterKeyHint="send" className="input min-w-0 flex-1" placeholder="اكتب طلبك: أبغى الرزق يزيد، الصلح مع أخي…" value={q} onChange={(e) => setQ(e.target.value)}
           onFocus={(e) => { const el = e.currentTarget; window.setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300); }} />
@@ -52,14 +53,20 @@ export default function HomeSimple({ go }: { go: (r: RouteId) => void }) {
   const full = !!data.settings.homeFull;
   return (
     <>
+      <TodayHeader go={go} />
       <DailyPlan go={go} />
-      <HourBenefits go={go} />
-      <HourWird go={go} />
-      <HourAdhkar compact onOpen={() => go('adhkar')} />
-      <ActiveSummary go={go} />
       <WishBox go={go} />
+      <details className="card" data-testid="home-hour-details" open={!!data.settings.homeHourOpen} onToggle={(e) => { const o = (e.currentTarget as HTMLDetailsElement).open; if (o !== !!data.settings.homeHourOpen) setSettings({ homeHourOpen: o }); }}>
+        <summary className="cursor-pointer font-bold" data-testid="home-hour-toggle">ساعتي الآن: منافعها ووردها وأذكارها</summary>
+        <div className="mt-3 space-y-4">
+          <HourBenefits go={go} />
+          <HourWird go={go} />
+          <HourAdhkar compact onOpen={() => go('adhkar')} />
+          <ActiveSummary go={go} />
+        </div>
+      </details>
       <button className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-line/40 text-sm text-muted" onClick={() => setSettings({ homeFull: !full })} data-testid="home-more" aria-expanded={full}>
-        {full ? <><ChevronUp className="h-4 w-4" />إخفاء بقية أقسام الرئيسية</> : <><ChevronDown className="h-4 w-4" />بقية أقسام الرئيسية (المرصد، الأهداف، غاية الحكيم، الإنجاز…)</>}
+        {full ? <><ChevronUp className="h-4 w-4" />إخفاء بقية أقسام الرئيسية</> : <><ChevronDown className="h-4 w-4" />أقسام إضافية (المرصد، الأهداف، الإنجاز…)</>}
       </button>
     </>
   );
