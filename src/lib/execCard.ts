@@ -130,11 +130,15 @@ export function execCard(inp: ExecInput): ExecCard {
   const hc = hourDuas.filter((d) => d.count).map((d) => `${d.count} مرة لدعاء ${d.stated} (${d.prep ?? ''}؛ كشف الأسرار ج3 ص${d.page})`);
   const countAll = hc.length ? `${count} · ${hc.join(' · ')}` : count;
 
+  // الجماع بلا ذكر مشكلة صحية: لا تُعرض نصائح الضعف الجنسي ولا تنبيهه الطبي
+  const healthAsk = /ضعف|انتصاب|قذف|سرع|مد[ةه]|عجز|برود|قو[ةه]|تكرار|حيوي|فحول|باه|منشط/.test(inp.text);
+  const intimacyOnly = cats.includes('intimacy') && !healthAsk;
   const steps = [
-    ...cats.flatMap((c) => CATEGORY[c].practice.slice(0, 2)),
+    ...(intimacyOnly ? ['قل عند البدء: «بسم الله، اللهم جنّبنا الشيطان، وجنّب الشيطان ما رزقتنا»', 'اسأل زوجتك برفق عن رغبتها ووقتها، واقبل جوابها', 'تقليل القلق بالتنفس البطيء والحديث الصريح مع الزوجة'] : []),
+    ...cats.filter((c) => !(intimacyOnly && c === 'intimacy')).flatMap((c) => CATEGORY[c].practice.slice(0, 2)),
     ...topics.flatMap((t) => TOPIC_STEPS[t].slice(0, 2))
   ];
-  if (isLove) steps.unshift('بادر أنت بتواصل محترم وواضح، واقبل ردّ الطرف الآخر أياً كان');
+  if (isLove && !intimacyOnly) steps.unshift('بادر أنت بتواصل محترم وواضح، واقبل ردّ الطرف الآخر أياً كان');
   if (isRights) steps.unshift('وثّق حقك كتابةً (التواريخ، المبالغ، الرسائل) واطلبه بالطرق النظامية');
 
   let personal: ExecCard['personal'] = [];
@@ -164,6 +168,6 @@ export function execCard(inp: ExecInput): ExecCard {
   return {
     understood, cats, topics, wird, maathur, dua, count: countAll, methods, hourDuas, steps: Array.from(new Set(steps)).slice(0, 4), guard, personal, sources, status,
     excluded: ranked.slice(0, 4).filter((x) => x.e.excluded).map((x) => `«${x.e.name}» ص${x.e.page}: ${x.e.excluded}`),
-    caution: cats[0] ? CATEGORY[cats[0]].caution ?? null : null
+    caution: cats[0] && !(intimacyOnly && cats[0] === 'intimacy') ? CATEGORY[cats[0]].caution ?? null : null
   };
 }

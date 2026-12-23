@@ -12,6 +12,7 @@ import { nextSourceHour, readAbs, wdOfRuler } from '../lib/hourKB';
 import { KASHF_EDITION, KASHF_ETIQUETTE, KASHF_NOTE, KASHF_REFUSED, nextKashf } from '../lib/kashf';
 import { PLANETS } from '../lib/jafr';
 import { amalForTopics } from '../lib/amal';
+import { findPerson } from '../lib/understand';
 import AmalCard from './AmalCard';
 import { placeOf } from '../lib/mytimes';
 import { dayLabel, fmtLeft, fmtT } from './AnalysisView';
@@ -35,8 +36,10 @@ export default function ExecCard({ w, r, work, tick, onSave, saved, onAlert, onF
   const [orig, setOrig] = useState(false);
   const [wird, setWird] = useState<number | null>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
-  const c = useMemo(() => execCard({ text: w.text, personName: w.personName || undefined, profileName: s.myTimes.profileName || undefined, abjad: { ...DEFAULT_ABJAD, school: s.myTimes.abjad }, category: r.category }),
-    [w.text, w.personName, s.myTimes.profileName, s.myTimes.abjad, r.category]); // eslint-disable-line react-hooks/exhaustive-deps
+  // الاسم من الحقل، وإلا من جملة الطلب («مع فلانة»، «أجامع فلانة»…)
+  const pName = w.personName || findPerson(w.text, '', data.people)?.name || undefined;
+  const c = useMemo(() => execCard({ text: w.text, personName: pName, profileName: s.myTimes.profileName || undefined, abjad: { ...DEFAULT_ABJAD, school: s.myTimes.abjad }, category: r.category }),
+    [w.text, pName, s.myTimes.profileName, s.myTimes.abjad, r.category]); // eslint-disable-line react-hooks/exhaustive-deps
   // الساعة الكوكبية: تتغير القراءة عند بداية كل ساعة فقط
   const amals = useMemo(() => amalForTopics([...c.cats, ...c.topics]).slice(0, 2), [c]);
   const hourKey = Math.floor(tick / 60000);

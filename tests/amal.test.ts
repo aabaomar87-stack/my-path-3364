@@ -74,3 +74,21 @@ describe('نصوص الساعات بعد المراجعة', () => {
     expect(textUse('اعمل فيها للفرقة والبغضاء').kind).toBe('harm');
   });
 });
+
+import { execCard } from '../src/lib/execCard';
+import { findPerson } from '../src/lib/understand';
+describe('طلب الجماع مع الزوجة', () => {
+  it('الاسم من الجملة، ودعاء إتيان الأهل، وبلا نصائح الضعف ما لم يُذكر', () => {
+    const text = 'أريد الجماع الآن مع فاطمة';
+    const name = findPerson(text, '', [])?.name;
+    expect(name).toBe('فاطمة');
+    const c = execCard({ text, personName: name });
+    expect(c.dua).toContain('فاطمة');
+    expect(c.dua).toContain('برضانا');
+    expect(c.maathur[0].source).toContain('البخاري 141');
+    expect(c.caution).toBeNull();
+    expect(c.steps.join()).not.toContain('الانتصاب');
+    const h = execCard({ text: 'أعاني من ضعف الانتصاب' });
+    expect(h.caution).toContain('طبيب');
+  });
+});

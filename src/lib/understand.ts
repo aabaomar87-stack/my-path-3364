@@ -75,7 +75,7 @@ const STOP = new Set(['الناس', 'الجميع', 'المسؤولين', 'ال�
   'سرعه', 'قوه', 'زياده', 'ذكائي', 'الذكاء', 'القبول', 'الوجاهه', 'الجماع', 'اللقاء', 'هذه', 'هذا', 'الساعه', 'مبلغ', 'فلوس', 'معين', 'معينه', 'شخصين', 'اسم', 'اسمين', 'حبيبتي', 'حبيبي', 'حسابي', 'حسابك', 'امس', 'البارحه', 'اليومين']);
 const PLANET_WORDS: [RegExp, Planet][] = [[/مشتري/, 'jupiter'], [/زهره/, 'venus'], [/مريخ/, 'mars'], [/عطارد/, 'mercury'], [/زحل/, 'saturn'], [/شمس/, 'sun'], [/قمر/, 'moon']];
 
-function findPerson(original: string, norm: string, people: Person[]): { name: string; saved: Person | null } | null {
+export function findPerson(original: string, norm: string, people: Person[]): { name: string; saved: Person | null } | null {
   // مقارنة بلا تحويل الألف المقصورة إلى ياء حتى لا يُخلط حرف الجر «على» باسم «علي»
   const soft = (x: string) => x.replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/[،,.؟?!]/g, ' ');
   const tokens = soft(original).split(/\s+/).filter(Boolean);
