@@ -650,6 +650,7 @@ await step('الساعات: جدول 24 ساعة، الساعة الحالية،
   await page.getByTestId('hours-next').click();
   const p2 = await page.getByTestId('hours-planet').first().textContent();
   assert(p1 !== p2, 'next day first hour ruler changes');
+  assert((await page.getByTestId('hours-birth').textContent()).includes('لم يجعلها'), 'birth note');
   await page.screenshot({ path: join(OUT, 'desktop-hours.png'), fullPage: true });
 });
 await step('الرئيسية: وردك الآن والطلبات النشطة', async () => {
@@ -678,6 +679,10 @@ await step('أذكاري: المكتبة بأبوابها، العدّ، الم�
   assert((await page.getByTestId('lib-font').textContent()).includes('3'), 'font');
   await lib.getByTestId('lib-fav').first().click();
   await page.getByTestId('lib-font-down').click();
+  const al = page.getByTestId('lib-alert-adhkarEvening').getByRole('switch');
+  await al.click();
+  assert(await al.getAttribute('aria-checked') === 'true', 'adhkar alert on');
+  await al.click();
   await lib.getByRole('tab', { name: 'العلم والفهم والذاكرة' }).click();
   assert((await lib.getByTestId('lib-note').textContent()).includes('لم يثبت'), 'memory note');
 });

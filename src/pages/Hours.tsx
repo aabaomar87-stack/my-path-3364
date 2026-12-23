@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { Card, PageHeader } from '../components/ui';
 import { fmtLeft, useNow } from '../components/AnalysisView';
-import { Badge, HourCardView, useGoalCats } from '../components/HourWird';
+import { Badge, BIRTH_NOTE, BirthLink, HourCardView, useBirthPlanets, useGoalCats } from '../components/HourWird';
 import { calcOpts, placeOf } from '../lib/mytimes';
 import { absTime, placeNow } from '../lib/solar';
 import { addDays, formatGregorian, formatHijri } from '../lib/dates';
@@ -19,6 +19,7 @@ export default function Hours() {
   const s = data.settings;
   const place = placeOf(s);
   const goals = useGoalCats();
+  const birth = useBirthPlanets();
   const [date, setDate] = useState(today);
   const [open, setOpen] = useState<number | null>(null);
   const tick = useNow(1000);
@@ -57,6 +58,7 @@ export default function Hours() {
                 <span className="tabular-nums" dir="ltr">{fmtMin(h.start)}–{fmtMin(h.end)}</span>
                 <b className="text-gold" data-testid="hours-planet">{PLANETS[h.planet].glyph} {PLANETS[h.planet].name}</b>
                 <span className="text-[11px] text-muted">{h.isDay ? 'نهار' : 'ليل'}</span>
+                <BirthLink planet={h.planet} />
                 <span className="min-w-0 flex-1 truncate text-[12px]">{r.specific.length ? `${r.specific.length} غرض بنص المصدر` : r.general ? 'عموم الخير' : PLANET_LIB[h.planet].purposes}</span>
                 {cur && <span className="rounded-full bg-gold/20 px-2 text-[11px] text-gold" data-testid="hours-current">الآن · {fmtLeft(Math.max(0, Math.round((abs(h.end) - tick) / 1000)))}</span>}
               </button>
@@ -70,6 +72,7 @@ export default function Hours() {
           <p><Badge e="calc" /> الأوقات محسوبة من موقعك بمعادلات الشمس (NOAA)، لا ساعات ثابتة.</p>
           <p><Badge e="heritage" /> الأغراض من نص البوني (ص20–22) والأدهمي (ص575–581) لهذه الساعة بعينها؛ وحيث لا نص يُقال ذلك.</p>
           <p>{CONJUNCTION_NOTE}</p>
+          <p data-testid="hours-birth"><Badge e="calc" /> {birth.day ? `يوم ميلادك: ${PLANETS[birth.day].name}${birth.hour ? `، وساعته: ${PLANETS[birth.hour].name}` : '، وساعته تحتاج وقت الميلاد'}. تُعلَّم ساعاتهما في الجدول. ` : 'أدخل تاريخ ميلادك في الملف الشخصي لتُعلَّم ساعات كوكبي يوم ميلادك وساعته. '}{BIRTH_NOTE}</p>
           <p>الترتيب الكلداني المعتمد: {CHALDEAN.map((p) => PLANETS[p].name).join('، ')}.</p>
         </div>
       </Card>

@@ -11,6 +11,30 @@ import { classify, CATEGORY, type CategoryId } from '../lib/requests';
 import { readSlot, slotAt } from '../lib/hourKB';
 import { COMPOSED_NOTE, EVIDENCE, hourCard, PLANET_LIB, PLANET_LIB_NOTE, type Evidence, type HourCard } from '../lib/duaEngine';
 import type { RouteId } from './Layout';
+import { birthPlaceOf } from '../lib/mytimes';
+import { computeBasma } from '../lib/basma';
+import type { Planet } from '../lib/jafr';
+
+/** كوكبا يوم الميلاد وساعته من الملف الشخصي فقط (صلة حسابية؛ القاعدة 22) */
+export function useBirthPlanets(): { day: Planet | null; hour: Planet | null; uncertain: boolean } {
+  const { data } = useStore();
+  const s = data.settings; const mt = s.myTimes;
+  const bp = birthPlaceOf(s);
+  return useMemo(() => {
+    if (!s.birthDate) return { day: null, hour: null, uncertain: false };
+    const b = computeBasma({ name: mt.profileName, mother: mt.profileMother, birthDate: s.birthDate, birthTime: mt.birthTime, place: bp, abjad: mt.abjad });
+    return { day: b.dayRuler, hour: b.hasTime && b.hour ? b.hour.hour.planet : null, uncertain: b.hourUncertain };
+  }, [s.birthDate, mt.birthTime, bp, mt.profileName, mt.profileMother, mt.abjad]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+export const BIRTH_NOTE = 'صلة حسابية بيوم ميلادك وساعته؛ لم يجعلها البوني ولا الأدهمي سبباً لزيادة منفعة الساعة، ولا قاعدة موثقة تربط الورد بتاريخ الميلاد.';
+
+export function BirthLink({ planet }: { planet: Planet }) {
+  const b = useBirthPlanets();
+  const tags = [b.day === planet ? 'كوكب يوم ميلادك' : '', b.hour === planet ? `كوكب ساعة ميلادك${b.uncertain ? ' (قرب حد ساعتين)' : ''}` : ''].filter(Boolean);
+  if (!tags.length) return null;
+  return <span className="rounded-full border border-sky-400/40 px-2 text-[11px] text-sky-300" title={BIRTH_NOTE} data-testid="birth-link">{tags.join(' · ')}</span>;
+}
 
 export const Badge = ({ e }: { e: Evidence }) => <span className={`inline-block rounded-full border px-1.5 text-[10px] ${EVIDENCE[e].cls}`} data-testid="evidence">{EVIDENCE[e].label}</span>;
 
@@ -74,6 +98,7 @@ export default function HourWird({ go }: { go: (r: RouteId) => void }) {
         <span className="text-[12px] text-muted">{fmtMin(v.ch.hour.start)}–{fmtMin(v.ch.hour.end)} · تنتهي بعد <b className="tabular-nums text-gold" data-testid="home-hour-wird-left">{fmtLeft(left)}</b></span>
       </div>
       <p className="text-[12px]"><Badge e="symbolic" /> مكتبة الكوكب: {lib.purposes} — {lib.names.map((n) => `يا ${n}`).join(' ')}. <span className="text-muted">{PLANET_LIB_NOTE}</span></p>
+      <BirthLink planet={v.card.planet} />
       <HourCardView c={v.card} compact />
       <div className="rounded-xl border border-sky-400/30 p-2 text-[12px]"><Badge e="calc" /> <HourNameMatch cats={v.r.specific.length ? v.r.specific : v.r.planetGeneral} planet={v.card.planet} /></div>
       <p className="text-[10px] text-muted">{COMPOSED_NOTE}</p>

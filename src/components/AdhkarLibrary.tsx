@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import { Check, Minus, Plus, RotateCcw, Star } from 'lucide-react';
 import { useStore } from '../store/AppStore';
-import { Card, Tabs } from './ui';
+import { Card, Tabs, Toggle } from './ui';
+import { requestNotificationPermission } from '../lib/notifications';
 import { ALL_ENTRIES, KIND_LABEL, LIB_CATS, LIB_NOTES, LIBRARY, type EntryKind, type LibCat, type LibEntry } from '../lib/adhkarLibrary';
 
 const KIND_CLS: Record<EntryKind, string> = { mathur: 'border-emerald-500/50 text-emerald-500', composed: 'border-amber-400/60 text-amber-400', heritage: 'border-gold/60 text-gold' };
@@ -33,6 +34,13 @@ export default function AdhkarLibrary() {
         <Tabs value={cat} onChange={setCat} tabs={[...LIB_CATS.map((c) => ({ id: c.id as LibCat | 'fav', label: c.title })), { id: 'fav', label: `المفضلة (${fav.length})` }]} />
         <div className="mb-2 flex flex-wrap gap-2 text-[11px]">
           {(Object.keys(KIND_LABEL) as EntryKind[]).map((k) => <span key={k} className={`rounded-full border px-2 ${KIND_CLS[k]}`}>{KIND_LABEL[k]}</span>)}
+          {(['adhkarMorning', 'adhkarEvening'] as const).map((k) => (
+            <label key={k} className="flex items-center gap-1" data-testid={`lib-alert-${k}`}>
+              <Toggle checked={!!data.settings.myTimes.notify[k]} label={k === 'adhkarMorning' ? 'تنبيه أذكار الصباح' : 'تنبيه أذكار المساء'}
+                onChange={(v) => { if (v) void requestNotificationPermission().catch(() => 'unsupported'); setSettings({ myTimes: { ...data.settings.myTimes, notify: { ...data.settings.myTimes.notify, [k]: v } } }); }} />
+              <span>{k === 'adhkarMorning' ? 'نبّهني عند الفجر' : 'نبّهني عند العصر'}</span>
+            </label>
+          ))}
           <span className="text-muted" data-testid="lib-progress">المكتمل في هذا الباب اليوم: {done} من {list.length}</span>
         </div>
         {cat !== 'fav' && LIB_NOTES[cat] && <p className="mb-2 text-[12px] text-muted" data-testid="lib-note">{LIB_NOTES[cat]}</p>}

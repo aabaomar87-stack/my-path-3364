@@ -144,7 +144,7 @@ export function defaultSettings(): Settings {
       profileFather: '',
       birthTime: '',
       birthPlaceId: 'salalah',
-      notify: { fajr: false, zawal: true, lastThird: true, fridayLastHour: true, personalHours: true, mansion: true }
+      notify: { fajr: false, zawal: true, lastThird: true, fridayLastHour: true, personalHours: true, mansion: true, adhkarMorning: false, adhkarEvening: false }
     },
     requests: { goals: [], remind: false, before: 10, privateNotify: true, hourEndAlert: false, hourEndBefore: 5, hourStartAlert: false, view: 'simple' },
     hijri: { system: 'oman', criterion: 'B', adjust: {} }

@@ -83,6 +83,9 @@ export function notifyEvents(date: string, s: Settings): TimeEvent[] {
   for (const m of dayMoments(date, place, s)) {
     const on = (m.id === 'fajr' && n.fajr) || (m.id === 'zawal' && n.zawal) || (m.id === 'lastThird' && n.lastThird) || (m.id === 'fridayLastHour' && n.fridayLastHour);
     if (on) out.push({ key: `mt-${date}-${m.id}`, at: absTime(date, m.start, place.tz), title: `أوقاتي · ${m.title}`, body: m.suggestion });
+    // تنبيه دخول وقت أذكار الصباح (من الفجر) والمساء (من العصر)، بلا أسماء ولا أغراض
+    if (m.id === 'fajr' && n.adhkarMorning) out.push({ key: `mt-${date}-adhkarM`, at: absTime(date, m.start, place.tz), title: 'أذكاري · دخل وقت أذكار الصباح', body: 'من الفجر إلى الضحى — افتح «أذكاري»' });
+    if (m.id === 'asr' && n.adhkarEvening) out.push({ key: `mt-${date}-adhkarE`, at: absTime(date, m.start, place.tz), title: 'أذكاري · دخل وقت أذكار المساء', body: 'من العصر إلى الليل — افتح «أذكاري»' });
   }
   if (n.personalHours) {
     const pp = personalPlanets(s.myTimes.profileName, s.myTimes.profileMother, s.birthDate, s.myTimes.abjad).list;

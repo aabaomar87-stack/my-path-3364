@@ -81,7 +81,7 @@ export interface MyTimesSettings {
   profileFather: string;
   birthTime: string; // HH:MM بالتوقيت المحلي لمكان الميلاد ('' = غير معروف)
   birthPlaceId: string; // مدينة الميلاد من قائمة المدن
-  notify: { fajr: boolean; zawal: boolean; lastThird: boolean; fridayLastHour: boolean; personalHours: boolean; mansion: boolean };
+  notify: { fajr: boolean; zawal: boolean; lastThird: boolean; fridayLastHour: boolean; personalHours: boolean; mansion: boolean; adhkarMorning?: boolean; adhkarEvening?: boolean };
 }
 
 export type GrowthKind = 'reading' | 'leadership' | 'finance' | 'aviation' | 'academic' | 'idea' | 'course' | 'achievement';

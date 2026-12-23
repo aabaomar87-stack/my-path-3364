@@ -377,7 +377,9 @@ function SettingsTab() {
     { k: 'fridayLastHour', label: 'آخر ساعة من يوم الجمعة', hint: 'قبل المغرب بساعة كوكبية' },
     { k: 'personalHours', label: 'يوم كوكبك', hint: 'عند شروق يوم كوكبك الشخصي (مثل الخميس للمشتري والجمعة للزهرة)' },
     { k: 'mansion', label: 'عودة القمر إلى منزلة ميلادك', hint: 'مرة كل 27 يوماً تقريباً — تحتاج ساعة الميلاد في تبويب «سمائي»' },
-    { k: 'fajr', label: 'الفجر', hint: 'تنبيه وقت الفجر' }
+    { k: 'fajr', label: 'الفجر', hint: 'تنبيه وقت الفجر' },
+    { k: 'adhkarMorning', label: 'أذكار الصباح', hint: 'عند دخول الفجر' },
+    { k: 'adhkarEvening', label: 'أذكار المساء', hint: 'عند دخول العصر' }
   ];
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -387,7 +389,7 @@ function SettingsTab() {
           {items.map((it) => (
             <label key={it.k} className="flex items-center justify-between gap-3 rounded-xl border border-line/15 px-3 py-2.5">
               <span><span className="block text-sm font-bold">{it.label}</span><span className="text-[11px] text-muted">{it.hint}</span></span>
-              <Toggle checked={mt.notify[it.k]} onChange={(v) => setMT({ notify: { ...mt.notify, [it.k]: v } })} label={it.label} />
+              <Toggle checked={!!mt.notify[it.k]} onChange={(v) => setMT({ notify: { ...mt.notify, [it.k]: v } })} label={it.label} />
             </label>
           ))}
         </div>
